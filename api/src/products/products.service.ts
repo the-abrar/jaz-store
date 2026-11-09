@@ -1,0 +1,130 @@
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import { PrismaService } from '../common/prisma/prisma.service';
+
+interface ProductInput {
+  name: string;
+  slug: string;
+  description: string;
+  shortDescription?: string;
+  price: number;
+  comparePrice?: number;
+  stock: number;
+  sku: string;
+  categoryId: string;
+  isActive?: boolean;
+  isFeatured?: boolean;
+}
+
+type SortOrder = 'newest' | 'priceAsc' | 'priceDesc';
+
+@Injectable()
+export class ProductsService {
+  constructor(private prisma: PrismaService) {}
+
+  async list(filters: {
+    category?: string;
+    search?: string;
+    featured?: boolean;
+    inStock?: boolean;
+    minPrice?: number;
+    maxPrice?: number;
+    sort?: SortOrder;
+    page?: number;
+    limit?: number;
+  }) {
+    const where: any = { isActive: true };
+    if (filters.category) where.categoryId = filters.category;
+    if (filters.inStock) where.stock = { gt: 0 };
+    if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+      where.price = {};
+      if (filters.minPrice !== undefined) where.price.gte = filters.minPrice;
+      if (filters.maxPrice !== undefined) where.price.lte = filters.maxPrice;
+    }
+    if (filters.search) {
+      where.OR = [
+        { name: { contains: filters.search, mode: 'insensitive' } },
+        { description: { contains: filters.search, mode: 'insensitive' } },
+      ];
+    }
+    if (filters.featured) where.isFeatured = true;
+
+    const page = Math.max(filters.page ?? 1, 1);
+    const limit = Math.min(Math.max(filters.limit ?? 20, 1), 100);
+    const skip = (page - 1) * limit;
+
+    let orderBy: any = { createdAt: 'desc' };
+    if (filters.sort === 'priceAsc') orderBy = { price: 'asc' };
+    else if (filters.sort === 'priceDesc') orderBy = { price: 'desc' };
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.product.findMany({
+        where,
+        include: {
+          category: true,
+          images: { orderBy: { sortOrder: 'asc' } },
+          variants: { orderBy: { sortOrder: 'asc' } },
+          bulkOffers: { orderBy: { sortOrder: 'asc' } },
+        },
+        skip,
+        take: limit,
+        orderBy,
+      }),
+      this.prisma.product.count({ where }),
+    ]);
+
+    return { items, total, page, limit, pages: Math.ceil(total / limit) };
+  }
+
+  async findById(id: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: 'asc' } },
+        variants: { orderBy: { sortOrder: 'asc' } },
+        bulkOffers: { orderBy: { sortOrder: 'asc' } },
+        reviews: { where: { isApproved: true } },
+      },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    return product;
+  }
+
+  async findBySlug(slug: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { slug },
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: 'asc' } },
+        variants: { orderBy: { sortOrder: 'asc' } },
+        bulkOffers: { orderBy: { sortOrder: 'asc' } },
+        reviews: { where: { isApproved: true } },
+      },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    return product;
+  }
+
+  async create(data: ProductInput, sellerId: string) {
+    return this.prisma.product.create({ data: { ...data, sellerId } });
+  }
+
+  async update(id: string, data: Partial<ProductInput>, userId: string, role: string) {
+    const product = await this.prisma.product.findUnique({ where: { id } });
+    if (!product) throw new NotFoundException('Product not found');
+    if (role !== Role.ADMIN && product.sellerId !== userId) {
+      throw new ForbiddenException('Not your product');
+    }
+    return this.prisma.product.update({ where: { id }, data });
+  }
+
+  async remove(id: string, userId: string, role: string) {
+    const product = await this.prisma.product.findUnique({ where: { id } });
+    if (!product) throw new NotFoundException('Product not found');
+    if (role !== Role.ADMIN && product.sellerId !== userId) {
+      throw new ForbiddenException('Not your product');
+    }
+    return this.prisma.product.delete({ where: { id } });
+  }
+}

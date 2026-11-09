@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+.kilo/
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/

@@ -1,0 +1,9 @@
+{
+  "collection": "@nestjs/schematics",
+  "schema": {
+    "collection": "@nestjs/schematics",
+    "monorepo": true,
+    "root": "api",
+    "sourceRoot": "api/src"
+  }
+}

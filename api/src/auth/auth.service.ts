@@ -1,0 +1,145 @@
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import type { JwtSignOptions } from '@nestjs/jwt';
+import { Role } from '@prisma/client';
+import { PrismaService } from '../common/prisma/prisma.service';
+import { config } from '../config/env';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
+import * as bcrypt from 'bcryptjs';
+import { Response } from 'express';
+
+interface TokenPayload {
+  sub: string;
+  email: string;
+  role: Role;
+}
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private prisma: PrismaService,
+    private jwt: JwtService,
+  ) {}
+
+  async hashPassword(password: string): Promise<string> {
+    return bcrypt.hash(password, config.bcryptSaltRounds);
+  }
+
+  async validateUser(email: string, password: string) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user) return null;
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) return null;
+    const { password: _password, ...rest } = user;
+    return rest;
+  }
+
+  async register(dto: RegisterDto, res: Response) {
+    const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
+    if (existing) {
+      throw new ConflictException('Email already registered');
+    }
+    const user = await this.prisma.user.create({
+      data: {
+        email: dto.email,
+        password: await this.hashPassword(dto.password),
+        name: dto.name,
+        role: Role.BUYER,
+      },
+    });
+    return this.issueTokens(user, res, 201);
+  }
+
+  async login(dto: LoginDto, res: Response) {
+    const user = await this.validateUser(dto.email, dto.password);
+    if (!user) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+    return this.issueTokens(user, res, 200);
+  }
+
+  async refresh(refreshToken: string | undefined, res: Response) {
+    if (!refreshToken) {
+      throw new UnauthorizedException('Refresh token missing');
+    }
+    let payload: any;
+    try {
+      payload = this.jwt.verify(refreshToken, {
+        secret: config.jwtRefreshSecret,
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const record = await this.prisma.refreshToken.findUnique({
+      where: { token: refreshToken },
+    });
+    if (!record || record.revokedAt || record.expiresAt < new Date()) {
+      throw new UnauthorizedException('Refresh token revoked or expired');
+    }
+
+    await this.prisma.refreshToken.update({
+      where: { token: refreshToken },
+      data: { revokedAt: new Date() },
+    });
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: record.userId },
+    });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    return this.issueTokens(user, res, 200);
+  }
+
+  async logout(refreshToken: string | undefined, res: Response) {
+    if (refreshToken) {
+      await this.prisma.refreshToken.updateMany({
+        where: { token: refreshToken },
+        data: { revokedAt: new Date() },
+      });
+    }
+    res.clearCookie('refresh_token', {
+      path: '/',
+      sameSite: config.cookieSameSite,
+      secure: config.cookieSecure,
+      domain: config.cookieDomain,
+    });
+    return { message: 'Logged out' };
+  }
+
+  private async issueTokens(user: any, res: Response, statusCode: number) {
+    const payload: TokenPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
+    const accessToken = this.jwt.sign(payload, {
+      secret: config.jwtAccessSecret,
+      expiresIn: config.jwtAccessExpiresIn as JwtSignOptions['expiresIn'],
+    });
+    const refreshToken = this.jwt.sign(payload, {
+      secret: config.jwtRefreshSecret,
+      expiresIn: config.jwtRefreshExpiresIn as JwtSignOptions['expiresIn'],
+    });
+
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await this.prisma.refreshToken.create({
+      data: { token: refreshToken, userId: user.id, expiresAt },
+    });
+
+    res.cookie('refresh_token', refreshToken, {
+      httpOnly: true,
+      sameSite: config.cookieSameSite,
+      secure: config.cookieSecure,
+      domain: config.cookieDomain,
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    const { password, ...userWithoutPassword } = user;
+    res.status(statusCode).json({ user: userWithoutPassword, accessToken });
+    return { user: userWithoutPassword, accessToken };
+  }
+}

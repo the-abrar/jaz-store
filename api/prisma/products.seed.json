@@ -1,0 +1,712 @@
+{
+  "currency": "LKR",
+  "note": "Prices in LKR. stock is a placeholder (50). images[] is empty on purpose: match each product to files in web/public/images by name/folder, then fill it in. Products marked priceEstimated need the real price confirmed by the owner.",
+  "categories": [
+    "Electronics",
+    "Footwear",
+    "Fashion Accessories",
+    "Clothing",
+    "Toys & Hobbies",
+    "Home Decor",
+    "Desk Decor",
+    "Stationery",
+    "Computer Accessories",
+    "Books",
+    "Bags & Travel"
+  ],
+  "products": [
+    {
+      "sku": "EAR-Y2K-001",
+      "slug": "silver-electroplated-y2k-earphones",
+      "name": "Silver Electroplated Y2K Earphones",
+      "title": "Electroplated In-Ear Earphone Y2K Style Wired Control Call Headset",
+      "category": "Electronics",
+      "subcategory": "Audio",
+      "price": 411.6,
+      "compareAtPrice": 2847.18,
+      "rating": 4.9,
+      "soldCount": 222,
+      "stock": 50,
+      "variants": {
+        "Connector": ["Type-C", "3.5mm Aux", "Lightning (for iPhone)"],
+        "Color": ["Metallic Silver", "Rose Gold", "Chrome Black"]
+      },
+      "features": [
+        "In-line Microphone",
+        "Volume Control",
+        "Transparent Case",
+        "Y2K Aesthetic design"
+      ],
+      "images": [
+        "/images/EAR-Y2K-001/Y2K1.png",
+        "/images/EAR-Y2K-001/Y2K2.png",
+        "/images/EAR-Y2K-001/Y2K3.png",
+        "/images/EAR-Y2K-001/Y2K4.png"
+      ]
+    },
+    {
+      "sku": "SH-KIDMI-002",
+      "slug": "kidmi-suede-leather-clogs",
+      "name": "KIDMI Suede Leather Clogs / Mules",
+      "title": "KIDMI Vintage Unisex Suede Leather Buckle Strap Clogs",
+      "category": "Footwear",
+      "subcategory": "Mules & Clogs",
+      "price": 1899,
+      "priceEstimated": true,
+      "compareAtPrice": 3999,
+      "rating": 4.8,
+      "stock": 50,
+      "variants": {
+        "Size (EU)": ["36", "37", "38", "39", "40", "41", "42"],
+        "Color": ["Olive Green", "Tan Brown", "Charcoal Black", "Beige"]
+      },
+      "material": "Soft Suede Leather Upper, Cork Footbed, Adjustable Metal Buckle",
+      "images": [
+        "/images/SH-KIDMI-002/KIDMI1.png",
+        "/images/SH-KIDMI-002/KIDMI2.png",
+        "/images/SH-KIDMI-002/KIDMI3.png",
+        "/images/SH-KIDMI-002/KIDMI4.png",
+        "/images/SH-KIDMI-002/KIDMI5.png",
+        "/images/SH-KIDMI-002/KIDMI6.png"
+      ]
+    },
+    {
+      "sku": "TOY-RC-003",
+      "slug": "rc-porsche-911-drift-racing-car",
+      "name": "RC Porsche 911 Drift Racing Car",
+      "title": "1:16 Scale 2.4GHz High-Speed RC Porsche 911 GT3 Drift Car with Remote Control",
+      "category": "Toys & Hobbies",
+      "subcategory": "RC Vehicles",
+      "price": 3499,
+      "priceEstimated": true,
+      "compareAtPrice": 5999,
+      "rating": 4.9,
+      "stock": 50,
+      "specs": {
+        "Scale": "1:16",
+        "Dimensions": "28 cm x 12 cm x 8 cm"
+      },
+      "variants": {
+        "Color": ["Nardo Grey", "Racing Red", "Gloss Black", "Pearl White"]
+      },
+      "features": [
+        "2.4GHz Pistol Grip Controller",
+        "Low-profile Rubber Tires",
+        "Drift-tuned Suspension"
+      ],
+      "images": [
+        "/images/TOY-RC-003/RC1.png",
+        "/images/TOY-RC-003/RC2.png",
+        "/images/TOY-RC-003/RC3.png"
+      ]
+    },
+    {
+      "sku": "WAT-RETRO-004",
+      "slug": "retro-square-anime-graffiti-watch",
+      "name": "Retro Square Anime/Graffiti Watch",
+      "title": "Retro Square Graffiti Steel Watch for Men (Anime Pixel Graphic Dial)",
+      "category": "Fashion Accessories",
+      "subcategory": "Watches",
+      "price": 4512.12,
+      "compareAtPrice": 12249.24,
+      "rating": 4.8,
+      "soldCount": 1000,
+      "stock": 50,
+      "specs": {
+        "Case Size": "40mm x 40mm (Square Dial)"
+      },
+      "variants": {
+        "Color": ["Metallic Silver", "Gold Edition", "Matte Black"]
+      },
+      "material": "Stainless Steel Mesh/Link Bracelet with Folding Clasp",
+      "images": [
+        "/images/WAT-RETRO-004/RETRO1.png",
+        "/images/WAT-RETRO-004/RETRO2.png",
+        "/images/WAT-RETRO-004/RETRO3.png",
+        "/images/WAT-RETRO-004/RETRO4.png"
+      ]
+    },
+    {
+      "sku": "CLO-JEAN-005",
+      "slug": "y2k-floral-printed-baggy-jeans",
+      "name": "Y2K Floral Printed Baggy Jeans",
+      "title": "Men's Y2K Flower Printed Baggy Jeans Streetwear Wide-Leg Denim Pants",
+      "category": "Clothing",
+      "subcategory": "Men's Denim",
+      "price": 996.91,
+      "compareAtPrice": 13511.05,
+      "rating": 4.5,
+      "soldCount": 57,
+      "stock": 50,
+      "variants": {
+        "Waist (inches)": ["28", "30", "32", "34", "36"],
+        "Color": ["Washed Grey", "Vintage Light Blue", "Midnight Black"]
+      },
+      "features": ["Loose / Oversized Baggy Fit", "Graphic Print at Hem"],
+      "images": [
+        "/images/CLO-JEAN-005/JEAN1.png",
+        "/images/CLO-JEAN-005/JEAN2.png",
+        "/images/CLO-JEAN-005/JEAN3.png",
+        "/images/CLO-JEAN-005/JEAN4.png"
+      ]
+    },
+    {
+      "sku": "ACC-SUN-006",
+      "slug": "small-oval-vintage-y2k-sunglasses",
+      "name": "Small Oval Vintage Y2K Sunglasses",
+      "title": "Vintage Y2K Small Oval Narrow Sunglasses for Men & Women",
+      "category": "Fashion Accessories",
+      "subcategory": "Eyewear",
+      "price": 1728.4,
+      "compareAtPrice": 3757.64,
+      "rating": 5,
+      "soldCount": 38,
+      "stock": 50,
+      "specs": {
+        "Frame Size": "Medium",
+        "Lens Width": "52mm",
+        "Bridge": "18mm",
+        "Temple": "140mm"
+      },
+      "variants": {
+        "Color": [
+          "Silver Frame / Brown Tint Lens",
+          "Full Black",
+          "Silver / Tinted Grey",
+          "Gold Frame / Clear Lens"
+        ]
+      },
+      "features": ["UV400 Protection"],
+      "images": [
+        "/images/ACC-SUN-006/SUN1.png",
+        "/images/ACC-SUN-006/SUN2.png",
+        "/images/ACC-SUN-006/SUN3.png"
+      ]
+    },
+    {
+      "sku": "SH-RUN-007",
+      "slug": "classic-lace-up-sports-gym-canvas-shoes",
+      "name": "Classic Lace-Up Sports / Gym Canvas Shoes",
+      "title": "Men's Classic Retro Flat Sole Running & Gym Casual Sneakers",
+      "category": "Footwear",
+      "subcategory": "Sneakers",
+      "price": 411.6,
+      "compareAtPrice": 10777.97,
+      "rating": 4.2,
+      "soldCount": 120,
+      "stock": 50,
+      "variants": {
+        "Size (UK)": ["6", "7", "8", "9", "10", "11"],
+        "Color": [
+          "Bright Yellow / Black Stripes",
+          "White / Navy Blue",
+          "Black / White",
+          "White / Red & Blue"
+        ]
+      },
+      "material": "Breathable Canvas & Suede, Soft Flat Rubber Sole",
+      "images": [
+        "/images/SH-RUN-007/RUN1.png",
+        "/images/SH-RUN-007/RUN2.png",
+        "/images/SH-RUN-007/RUN3.png",
+        "/images/SH-RUN-007/RUN4.png",
+        "/images/SH-RUN-007/RUN5.png"
+      ]
+    },
+    {
+      "sku": "BAG-CAT-008",
+      "slug": "vintage-cat-printed-corduroy-makeup-bag",
+      "name": "Vintage Cat Printed Corduroy Makeup Bag",
+      "title": "Cat Patterned Corduroy Makeup Bag & Multifunctional Zipper Pouch",
+      "category": "Bags & Travel",
+      "subcategory": "Pouches",
+      "price": 1468.92,
+      "compareAtPrice": 3124.18,
+      "rating": 4.7,
+      "soldCount": 164,
+      "stock": 50,
+      "specs": {
+        "Dimensions": "22 cm x 15 cm x 7 cm (Compact Travel Size)"
+      },
+      "variants": {
+        "Color": ["Vintage Black Cat", "Floral Beige Cat", "Moonlit Blue"]
+      },
+      "material": "Corduroy Outer Fabric with Inner Waterproof Lining & Metal Zipper",
+      "images": [
+        "/images/BAG-CAT-008/CAT1.png",
+        "/images/BAG-CAT-008/CAT2.png",
+        "/images/BAG-CAT-008/CAT3.png"
+      ]
+    },
+    {
+      "sku": "SH-PUMA-009",
+      "slug": "puma-speedcat-og-leather-racing-shoes",
+      "name": "Puma SPEEDCAT OG Leather Racing Shoes",
+      "title": "Puma Genuine SPEEDCAT OG Suede Lightweight Racing Shoes (Unisex)",
+      "category": "Footwear",
+      "subcategory": "Premium Sneakers",
+      "price": 31171.93,
+      "compareAtPrice": 35703.3,
+      "rating": 5,
+      "soldCount": 6,
+      "stock": 50,
+      "variants": {
+        "Size (UK)": ["5", "6", "7", "8", "9", "10", "11"],
+        "Color": ["Dark Brown / White (406329-31)", "Racing Red / White", "Classic Black / White"]
+      },
+      "material": "Premium Suede Upper, Low-Profile Tire-Tread Rubber Outsole",
+      "images": [
+        "/images/SH-PUMA-009/PUMA1.png",
+        "/images/SH-PUMA-009/PUMA2.png",
+        "/images/SH-PUMA-009/PUMA3.png",
+        "/images/SH-PUMA-009/PUMA4.png"
+      ]
+    },
+    {
+      "sku": "AWD-YTB-010",
+      "slug": "custom-youtube-play-button-award-plaque",
+      "name": "Custom YouTube Play Button Award Plaque",
+      "title": "Custom Engraved YouTube Play Button Award - Aluminum Creator Trophy Plaque",
+      "category": "Home Decor",
+      "subcategory": "Awards & Trophies",
+      "price": 411.6,
+      "compareAtPrice": 5860.11,
+      "rating": 5,
+      "soldCount": 14,
+      "stock": 50,
+      "specs": {
+        "Size": "1:1 Scale Replica (approx. 25cm x 18cm)"
+      },
+      "variants": {
+        "Style": ["Silver (100K Style)", "Gold Plated (1M - Golden Play Button)"],
+        "Color": ["Metallic Gold", "Brushed Silver"]
+      },
+      "material": "Premium Aluminum Sheet with Laser Engraving",
+      "features": ["Custom Channel Name & Subscriber Count Engraving", "Wall Mount Ready"],
+      "images": [
+        "/images/AWD-YTB-010/YTB1.png",
+        "/images/AWD-YTB-010/YTB2.png",
+        "/images/AWD-YTB-010/YTB3.png",
+        "/images/AWD-YTB-010/YTB4.png"
+      ]
+    },
+    {
+      "sku": "DEC-ROB-011",
+      "slug": "sci-fi-robotic-arm-gamepad-holder",
+      "name": "Sci-Fi Robotic Arm Gamepad Holder",
+      "title": "Futuristic Robotic Arm Gamepad Holder - Desk Decoration Ornament",
+      "category": "Desk Decor",
+      "subcategory": "Gaming Accessories",
+      "price": 959.85,
+      "compareAtPrice": 1777.22,
+      "rating": 4.4,
+      "soldCount": 492,
+      "stock": 50,
+      "specs": {
+        "Height": "approx. 16cm",
+        "Fit": "Universal - holds gamepads, phones, keys"
+      },
+      "variants": {
+        "Color": ["Antique Silver", "Matte Black", "Copper Bronze"]
+      },
+      "material": "Hand-Painted Resin with Mechanical Piston Details",
+      "features": ["Non-slip base", "Ergonomic holding angle", "Gamer room aesthetic"],
+      "images": [
+        "/images/DEC-ROB-011/ROB1.png",
+        "/images/DEC-ROB-011/ROB2.png",
+        "/images/DEC-ROB-011/ROB3.png",
+        "/images/DEC-ROB-011/ROB4.png",
+        "/images/DEC-ROB-011/ROB5.png",
+        "/images/DEC-ROB-011/ROB6.png"
+      ]
+    },
+    {
+      "sku": "ACC-CAP-012",
+      "slug": "black-rebel-vintage-washed-cap",
+      "name": "\"Black Rebel\" Vintage Washed Cap",
+      "title": "Unisex Hip Hop \"Black Rebel\" 3D Embroidery Washed Distressed Baseball Cap",
+      "category": "Fashion Accessories",
+      "subcategory": "Caps & Hats",
+      "price": 411.6,
+      "compareAtPrice": 7455.12,
+      "rating": 4.4,
+      "soldCount": 233,
+      "stock": 50,
+      "specs": {
+        "Size": "One Size Fits All (Adjustable Snapback, 55-60cm)"
+      },
+      "variants": {
+        "Color": ["Brown/Khaki", "Grey Black", "Coffee Brown", "Olive Green", "Washed Navy"]
+      },
+      "material": "Vintage Washed Cotton with Frayed/Distressed Bill",
+      "features": ["3D Puff Embroidery Logo", "Breathable Eyelets", "Adjustable Strap"],
+      "images": [
+        "/images/ACC-CAP-012/CAP1.png",
+        "/images/ACC-CAP-012/CAP2.png",
+        "/images/ACC-CAP-012/CAP3.png",
+        "/images/ACC-CAP-012/CAP4.png",
+        "/images/ACC-CAP-012/CAP5.png"
+      ]
+    },
+    {
+      "sku": "HOM-MIR-013",
+      "slug": "full-length-body-mirror",
+      "name": "Full Length Body Mirror",
+      "title": "Full Length Floor Standing / Wall Mounted Body Mirror - Ins Style Bedroom Decor",
+      "category": "Home Decor",
+      "subcategory": "Mirrors",
+      "price": 1543.3,
+      "compareAtPrice": 6074.67,
+      "rating": null,
+      "soldCount": 1,
+      "isNewArrival": true,
+      "stock": 50,
+      "variants": {
+        "Size": ["150cm x 50cm (Standard)", "160cm x 60cm (Large)"],
+        "Color": ["Black Frame", "Gold Frame", "Silver Frame", "White Frame"]
+      },
+      "features": [
+        "3 Usage Modes (Floor Stand / Wall Mount / Lean)",
+        "HD Explosion-Proof Glass",
+        "Rounded Corners"
+      ],
+      "images": [
+        "/images/HOM-MIR-013/MIR1.png",
+        "/images/HOM-MIR-013/MIR2.png",
+        "/images/HOM-MIR-013/MIR3.png",
+        "/images/HOM-MIR-013/MIR4.png"
+      ]
+    },
+    {
+      "sku": "STI-LKY-014",
+      "slug": "lucky-girl-retro-aesthetic-stickers",
+      "name": "Lucky Girl Retro Aesthetic Stickers",
+      "title": "Golden Silver \"Lucky Girl\" Retro Aesthetic Waterproof Sticker Pack",
+      "category": "Stationery",
+      "subcategory": "Stickers",
+      "price": 515.96,
+      "compareAtPrice": 526.18,
+      "rating": 4.9,
+      "soldCount": 500,
+      "stock": 50,
+      "variants": {
+        "Pack Size": ["10PCS", "50PCS", "100PCS"]
+      },
+      "bulkOffers": [
+        {
+          "minQty": 10,
+          "pricePerItem": 195.26
+        }
+      ],
+      "themes": ["Red Lips", "Leopard Print", "Gold Crown", "Disco Ball", "\"Hot Girl\" Quotes"],
+      "material": "Waterproof Glossy PVC",
+      "features": ["Laptop, Phone Case, Guitar, Suitcase, Journal Decor"],
+      "images": [
+        "/images/STI-LKY-014/LKY1.png",
+        "/images/STI-LKY-014/LKY2.png",
+        "/images/STI-LKY-014/LKY3.png",
+        "/images/STI-LKY-014/LKY4.png"
+      ]
+    },
+    {
+      "sku": "STI-VIN-015",
+      "slug": "vintage-painting-art-stickers",
+      "name": "Vintage Painting Art Stickers",
+      "title": "Vintage Famous Painting PVC Sticker Pack - Aesthetic Scrapbooking Set",
+      "category": "Stationery",
+      "subcategory": "Stickers",
+      "price": 380.31,
+      "compareAtPrice": 408.12,
+      "rating": 4.8,
+      "soldCount": 1000,
+      "stock": 50,
+      "variants": {
+        "Pack Size": ["10PCS", "30PCS", "50PCS"]
+      },
+      "bulkOffers": [
+        {
+          "minQty": 10,
+          "pricePerItem": 240.67
+        }
+      ],
+      "themes": [
+        "Mona Lisa",
+        "Van Gogh Sunflowers",
+        "Girl with Pearl Earring",
+        "Starry Night",
+        "Greek Statues"
+      ],
+      "material": "Matte PVC, Easy Peel-off",
+      "features": ["Korean Stationery Style", "Perfect for Scrapbooking & Journaling"],
+      "images": [
+        "/images/STI-VIN-015/VIN1.png",
+        "/images/STI-VIN-015/VIN2.png",
+        "/images/STI-VIN-015/VIN3.png",
+        "/images/STI-VIN-015/VIN4.png",
+        "/images/STI-VIN-015/VIN5.png"
+      ]
+    },
+    {
+      "sku": "ACC-MPD-016",
+      "slug": "persian-carpet-xxl-desk-mat",
+      "name": "Persian Carpet XXL Desk Mat",
+      "title": "Persian Carpet Design Large XXL Office Mouse Pad - Retro Rug Desk Mat",
+      "category": "Computer Accessories",
+      "subcategory": "Desk Mats",
+      "price": 1797.44,
+      "compareAtPrice": 1997.58,
+      "rating": 4.6,
+      "soldCount": 3000,
+      "stock": 50,
+      "specs": {
+        "Size": "XXL - 90cm x 40cm x 0.3cm (Full Keyboard + Mouse Coverage)"
+      },
+      "variants": {
+        "Design": ["Persian Red", "Vintage Black", "Royal Blue", "Persian Beige", "Navy Ornament"]
+      },
+      "bulkOffers": [
+        {
+          "minQty": 10,
+          "pricePerItem": 1434.93
+        }
+      ],
+      "material": "Soft Fabric Top + Anti-Slip Rubber Base",
+      "features": ["Washable", "Stitched Edges", "HD Print"],
+      "images": [
+        "/images/ACC-MPD-016/MPD1.png",
+        "/images/ACC-MPD-016/MPD2.png",
+        "/images/ACC-MPD-016/MPD3.png",
+        "/images/ACC-MPD-016/MPD4.png",
+        "/images/ACC-MPD-016/MPD5.png"
+      ]
+    },
+    {
+      "sku": "ELC-CLK-017",
+      "slug": "atuman-smart-desktop-clock",
+      "name": "AtuMan Smart Desktop Clock",
+      "title": "AtuMan Smart Temperature & Humidity Digital Clock with Pixel Expression Display",
+      "category": "Electronics",
+      "subcategory": "Smart Home Gadgets",
+      "price": 8298.61,
+      "compareAtPrice": 20487.68,
+      "rating": 4,
+      "soldCount": 3,
+      "stock": 50,
+      "specs": {
+        "Size": "Compact Desktop (approx. 20cm x 10cm)",
+        "Power": "USB Powered"
+      },
+      "variants": {
+        "Mood": ["MOOD A (Grey)", "MOOD B (White/Green)"]
+      },
+      "bulkOffers": [
+        {
+          "minQty": 5,
+          "percentOff": 2
+        }
+      ],
+      "features": [
+        "Real-time Temperature & Humidity Display",
+        "Pixel Emoticon Face",
+        "Night Light Bar",
+        "Cute Cat Figurine Topper"
+      ],
+      "images": [
+        "/images/ELC-CLK-017/CLK1.png",
+        "/images/ELC-CLK-017/CLK2.png",
+        "/images/ELC-CLK-017/CLK3.png",
+        "/images/ELC-CLK-017/CLK4.png"
+      ]
+    },
+    {
+      "sku": "DEC-CLD-018",
+      "slug": "ai-claude-code-pixel-doll",
+      "name": "AI Claude Code Pixel Doll",
+      "title": "AI Claude Code Cosplay 3D Printed Pixel Figure - Creative Desk Ornament",
+      "category": "Desk Decor",
+      "subcategory": "Tech Collectibles",
+      "price": 411.6,
+      "compareAtPrice": 1398.62,
+      "rating": 5,
+      "soldCount": 190,
+      "stock": 50,
+      "specs": {
+        "Size": "approx. 8cm x 8cm x 6cm"
+      },
+      "variants": {
+        "Color": ["Classic Orange", "Black Edition", "White Edition"]
+      },
+      "bulkOffers": [
+        {
+          "minQty": 5,
+          "percentOff": 2
+        }
+      ],
+      "material": "3D Printed Durable PLA Plastic",
+      "features": ["Pixel Art Style", "Matte Finish", "Developer/Programmer Desk Setup Essential"],
+      "images": [
+        "/images/DEC-CLD-018/CLD1.png",
+        "/images/DEC-CLD-018/CLD2.png",
+        "/images/DEC-CLD-018/CLD3.png"
+      ]
+    },
+    {
+      "sku": "ACC-MPD-019",
+      "slug": "vintage-vinyl-record-mouse-pad",
+      "name": "Vintage Vinyl Record Mouse Pad",
+      "title": "Vintage Vinyl Record Round Mouse Pad - Non-Slip Washable Rubber Mat",
+      "category": "Computer Accessories",
+      "subcategory": "Mouse Pads",
+      "price": 1142.61,
+      "compareAtPrice": 1229.46,
+      "rating": 4.8,
+      "soldCount": 900,
+      "stock": 50,
+      "specs": {
+        "Size": "Round, 22cm Diameter (Standard Vinyl Record Size)"
+      },
+      "variants": {
+        "Design": [
+          "Meows Records Cat",
+          "Red Label",
+          "Orange Retro",
+          "Floral Print",
+          "Black/White Split"
+        ]
+      },
+      "bulkOffers": [
+        {
+          "minQty": 10,
+          "pricePerItem": 769.12
+        },
+        {
+          "minQty": 20,
+          "percentOff": 5
+        }
+      ],
+      "material": "Natural Rubber Base + Smooth Fabric Surface",
+      "features": ["Washable", "Non-Slip", "Anti-Fray Stitching"],
+      "images": [
+        "/images/ACC-MPD-016/MPD1.png",
+        "/images/ACC-MPD-016/MPD2.png",
+        "/images/ACC-MPD-016/MPD3.png",
+        "/images/ACC-MPD-016/MPD4.png",
+        "/images/ACC-MPD-016/MPD5.png"
+      ]
+    },
+    {
+      "sku": "BOK-COL-020",
+      "slug": "japanese-colour-dictionary-book",
+      "name": "Japanese Colour Dictionary Book",
+      "title": "Colour Dictionary - Taisho Showa Era Color Manual Notebook (CMYK Reference Art Book)",
+      "category": "Books",
+      "subcategory": "Art & Design Reference",
+      "price": 1035.28,
+      "compareAtPrice": 18554.93,
+      "rating": 4.9,
+      "soldCount": 244,
+      "stock": 50,
+      "specs": {
+        "Volume": "1 Book (Latest Second Edition)",
+        "Size": "A5 Standard Art Book (approx. 300+ Pages)"
+      },
+      "features": [
+        "Hundreds of Traditional Japanese Color Swatches with CMYK/RGB Codes",
+        "Best for Graphic Designers, Artists, Illustrators, UI/UX Designers"
+      ],
+      "promoNote": "Rs.794.67 off over Rs.9,763.06 (spend-based voucher, not a per-item bulk price)",
+      "images": [
+        "/images/BOK-COL-020/COL1.png",
+        "/images/BOK-COL-020/COL2.png",
+        "/images/BOK-COL-020/COL3.png",
+        "/images/BOK-COL-020/COL4.png"
+      ]
+    },
+    {
+      "sku": "BOK-ATH-021",
+      "slug": "atomic-habits-book",
+      "name": "Atomic Habits Book",
+      "title": "Atomic Habits by James Clear - Build Good Habits & Break Bad Ones (Bestseller)",
+      "category": "Books",
+      "subcategory": "Self-Help & Productivity",
+      "price": 2224.15,
+      "compareAtPrice": 7071.41,
+      "rating": 4.6,
+      "soldCount": 347,
+      "stock": 50,
+      "specs": {
+        "Volume": "1 Piece (Hardcover/Premium Edition)",
+        "Size": "Standard (approx. 320 Pages)",
+        "Language": "English"
+      },
+      "features": ["Best for Self-Improvement Readers, Gifting, Students & Professionals"],
+      "images": [
+        "/images/BOK-ATH-021/ATH1.png",
+        "/images/BOK-ATH-021/ATH2.png",
+        "/images/BOK-ATH-021/ATH3.png",
+        "/images/BOK-ATH-021/ATH4.png"
+      ]
+    },
+    {
+      "sku": "DEC-TRS-022",
+      "slug": "interstellar-tars-robot-model",
+      "name": "Interstellar TARS Robot Model",
+      "title": "Interstellar TARS Robot 3D Printed Desk Model - Metallic Finish Sci-Fi Collectible",
+      "category": "Desk Decor",
+      "subcategory": "Movie Collectibles",
+      "price": 2166.03,
+      "compareAtPrice": 4609.07,
+      "rating": 4.4,
+      "soldCount": 900,
+      "stock": 50,
+      "specs": {
+        "Height": "approx. 15cm (4-Section Monolith Design)"
+      },
+      "variants": {
+        "Color": ["Metallic Silver with Black Panels & Orange \"TARS\" Detailing"]
+      },
+      "material": "Durable 3D Printed Plastic, Hand-Finished Metallic Look",
+      "features": [
+        "Interstellar Movie Fan Collectible",
+        "Poseable Sections",
+        "Office Desk Showpiece"
+      ],
+      "images": [
+        "/images/DEC-TRS-022/TRS1.png",
+        "/images/DEC-TRS-022/TRS2.png",
+        "/images/DEC-TRS-022/TRS3.png",
+        "/images/DEC-TRS-022/TRS4.png",
+        "/images/DEC-TRS-022/TRS5.png"
+      ]
+    },
+    {
+      "sku": "STI-IMF-023",
+      "slug": "im-fine-funny-laptop-sticker",
+      "name": "\"I'm Fine\" Funny Laptop Sticker",
+      "title": "Waterproof \"I'm Fine\" Sinking Thumb Funny Satirical Laptop Sticker",
+      "category": "Stationery",
+      "subcategory": "Stickers",
+      "price": 385.4,
+      "compareAtPrice": 952.47,
+      "rating": 4.9,
+      "soldCount": 3000,
+      "stock": 50,
+      "specs": {
+        "Size": "approx. 5cm x 5cm (Square)"
+      },
+      "variants": {
+        "Pack": ["1Pcs", "3Pcs Combo Pack"]
+      },
+      "material": "Waterproof Glossy Vinyl",
+      "features": [
+        "Black Line Art on Transparent Glossy Background",
+        "Best for Laptop, MacBook, Water Bottle, Helmet, Notebook"
+      ],
+      "images": [
+        "/images/STI-IMF-023/IMF1.png",
+        "/images/STI-IMF-023/IMF2.png",
+        "/images/STI-IMF-023/IMF3.png"
+      ]
+    }
+  ]
+}

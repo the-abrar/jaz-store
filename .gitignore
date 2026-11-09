@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnpm/
+.pnp*
+
+# Build outputs
+*.tsbuildinfo
+dist/
+build/
+.next/
+out/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/*.code-workspace
+*.code-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Prisma
+prisma/*.migration.lock
+web/screenshot_*.png

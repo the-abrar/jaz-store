@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import type { SafeHtmlProps } from '@/lib/utils';
+import Link from 'next/link';
 import * as React from 'react';
 import { motion } from 'framer-motion';
 
@@ -10,11 +11,21 @@ interface ButtonProps extends SafeHtmlProps<HTMLButtonElement> {
   size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
   type?: 'submit' | 'button' | 'reset';
+  asChild?: boolean;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant = 'primary', size = 'md', type = 'button', disabled, children, ...props },
+    {
+      className,
+      variant = 'primary',
+      size = 'md',
+      type = 'button',
+      disabled,
+      children,
+      asChild,
+      ...props
+    },
     ref,
   ) => {
     const base =
@@ -35,6 +46,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       md: 'px-5 py-2.5 text-sm',
       lg: 'px-7 py-3 text-base',
     };
+
+    if (asChild) {
+      return (
+        <span className={cn(base, variants[variant], sizes[size], className)}>{children}</span>
+      );
+    }
 
     return (
       <motion.button

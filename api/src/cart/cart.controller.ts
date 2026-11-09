@@ -2,6 +2,8 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@n
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 import { CartService } from './cart.service';
+import { AddCartItemDto } from './dto/add-cart-item.dto';
+import { UpdateCartItemDto } from './dto/update-cart-item.dto';
 
 @Controller('cart')
 @UseGuards(JwtAuthGuard)
@@ -14,13 +16,13 @@ export class CartController {
   }
 
   @Post('items')
-  async addItem(@User() user: any, @Body() body: { productId: string; quantity?: number }) {
-    return this.cart.addItem(user.sub, body.productId, body.quantity ?? 1);
+  async addItem(@User() user: any, @Body() dto: AddCartItemDto) {
+    return this.cart.addItem(user.sub, dto);
   }
 
   @Patch('items/:id')
-  async updateItem(@User() user: any, @Param('id') id: string, @Body() body: { quantity: number }) {
-    return this.cart.updateItem(user.sub, id, body.quantity);
+  async updateItem(@User() user: any, @Param('id') id: string, @Body() dto: UpdateCartItemDto) {
+    return this.cart.updateItem(user.sub, id, dto);
   }
 
   @Delete('items/:id')
@@ -31,5 +33,22 @@ export class CartController {
   @Delete()
   async clear(@User() user: any) {
     return this.cart.clear(user.sub);
+  }
+
+  @Post('merge')
+  async mergeGuestCart(
+    @User() user: any,
+    @Body()
+    body: {
+      items: Array<{
+        productId: string;
+        variantId?: string;
+        variantName?: string;
+        variantValue?: string;
+        quantity: number;
+      }>;
+    },
+  ) {
+    return this.cart.mergeGuestCart(user.sub, body.items);
   }
 }

@@ -52,3 +52,109 @@ export type SafeHtmlProps<T extends HTMLElement> = Omit<
   | 'onMouseOver'
   | 'onMouseOut'
 >;
+
+export interface CartItemType {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  variantName: string | null;
+  variantValue: string | null;
+  quantity: number;
+  product: {
+    id: string;
+    name: string;
+    slug: string;
+    price: number | string;
+    stock: number;
+    sku: string;
+    images: Array<{ url: string }>;
+    variants: Array<{ id: string; name: string; values: string[]; sortOrder: number }>;
+    bulkOffers: Array<{
+      id: string;
+      minQty: number;
+      pricePerItem: number | null;
+      percentOff: number | null;
+      sortOrder: number;
+    }>;
+  };
+}
+
+export interface CartType {
+  id: string;
+  items: CartItemType[];
+}
+
+export interface OrderItemType {
+  id: string;
+  productId: string;
+  variantName: string | null;
+  variantValue: string | null;
+  quantity: number;
+  price: number | string;
+  image: string | null;
+  name: string;
+  sku: string | null;
+}
+
+export interface OrderType {
+  id: string;
+  orderNumber: string;
+  status: string;
+  paymentStatus: string;
+  paymentMethod: string | null;
+  subtotal: number | string;
+  tax: number | string;
+  shipping: number | string;
+  discount: number | string;
+  total: number | string;
+  currency: string;
+  items: OrderItemType[];
+  statusHistory: Array<{ id: string; status: string; note: string | null; createdAt: string }>;
+  createdAt: string;
+}
+
+export interface AddressType {
+  id: string;
+  type: string;
+  isDefault: boolean;
+  firstName: string;
+  lastName: string;
+  company: string | null;
+  address1: string;
+  address2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  phone: string | null;
+}
+
+export interface CategoryType {
+  id: string;
+  name: string;
+  slug: string;
+  image: string | null;
+}
+
+export interface ProductType {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  shortDescription: string | null;
+  price: number | string;
+  comparePrice: number | string | null;
+  stock: number;
+  sku: string;
+  isFeatured: boolean;
+  images: Array<{ url: string; alt: string | null; isPrimary: boolean; sortOrder: number }>;
+  variants: Array<{ id: string; name: string; values: string[]; sortOrder: number }>;
+  bulkOffers: Array<{
+    id: string;
+    minQty: number;
+    pricePerItem: number | null;
+    percentOff: number | null;
+    sortOrder: number;
+  }>;
+  category: CategoryType | null;
+}

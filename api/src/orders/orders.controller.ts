@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Controller, Delete, Get, Param, UseGuards } from '@nestjs/common';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 import { OrdersService } from './orders.service';
@@ -18,8 +18,8 @@ export class OrdersController {
     return this.orders.findById(id, user.sub, user.role);
   }
 
-  @Post()
-  async createFromCart(@User() user: any) {
-    return this.orders.createFromCart(user.sub);
+  @Delete(':id')
+  async cancel(@User() user: any, @Param('id') id: string) {
+    return this.orders.cancel(id, user.sub, user.role);
   }
 }

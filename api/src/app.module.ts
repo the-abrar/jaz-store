@@ -4,15 +4,19 @@ import { AddressesModule } from './addresses/addresses.module';
 import { AuthModule } from './auth/auth.module';
 import { CartModule } from './cart/cart.module';
 import { CategoriesModule } from './categories/categories.module';
+import { CheckoutModule } from './checkout/checkout.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { ConfigModule } from './config/env.module';
 import { CouponsModule } from './coupons/coupons.module';
 import { OrdersModule } from './orders/orders.module';
+import { PaymentModule } from './payment/payment.module';
 import { ProductsModule } from './products/products.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { ShippingModule } from './shipping/shipping.module';
 import { UsersModule } from './users/users.module';
+import { WishlistModule } from './wishlist/wishlist.module';
 
 @Module({
   imports: [
@@ -27,6 +31,10 @@ import { UsersModule } from './users/users.module';
     AddressesModule,
     ReviewsModule,
     CouponsModule,
+    WishlistModule,
+    CheckoutModule,
+    PaymentModule,
+    ShippingModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

@@ -1,29 +1,34 @@
 'use client';
 
+import { CartDrawer } from '@/components/cart/CartDrawer';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-provider';
+import { useCart } from '@/lib/cart-context';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, ShoppingBag, X } from 'lucide-react';
+import { ChevronDown, Heart, Loader2, Menu, ShoppingBag, User as UserIcon, X } from 'lucide-react';
 
 const navLinks = [
   { name: 'Home', href: '/' },
-  { name: 'Products', href: '#products' },
-  { name: 'Categories', href: '#categories' },
+  { name: 'Products', href: '/products' },
+  { name: 'Categories', href: '/products' },
 ];
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const { cart, itemCount, isLoading } = useCart();
   const [open, setOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const pathname = usePathname();
   const isAuthPage = pathname === '/login' || pathname === '/register';
 
   return (
-    <header className="glass fixed left-0 right-0 top-0 z-40 border-b border-white/5">
+    <header className="bg-background/80 fixed left-0 right-0 top-0 z-40 border-b border-white/10 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2">
           <div className="relative">
@@ -55,9 +60,26 @@ export function Navbar() {
                 {link.name}
               </Link>
             ))}
-            <a href="/cart" className="text-muted relative p-2 transition-colors hover:text-white">
+            <Link
+              href="/wishlist"
+              className="text-muted relative p-2 transition-colors hover:text-white"
+            >
+              <Heart size={18} strokeWidth={2} />
+            </Link>
+            <button
+              onClick={() => setCartOpen(true)}
+              className="text-muted relative p-2 transition-colors hover:text-white"
+              aria-label="Shopping cart"
+            >
               <ShoppingBag size={18} strokeWidth={2} />
-            </a>
+              {itemCount > 0 && (
+                <span className="bg-accent absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full px-[2px]">
+                  <span className="text-text text-[10px] font-bold leading-none">
+                    {itemCount > 9 ? '9+' : itemCount}
+                  </span>
+                </span>
+              )}
+            </button>
           </nav>
         )}
 
@@ -65,14 +87,18 @@ export function Navbar() {
           {!isAuthPage && (
             <>
               {user ? (
-                <div className="hidden items-center gap-3 border-l border-white/10 pl-4 md:flex">
+                <div className="relative hidden items-center gap-3 border-l border-white/10 pl-4 md:flex">
                   <div className="text-right">
                     <p className="text-text text-sm font-semibold">{user.name}</p>
                     <p className="text-muted text-xs capitalize">{user.role}</p>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => logout()}>
-                    Sign out
-                  </Button>
+                  <button
+                    onClick={() => setAccountOpen((o) => !o)}
+                    className="text-muted rounded-md p-1.5 transition-colors hover:bg-white/5 hover:text-white"
+                    aria-label="Account menu"
+                  >
+                    <ChevronDown size={16} strokeWidth={2.5} />
+                  </button>
                 </div>
               ) : (
                 <>
@@ -120,6 +146,22 @@ export function Navbar() {
               </button>
             ))}
             <div className="mt-4 border-t border-white/5 pt-4">
+              <Link
+                href="/wishlist"
+                onClick={() => setOpen(false)}
+                className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
+              >
+                Wishlist
+              </Link>
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  setCartOpen(true);
+                }}
+                className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
+              >
+                Cart ({itemCount})
+              </button>
               {user ? (
                 <button
                   onClick={() => {
@@ -134,6 +176,7 @@ export function Navbar() {
                 <>
                   <Link
                     href="/login"
+                    onClick={() => setOpen(false)}
                     className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
                   >
                     Sign in
@@ -148,6 +191,48 @@ export function Navbar() {
               )}
             </div>
           </motion.nav>
+        )}
+
+        {cartOpen && <CartDrawer />}
+
+        {accountOpen && user && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="glass shadow-card absolute right-0 top-16 w-48 overflow-hidden rounded-lg border border-white/10"
+            onClick={() => setAccountOpen(false)}
+          >
+            <div className="space-y-1 p-3" onClick={(e) => e.stopPropagation()}>
+              <Link
+                href="/orders"
+                className="text-muted block px-4 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-white"
+              >
+                Orders
+              </Link>
+              <Link
+                href="/account/addresses"
+                className="text-muted block px-4 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-white"
+              >
+                Addresses
+              </Link>
+              <Link
+                href="/wishlist"
+                className="text-muted block px-4 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-white"
+              >
+                Wishlist
+              </Link>
+              <button
+                onClick={() => {
+                  setAccountOpen(false);
+                  logout();
+                }}
+                className="block w-full px-4 py-2.5 text-sm text-red-400 transition-colors hover:bg-red-500/10"
+              >
+                Sign out
+              </button>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </header>

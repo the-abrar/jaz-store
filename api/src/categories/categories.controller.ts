@@ -27,6 +27,12 @@ export class CategoriesController {
     return this.categories.list();
   }
 
+  @Get('slug/:slug')
+  @Public()
+  async findBySlug(@Param('slug') slug: string) {
+    return this.categories.findBySlug(slug);
+  }
+
   @Get(':id')
   @Public()
   async findById(@Param('id') id: string) {

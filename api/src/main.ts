@@ -1,3 +1,4 @@
+import { join } from 'path';
 import { HttpException, ValidationPipe } from '@nestjs/common';
 import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -7,6 +8,7 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { RateLimitInterceptor } from './common/interceptors/rate-limit.interceptor';
 import { config } from './config/env';
 import cookieParser from 'cookie-parser';
+import express from 'express';
 
 async function bootstrap(): Promise<void> {
   void config;
@@ -39,6 +41,9 @@ async function bootstrap(): Promise<void> {
   app.useGlobalInterceptors(new RateLimitInterceptor());
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalGuards(new JwtAuthGuard(new Reflector()), new RolesGuard(new Reflector()));
+
+  // Serve uploaded product images
+  app.use('/uploads', express.static(join(process.cwd(), 'uploads')));
 
   await app.listen(config.port, config.host);
   console.log(`JAz Store API listening on ${config.host}:${config.port} (${config.nodeEnv})`);

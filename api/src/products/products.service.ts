@@ -49,6 +49,13 @@ export class ProductsService {
     }
     if (filters.featured) where.isFeatured = true;
 
+    // Hide suspended sellers' products
+    where.seller = {
+      sellerProfile: {
+        status: 'APPROVED',
+      },
+    };
+
     const page = Math.max(filters.page ?? 1, 1);
     const limit = Math.min(Math.max(filters.limit ?? 20, 1), 100);
     const skip = (page - 1) * limit;
@@ -65,6 +72,15 @@ export class ProductsService {
           images: { orderBy: { sortOrder: 'asc' } },
           variants: { orderBy: { sortOrder: 'asc' } },
           bulkOffers: { orderBy: { sortOrder: 'asc' } },
+          seller: {
+            select: {
+              id: true,
+              name: true,
+              sellerProfile: {
+                select: { storeName: true, slug: true, status: true },
+              },
+            },
+          },
         },
         skip,
         take: limit,
@@ -85,9 +101,22 @@ export class ProductsService {
         variants: { orderBy: { sortOrder: 'asc' } },
         bulkOffers: { orderBy: { sortOrder: 'asc' } },
         reviews: { where: { isApproved: true } },
+        seller: {
+          select: {
+            id: true,
+            name: true,
+            sellerProfile: {
+              select: { storeName: true, slug: true, status: true },
+            },
+          },
+        },
       },
     });
     if (!product) throw new NotFoundException('Product not found');
+    // Hide products from non-approved sellers
+    if (product.seller.sellerProfile?.status !== 'APPROVED') {
+      throw new NotFoundException('Product not found');
+    }
     return product;
   }
 
@@ -100,13 +129,31 @@ export class ProductsService {
         variants: { orderBy: { sortOrder: 'asc' } },
         bulkOffers: { orderBy: { sortOrder: 'asc' } },
         reviews: { where: { isApproved: true } },
+        seller: {
+          select: {
+            id: true,
+            name: true,
+            sellerProfile: {
+              select: { storeName: true, slug: true, status: true },
+            },
+          },
+        },
       },
     });
     if (!product) throw new NotFoundException('Product not found');
+    if (product.seller.sellerProfile?.status !== 'APPROVED') {
+      throw new NotFoundException('Product not found');
+    }
     return product;
   }
 
   async create(data: ProductInput, sellerId: string) {
+    const profile = await this.prisma.sellerProfile.findUnique({
+      where: { userId: sellerId },
+    });
+    if (!profile || profile.status !== 'APPROVED') {
+      throw new ForbiddenException('Seller application not approved');
+    }
     return this.prisma.product.create({ data: { ...data, sellerId } });
   }
 

@@ -31,7 +31,7 @@ export class OrdersService {
     });
     if (!order) throw new NotFoundException('Order not found');
     if (role !== 'ADMIN' && order.userId !== userId) {
-      throw new BadRequestException('Not your order');
+      throw new NotFoundException('Order not found');
     }
     return order;
   }
@@ -43,7 +43,7 @@ export class OrdersService {
     });
     if (!order) throw new NotFoundException('Order not found');
     if (role !== 'ADMIN' && order.userId !== userId) {
-      throw new BadRequestException('Not your order');
+      throw new NotFoundException('Order not found');
     }
     if (!['PENDING', 'PROCESSING'].includes(order.status)) {
       throw new BadRequestException('Order cannot be cancelled');

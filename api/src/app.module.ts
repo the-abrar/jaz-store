@@ -14,7 +14,9 @@ import { OrdersModule } from './orders/orders.module';
 import { PaymentModule } from './payment/payment.module';
 import { ProductsModule } from './products/products.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { SellerProfileModule } from './seller-profile/seller-profile.module';
 import { ShippingModule } from './shipping/shipping.module';
+import { UploadModule } from './upload/upload.module';
 import { UsersModule } from './users/users.module';
 import { WishlistModule } from './wishlist/wishlist.module';
 
@@ -35,6 +37,8 @@ import { WishlistModule } from './wishlist/wishlist.module';
     CheckoutModule,
     PaymentModule,
     ShippingModule,
+    SellerProfileModule,
+    UploadModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

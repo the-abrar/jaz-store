@@ -204,6 +204,22 @@ export function Navbar() {
             onClick={() => setAccountOpen(false)}
           >
             <div className="space-y-1 p-3" onClick={(e) => e.stopPropagation()}>
+              {user.role === 'ADMIN' && (
+                <Link
+                  href="/admin/overview"
+                  className="text-muted block px-4 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-white"
+                >
+                  Admin Panel
+                </Link>
+              )}
+              {(user.role === 'SELLER' || user.role === 'ADMIN') && (
+                <Link
+                  href="/seller/overview"
+                  className="text-muted block px-4 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-white"
+                >
+                  Seller Dashboard
+                </Link>
+              )}
               <Link
                 href="/orders"
                 className="text-muted block px-4 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-white"

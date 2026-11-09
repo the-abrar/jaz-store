@@ -30,6 +30,10 @@ model User {
   products      Product[]
   refreshTokens RefreshToken[]
   wishlist      Wishlist[]
+  sellerProfile SellerProfile?
+  refunds       Refund[]
+  handledRefunds Refund[] @relation("RefundHandler")
+  auditLogs     AuditLog[] @relation("AuditLogActor")
 
   @@index([email])
   @@index([role])
@@ -201,6 +205,7 @@ model Order {
   items         OrderItem[]
   couponCode    String?
   statusHistory OrderStatusHistory[]
+  refunds       Refund[]
   createdAt     DateTime             @default(now())
   updatedAt     DateTime             @updatedAt
 
@@ -233,6 +238,8 @@ model OrderItem {
   quantity     Int
   price        Decimal  @db.Decimal(12, 2)
   image        String?
+  fulfillmentStatus String @default("PENDING") // PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
+  trackingNumber String?
   createdAt    DateTime @default(now())
 
   @@index([orderId])
@@ -300,4 +307,58 @@ model Coupon {
 
   @@index([code])
   @@index([isActive])
+}
+
+model SellerProfile {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeName      String
+  slug           String   @unique
+  description    String?
+  logoUrl        String?
+  phone          String?
+  status         String   @default("PENDING") // PENDING, APPROVED, REJECTED, SUSPENDED
+  rejectionReason String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([slug])
+  @@index([status])
+  @@index([userId])
+}
+
+model Refund {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount      Decimal  @db.Decimal(12, 2)
+  reason      String
+  status      String   @default("REQUESTED") // REQUESTED, APPROVED, REJECTED, REFUNDED
+  handledById  String?
+  handledBy    User?    @relation("RefundHandler", fields: [handledById], references: [id])
+  handledAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([userId])
+  @@index([status])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  actor     User?    @relation("AuditLogActor", fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([entity])
+  @@index([createdAt])
 }

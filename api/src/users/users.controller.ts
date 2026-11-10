@@ -37,4 +37,16 @@ export class UsersController {
   async setRole(@Param('id') id: string, @Body() body: { role: Role }) {
     return this.users.setRole(id, body.role);
   }
+
+  @Patch(':id/ban')
+  @Roles(Role.ADMIN)
+  async ban(@Param('id') id: string, @User() user: any) {
+    return this.users.ban(id, user.sub);
+  }
+
+  @Patch(':id/unban')
+  @Roles(Role.ADMIN)
+  async unban(@Param('id') id: string, @User() user: any) {
+    return this.users.unban(id, user.sub);
+  }
 }

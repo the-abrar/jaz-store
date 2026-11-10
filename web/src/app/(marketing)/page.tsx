@@ -26,6 +26,7 @@ interface Product {
   stock: number;
   images: Array<{ url: string }>;
   isFeatured?: boolean;
+  seller?: { name: string; slug: string };
 }
 
 export default function HomePage() {
@@ -247,6 +248,11 @@ export default function HomePage() {
                     <span className="text-accent mb-2 text-xs font-medium">
                       {product.stock > 0 ? 'In stock' : 'Out of stock'}
                     </span>
+                    {product.seller?.name && (
+                      <p className="text-xs text-muted">
+                        by {product.seller?.name}
+                      </p>
+                    )}
                     <h3 className="text-text font-semibold">{product.name}</h3>
                     <div className="mt-auto flex items-baseline gap-2 pt-4">
                       <span className="text-text text-xl font-bold">

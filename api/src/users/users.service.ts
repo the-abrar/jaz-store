@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../common/prisma/prisma.service';
 
@@ -44,6 +44,53 @@ export class UsersService {
       where: { id },
       data: { role: role as Role },
       select: { id: true, email: true, role: true },
+    });
+  }
+
+  async ban(id: string, adminId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.id === adminId) {
+      throw new BadRequestException('Cannot ban yourself');
+    }
+    if (user.role === Role.ADMIN) {
+      throw new BadRequestException('Cannot ban an admin');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id },
+        data: { role: Role.BUYER },
+      });
+
+      // Revoke all refresh tokens
+      await tx.refreshToken.updateMany({
+        where: { userId: id },
+        data: { revokedAt: new Date() },
+      });
+
+      // Audit log
+      await tx.auditLog.create({
+        data: {
+          actorId: adminId,
+          action: 'user_ban',
+          entity: 'User',
+          entityId: id,
+          metadata: { previousRole: user.role, newRole: Role.BUYER },
+        },
+      });
+
+      return updated;
+    });
+  }
+
+  async unban(id: string, adminId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundException('User not found');
+
+    return this.prisma.user.update({
+      where: { id },
+      data: { role: Role.BUYER },
     });
   }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { Public, Roles } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
@@ -49,6 +49,17 @@ export class SellerProfileController {
   @Roles(Role.SELLER, Role.ADMIN)
   async getMyProducts(@User() user: any) {
     return this.sellerProfile.getProductsBySeller(user.sub);
+  }
+
+  @Get('earnings')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.SELLER, Role.ADMIN)
+  async getEarnings(
+    @User() user: any,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
+  ) {
+    return this.sellerProfile.getEarnings(user.sub, dateFrom, dateTo);
   }
 
   @Get()

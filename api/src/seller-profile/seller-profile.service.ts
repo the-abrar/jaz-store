@@ -176,4 +176,69 @@ export class SellerProfileService {
       orderBy: { createdAt: 'desc' },
     });
   }
+
+  async getEarnings(userId: string, dateFrom?: string, dateTo?: string) {
+    const where: any = { sellerId: userId };
+    if (dateFrom || dateTo) {
+      where.createdAt = {};
+      if (dateFrom) where.createdAt.gte = new Date(dateFrom);
+      if (dateTo) where.createdAt.lte = new Date(dateTo);
+    }
+
+    const orders = await this.prisma.order.findMany({
+      where,
+      include: {
+        items: {
+          where: { product: { sellerId: userId } },
+          include: { product: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    let grossSales = 0;
+    let totalUnits = 0;
+    const perOrder: Array<{
+      orderNumber: string;
+      orderDate: Date;
+      orderTotal: number;
+      sellerSubtotal: number;
+      commission: number;
+      netEarnings: number;
+      status: string;
+    }> = [];
+
+    for (const order of orders) {
+      let sellerSubtotal = 0;
+      let orderUnits = 0;
+      for (const item of order.items) {
+        const itemTotal = Number(item.price) * item.quantity;
+        sellerSubtotal += itemTotal;
+        orderUnits += item.quantity;
+      }
+      const commission = Math.round(sellerSubtotal * 0.08 * 100) / 100;
+      const netEarnings = Math.round((sellerSubtotal - commission) * 100) / 100;
+      grossSales += sellerSubtotal;
+      totalUnits += orderUnits;
+
+      perOrder.push({
+        orderNumber: order.orderNumber,
+        orderDate: order.createdAt,
+        orderTotal: Number(order.total),
+        sellerSubtotal,
+        commission,
+        netEarnings,
+        status: order.status,
+      });
+    }
+
+    return {
+      grossSales,
+      commission: Math.round(grossSales * 0.08 * 100) / 100,
+      netEarnings: Math.round((grossSales - grossSales * 0.08) * 100) / 100,
+      totalOrders: orders.length,
+      totalUnits,
+      perOrder,
+    };
+  }
 }

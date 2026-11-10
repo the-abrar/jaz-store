@@ -61,11 +61,9 @@ interface DashboardLayoutProps {
 }
 
 export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawer, setMobileDrawer] = useState(false);
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { add } = useToast();
 
   const navItems = userRole === 'ADMIN' ? adminNavItems : sellerNavItems;
 
@@ -77,48 +75,105 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
     }
   };
 
+  const getInitials = (name?: string) => {
+    if (!name) return '??';
+    const parts = name.split(' ');
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  };
+
   return (
-    <div className="bg-background flex min-h-screen flex-col">
-      {/* Mobile drawer overlay */}
+    <div className="flex h-screen overflow-hidden bg-background">
+      {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileDrawer && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
-            onClick={() => setMobileDrawer(false)}
-          />
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+              onClick={() => setMobileDrawer(false)}
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', bounce: 0, duration: 0.3 }}
+              className="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-white/10 bg-[#0A0E1A] lg:hidden"
+            >
+              <div className="flex h-16 items-center justify-between px-6">
+                <div className="flex items-center gap-2">
+                  <div className="bg-accent flex h-8 w-8 items-center justify-center rounded-xl">
+                    <span className="text-text text-xs font-black">J</span>
+                  </div>
+                  <span className="text-text font-black tracking-tighter">
+                    {userRole === 'ADMIN' ? 'Admin Panel' : 'Seller Dashboard'}
+                  </span>
+                </div>
+                <button
+                  onClick={() => setMobileDrawer(false)}
+                  className="text-muted rounded-md p-1.5 transition-colors hover:bg-white/5 hover:text-white"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <nav className="flex-1 space-y-1 p-4">
+                {navItems.map((item) => {
+                  const isActive = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      onClick={() => setMobileDrawer(false)}
+                      className={cn(
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all',
+                        isActive
+                          ? 'bg-accent/10 text-accent font-semibold'
+                          : 'text-muted hover:bg-white/5 hover:text-white',
+                      )}
+                    >
+                      <item.icon className="h-5 w-5" />
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              <div className="border-t border-white/10 p-4">
+                <div className="mb-4 flex items-center gap-3 rounded-lg bg-white/5 p-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white font-bold">
+                    {getInitials(user?.name)}
+                  </div>
+                  <div className="overflow-hidden">
+                    <p className="text-text text-sm font-medium truncate">{user?.name || 'Loading...'}</p>
+                    <p className="text-muted text-xs truncate">{userRole}</p>
+                  </div>
+                </div>
+                <Button onClick={handleLogout} variant="ghost" className="w-full justify-start text-muted hover:text-red-400 text-sm">
+                  <LogOut className="mr-2 h-4 w-4" /> Sign out
+                </Button>
+              </div>
+            </motion.aside>
+          </>
         )}
       </AnimatePresence>
 
-      {/* Sidebar */}
-      <aside
-        className={cn(
-          'glass shadow-card fixed bottom-0 left-0 top-16 z-50 flex w-64 flex-col border-r border-white/10 transition-all duration-300',
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full',
-          'md:shadow-card md:static md:relative md:w-64 md:translate-x-0 md:border-0 md:shadow-none',
-        )}
-      >
-        <div className="flex items-center justify-between p-4">
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-64 flex-col border-r border-white/10 bg-[#0A0E1A] lg:flex">
+        <div className="flex h-16 items-center px-6">
           <div className="flex items-center gap-2">
             <div className="bg-accent flex h-8 w-8 items-center justify-center rounded-xl">
               <span className="text-text text-xs font-black">J</span>
             </div>
-            <span className="text-text from-accent via-accent/80 to-hover clip-text bg-gradient-to-r font-black tracking-tighter text-transparent">
+            <span className="text-text font-black tracking-tighter">
               {userRole === 'ADMIN' ? 'Admin Panel' : 'Seller Dashboard'}
             </span>
           </div>
-          <button
-            onClick={() => setSidebarOpen(false)}
-            className="text-muted rounded-md p-1.5 transition-colors hover:bg-white/5 hover:text-white md:hidden"
-            aria-label="Close sidebar"
-          >
-            <X size={20} strokeWidth={2.5} />
-          </button>
         </div>
 
-        <nav className="flex-1 space-y-1 p-2">
+        <nav className="flex-1 space-y-1 p-4">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
@@ -126,9 +181,9 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
                 key={item.name}
                 href={item.href}
                 className={cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200',
+                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all',
                   isActive
-                    ? 'bg-accent shadow-accent text-white'
+                    ? 'bg-accent/10 text-accent font-semibold'
                     : 'text-muted hover:bg-white/5 hover:text-white',
                 )}
               >
@@ -140,48 +195,42 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
         </nav>
 
         <div className="border-t border-white/10 p-4">
-          <Button onClick={handleLogout} variant="outline" className="w-full text-sm" size="sm">
+          <div className="mb-4 flex items-center gap-3 rounded-lg bg-white/5 p-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white font-bold">
+              {getInitials(user?.name)}
+            </div>
+            <div className="overflow-hidden">
+              <p className="text-text text-sm font-medium truncate">{user?.name || 'Loading...'}</p>
+              <p className="text-muted text-xs truncate">{userRole}</p>
+            </div>
+          </div>
+          <Button onClick={handleLogout} variant="ghost" className="w-full justify-start text-muted hover:text-red-400 text-sm">
             <LogOut className="mr-2 h-4 w-4" /> Sign out
           </Button>
         </div>
       </aside>
 
-      {/* Mobile drawer header */}
-      <div className="glass fixed left-0 right-0 top-16 z-40 flex items-center justify-between border-b border-white/10 p-3 md:hidden">
-        <button
-          onClick={() => setMobileDrawer(true)}
-          className="text-muted rounded-md p-1.5 transition-colors hover:bg-white/5 hover:text-white"
-          aria-label="Open menu"
-        >
-          <Menu size={20} strokeWidth={2.5} />
-        </button>
-        <div className="flex items-center gap-2">
-          <div className="bg-accent flex h-7 w-7 items-center justify-center rounded-xl">
-            <span className="text-text text-xs font-black">J</span>
+      {/* Main Content */}
+      <div className="flex flex-1 flex-col overflow-y-auto">
+        {/* Topbar */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/10 bg-[#0A0E1A]/80 px-6 backdrop-blur-sm">
+          <button
+            onClick={() => setMobileDrawer(true)}
+            className="text-muted rounded-md p-1.5 transition-colors hover:bg-white/5 hover:text-white lg:hidden"
+            aria-label="Open menu"
+          >
+            <Menu size={20} strokeWidth={2.5} />
+          </button>
+          <div /> {/* Spacer */}
+          <div className="flex items-center gap-4">
+            <span className="text-text text-sm font-medium">{user?.name}</span>
           </div>
-          <span className="text-text hidden text-sm font-semibold sm:inline">
-            {userRole === 'ADMIN' ? 'Admin Panel' : 'Seller Dashboard'}
-          </span>
-        </div>
-        <button
-          onClick={handleLogout}
-          className="rounded-md p-1.5 text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
-          aria-label="Sign out"
-        >
-          <LogOut size={20} strokeWidth={2.5} />
-        </button>
-      </div>
+        </header>
 
-      {/* Main content */}
-      <main
-        className={cn(
-          'flex-1 p-6 sm:p-8 lg:p-12',
-          sidebarOpen || typeof window === 'undefined' ? 'md:ml-64' : 'md:ml-0',
-          'transition-all duration-300',
-        )}
-      >
-        {children}
-      </main>
+        <main className="p-6 md:p-10 flex-1">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

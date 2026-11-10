@@ -53,7 +53,7 @@ export default function SellerProductsPage() {
   const loadData = async () => {
     try {
       const [pRes, cRes] = await Promise.all([
-        apiClient.get('/seller-profile/get-products-by-seller').catch(() => ({ items: [] })),
+        apiClient.get('/seller-profile/products').catch(() => ({ items: [] })),
         apiClient.get('/categories'),
       ]);
       setProducts(pRes?.items || []);

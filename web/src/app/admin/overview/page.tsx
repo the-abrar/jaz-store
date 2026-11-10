@@ -1,6 +1,5 @@
 'use client';
 
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
@@ -55,18 +54,18 @@ export default function AdminOverviewPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="ADMIN">
+      <div>
         <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-4">
           {[1, 2, 3, 4, 5].map((i) => (
             <Skeleton key={i} className="rounded-card h-32 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </div>
     );
   }
 
   return (
-    <DashboardLayout userRole="ADMIN">
+    <div>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Overview</h1>
@@ -183,6 +182,6 @@ export default function AdminOverviewPage() {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </div>
   );
 }

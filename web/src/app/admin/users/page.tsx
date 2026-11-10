@@ -33,7 +33,7 @@ export default function AdminUsersPage() {
     if (!user) return;
     try {
       const params = new URLSearchParams();
-      if (debouncedSearch) params.set('search', debouncedSearch);
+      if (search) params.set('search', search);
       const data = await apiClient.get(`/users?${params.toString()}`);
       setUsers(data);
     } catch {
@@ -73,13 +73,13 @@ export default function AdminUsersPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="ADMIN">
+      <div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </div>
     );
   }
 
@@ -89,8 +89,7 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <DashboardLayout userRole="ADMIN">
-      <div className="mb-8 flex items-center justify-between">
+    <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Users</h1>
           <p className="text-muted">Manage platform users.</p>
@@ -185,6 +184,6 @@ export default function AdminUsersPage() {
           </table>
         </div>
       </div>
-    </DashboardLayout>
+    </div>
   );
 }

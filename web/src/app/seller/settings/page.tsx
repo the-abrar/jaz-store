@@ -8,10 +8,10 @@ import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Image } from '@/components/ui/image';
-export { Image };
+import NextImage from 'next/image';
 import { useToast } from '@/components/ui/toast';
 import { Plus, Trash2, X } from 'lucide-react';
+import Link from 'next/link';
 
 export default function SellerSettingsPage() {
   const { user } = useAuth();
@@ -107,7 +107,7 @@ export default function SellerSettingsPage() {
             <div className="flex flex-col items-center">
               <div className="relative mb-4">
                 {profile.logoUrl ? (
-                  <Image
+                  <NextImage
                     src={profile.logoUrl}
                     alt="Store logo"
                     width={120}

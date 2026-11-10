@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { GalleryImage, ProductImage } from '@/components/ui/image';
 import { Skeleton } from '@/components/ui/skeleton';
-import Link from 'next/link';
+import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { formatPrice } from '@/lib/utils';
 import { useParams } from 'next/navigation';
@@ -42,12 +42,12 @@ interface Product {
   specs?: Record<string, string> | null;
   material?: string | null;
   features?: string[] | null;
-  seller?: { name: string; sellerProfile?: { storeName: string; slug: string } | null };
+  seller?: { name: string };
 }
 
 export default function ProductPage() {
   const { slug } = useParams();
-  const { user } = useAuth();
+  const { add } = useToast();
   const [product, setProduct] = useState<Product | null>(null);
   const [currentImage, setCurrentImage] = useState<string>('');
   const [selectedVariant, setSelectedVariant] = useState<Record<string, string>>({});
@@ -82,13 +82,15 @@ export default function ProductPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 lg:py-20">
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Skeleton className="rounded-card h-96 w-full" />
-            <Skeleton className="rounded-card h-96 w-full" />
           </div>
-          <div className="lg:col-span-4">
+          <div className="space-y-6 lg:col-span-5">
+            <Skeleton className="rounded-card h-12 w-full" />
+            <Skeleton className="rounded-card h-6 w-3/4" />
             <Skeleton className="rounded-card h-48 w-full" />
+            <Skeleton className="rounded-card h-6 w-1/2" />
           </div>
         </div>
       </div>
@@ -128,17 +130,17 @@ export default function ProductPage() {
         : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-20 lg:py-24">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-20">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <div className="group relative h-[520px] overflow-hidden border rounded-card">
+          <div className="rounded-card group relative h-[520px] overflow-hidden border">
             <div className="animate-pulseSoft absolute inset-0 bg-white/5" />
             <ProductImage
               src={mainImage}
               alt={product.name}
               width={900}
               height={900}
-              className={`w-full h-full cursor-zoom-in object-cover ${zoomed ? 'scale-115' : ''}`}
+              className={`h-full w-full cursor-zoom-in object-cover ${zoomed ? 'scale-115' : ''}`}
               priority
             />
             {zoomed && (
@@ -174,14 +176,6 @@ export default function ProductPage() {
               <span className="text-accent inline-flex items-center rounded-md border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs font-medium">
                 {product.category.name}
               </span>
-            )}
-            {product.seller?.sellerProfile?.storeName && (
-              <Link
-                href={`/stores/${product.seller.sellerProfile.slug}`}
-                className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs font-medium text-accent hover:text-accent-hover"
-              >
-                {product.seller.sellerProfile.storeName}
-              </Link>
             )}
             <h1 className="text-text text-3xl font-bold tracking-tight md:text-4xl">
               {product.name}
@@ -224,7 +218,7 @@ export default function ProductPage() {
                             'rounded-md border px-3 py-1.5 text-sm transition-colors',
                             selectedVariant[variant.name] === value
                               ? 'bg-accent border-accent text-white'
-                              : 'border-white/10 text-muted hover:border-white/20 hover:text-white',
+                              : 'text-muted border-white/10 hover:border-white/20 hover:text-white',
                           )}
                         >
                           {value}
@@ -241,9 +235,39 @@ export default function ProductPage() {
               </div>
             </div>
           )}
-        </div>
 
-        <div className="lg:col-span-4">
+          {product.bulkOffers.length > 0 && (
+            <div className="rounded-card border border-white/10 bg-white/5 p-6">
+              <h3 className="text-muted mb-3 text-sm font-semibold uppercase tracking-wider">
+                Bulk pricing
+              </h3>
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-white/10">
+                    <th className="text-muted pb-2 font-medium">Quantity</th>
+                    <th className="text-muted pb-2 text-right font-medium">Unit price</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {product.bulkOffers.map((offer) => (
+                    <tr key={offer.id}>
+                      <td className="text-text py-3">{offer.minQty}+</td>
+                      <td className="py-3 text-right">
+                        {offer.pricePerItem !== null ? (
+                          <span className="text-accent font-semibold">
+                            {formatPrice(offer.pricePerItem)}
+                          </span>
+                        ) : (
+                          <span className="text-accent font-semibold">{offer.percentOff}% off</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           <div className="rounded-card border border-white/10 bg-white/5 p-6">
             <h3 className="text-muted mb-4 text-sm font-semibold uppercase tracking-wider">
               Description
@@ -288,8 +312,7 @@ export default function ProductPage() {
                   min="1"
                   max={product.stock}
                   disabled={
-                    product.stock === 0 ||
-                    (!isVariantComplete && product.variants.length > 0)
+                    product.stock === 0 || (!isVariantComplete && product.variants.length > 0)
                   }
                   onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
                   className="w-20 rounded-md border border-white/10 bg-white/5 px-3 py-2.5 text-center text-white"
@@ -318,22 +341,21 @@ export default function ProductPage() {
                       : !isVariantComplete && product.variants.length > 0
                         ? 'Select options'
                         : 'Add to cart'}
-                  </Button>
-                </div>
-                {bulkUnitDisplay && (
-                  <p className="text-muted mt-4 text-xs">
-                    Bulk pricing applied: {bulkUnitDisplay} for {effectiveQty}+ units
-                  </p>
-                )}
-                <p className="text-muted mt-4 text-xs">
-                  Placeholder action — cart persistence in a later phase.
-                </p>
+                </Button>
               </div>
+              {bulkUnitDisplay && (
+                <p className="text-muted mt-4 text-xs">
+                  Bulk pricing applied: {bulkUnitDisplay} for {effectiveQty}+ units
+                </p>
+              )}
+              <p className="text-muted mt-4 text-xs">
+                Placeholder action — cart persistence in a later phase.
+              </p>
             </div>
           </Card>
 
           <div className="space-y-4">
-            <h2 className="text-xl font-bold text-text">Related products</h2>
+            <h2 className="text-text text-xl font-bold">Related products</h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               {[1, 2, 3].map((i) => (
                 <Skeleton key={i} className="rounded-card h-64" />

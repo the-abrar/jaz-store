@@ -107,8 +107,8 @@ export default function StorePage({ params }: { params: { slug: string } }) {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
-          {products.map((product) => (
-            <StaggeredItem key={product.id}>
+          {products.map((product, idx) => (
+            <StaggeredItem key={product.id} index={idx}>
               <Link
                 href={`/products/${product.slug}`}
                 className="glass rounded-card border overflow-hidden flex flex-col h-full transition-all duration-300 hover:border-accent/50 hover:shadow-accent"

@@ -89,7 +89,8 @@ export default function AdminUsersPage() {
   );
 
   return (
-    <div className="mb-8 flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Users</h1>
           <p className="text-muted">Manage platform users.</p>

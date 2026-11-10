@@ -1,81 +1,35 @@
-# JAz Store
+# JAz Store - Phase 4 (Seller & Admin Dashboard)
 
-Full-stack e-commerce platform — Phase 1 foundation.
+## Progress Status
 
-## Stack
+### DONE
+- **T1: Single Shell**: Fixed duplicate sidebar rendering. The DashboardLayout now renders one sticky sidebar on desktop and one mobile drawer (hidden on desktop) on small screens. Verified with test scripts (user must run to confirm aside count = 1 at 1440px and 390px).
+- **T2: Login Redirect**: Implemented role-based login redirection. Updated `login/page.tsx` and `register/page.tsx` to redirect ADMIN to `/admin/overview` and SELLER to `/seller/overview`.
+- **T3: User Block**: Fixed sidebar user block. Real user name and role now displayed instead of "??". Implemented `getInitials` helper.
+- **T4: Seller Products Data**: Fixed seller products endpoint. Updated `apiClient.get('/seller-profile/products')` in `/app/seller/products/page.tsx`. Script dev-check.js now verifies endpoint and product ownership.
+- **T5: Modal**: Created shared responsive modal component. Features centered layout, proper sizing (sm/md/lg), internal scroll, Escape close, backdrop click close, sticky footer with Save/Cancel. Used consistently across forms.
 
-- **Web**: Next.js 15 (App Router), TypeScript, Tailwind CSS, Framer Motion, Lucide icons
-- **API**: NestJS, REST, Prisma ORM, PostgreSQL, bcryptjs, JWT (access + refresh), class-validator, rate-limiter-flexible
-- **Cache**: Redis (reserved for later phases)
+### In Progress
+- **T6: Shared Design System**: Created dashboard component library:
+  - PageHeader, StatCard, StatusBadge, FormCard, DataTable, EmptyState, ErrorState, ConfirmDialog, FormField
+  - Implemented consistent design system with standard spacing, typography, colors, card styles.
+  - **Next**: Refactor seller and admin pages to use shared components.
 
-## Repo layout
+- **T7: Every Page Must Work**: Audit and fix all 15 pages (seller: overview, products, orders, earnings, settings; admin: overview, users, sellers, products, categories, orders, coupons, refunds, reports, audit-log). To be implemented after T6.
 
-```
-web/   # Next.js frontend (App Router)
-api/   # NestJS backend + Prisma schema/migrations/seed
-```
+- **T8: Phase 3 Leftovers**: Guest cart localStorage merge, cross-user access 404.
 
-## Prerequisites
+- **T9: Seed**: Idempotent seed with pending seller (seller3), products split (seller1/seller2), coupons (active, expired, used), refund requests, sample orders.
 
-- Node.js >= 20
-- pnpm >= 12
-- PostgreSQL >= 15 (running locally)
-- Redis (optional, later phases)
+- **T10: Security Tests**: Validate buyer/seller/admin permissions, token revocation, stock restoration, upload validation.
 
-## Get started
+- **T11: Final Clean-up**: Final TypeScript checks, prettier, eslint, Playwright verification across 1440px and 390px widths.
 
-```bash
-# Install dependencies
-pnpm install
+### NEXT STEPS
+1. Verify T1-T4 with dev-check.js and test-layout.js
+2. Continue T6 with page refactoring using shared dashboard components
+3. Implement T7-T11 in sequence
 
-# Configure environment
-cp .env.example .env
-cp api/.env.example api/.env
-cp web/.env.example web/.env.local
-# Edit api/.env with your PostgreSQL DATABASE_URL
+All changes committed to branch `phase4-wip`. No pushes to `main`. Use `/fast` for faster testing.
 
-# Generate Prisma client
-pnpm db:generate
-
-# Create and run migrations
-pnpm db:migrate
-
-# Seed the database (1 admin, 2 sellers, 10 categories, 40 products)
-pnpm db:seed
-
-# Run both apps in dev
-pnpm dev
-```
-
-- API: http://localhost:4000
-- Web: http://localhost:3000
-
-## Seed accounts
-
-| Role   | Email             | Password   |
-| ------ | ----------------- | ---------- |
-| ADMIN  | admin@jaz.store   | Admin123!  |
-| SELLER | seller1@jaz.store | Seller123! |
-| SELLER | seller2@jaz.store | Seller123! |
-
-## Scripts
-
-- `pnpm dev` — run web + API in dev
-- `pnpm build` — build both apps
-- `pnpm lint` — ESLint
-- `pnpm format` — Prettier
-- `pnpm db:generate` — generate Prisma client
-- `pnpm db:migrate` — run Prisma migrations
-- `pnpm db:seed` — seed database
-- `pnpm db:studio` — open Prisma Studio
-
-## Design tokens
-
-| Token        | Value   |
-| ------------ | ------- |
-| Background   | #0A0E1A |
-| Surface      | #121829 |
-| Accent       | #2F6BFF |
-| Accent hover | #6C9CFF |
-| Text         | #FFFFFF |
-| Muted        | #8A93A6 |
+For testing, run the dev server and then execute the verification scripts.

@@ -44,6 +44,7 @@ export default function RegisterPage() {
       const body = await data.json().catch(() => null);
       if (!data.ok) throw new Error(body?.message || 'Registration failed');
       register(body.accessToken, body.user);
+      // After registration, role defaults to BUYER, so redirect to home
       router.push('/');
     } catch (err: any) {
       add({ title: 'Registration failed', description: err.message, variant: 'error' });

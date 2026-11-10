@@ -196,6 +196,29 @@ export default function SellerProductsPage() {
             ? 'Modify product details and variants.'
             : 'Create a new product for your store.'
         }
+        size="lg"
+        footer={
+          <div className="flex justify-end gap-3">
+            <Button variant="outline" onClick={() => setOpenModal(false)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={saving}
+              onClick={() => {
+                setSaving(true);
+              }}
+              className="bg-accent hover:bg-accent-hover"
+            >
+              {saving ? (
+                <span className="flex items-center">
+                  <X className="mr-2 h-4 w-4 animate-spin" /> Saving...
+                </span>
+              ) : (
+                'Save Product'
+              )}
+            </Button>
+          </div>
+        }
       >
         <form
           className="space-y-6"
@@ -309,27 +332,6 @@ export default function SellerProductsPage() {
                 </Button>
               )}
             </div>
-          </div>
-
-          <div className="mt-8 flex gap-3">
-            <Button variant="outline" onClick={() => setOpenModal(false)} className="w-auto">
-              Cancel
-            </Button>
-            <Button
-              disabled={saving}
-              onClick={() => {
-                setSaving(true);
-              }}
-              className="bg-accent hover:bg-accent-hover w-auto"
-            >
-              {saving ? (
-                <span className="flex items-center">
-                  <X className="mr-2 h-4 w-4 animate-spin" /> Saving...
-                </span>
-              ) : (
-                'Save Product'
-              )}
-            </Button>
           </div>
         </form>
       </Modal>

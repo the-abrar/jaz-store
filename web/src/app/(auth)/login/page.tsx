@@ -43,7 +43,14 @@ export default function LoginPage() {
       const body = await data.json().catch(() => null);
       if (!data.ok) throw new Error(body?.message || 'Login failed');
       login(body.accessToken, body.user);
-      router.push('/');
+      // Redirect based on role
+      if (body.user.role === 'ADMIN') {
+        router.push('/admin/overview');
+      } else if (body.user.role === 'SELLER') {
+        router.push('/seller/overview');
+      } else {
+        router.push('/');
+      }
     } catch (err: any) {
       add({ title: 'Login failed', description: err.message, variant: 'error' });
     } finally {

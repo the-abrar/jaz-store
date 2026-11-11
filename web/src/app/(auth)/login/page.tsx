@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth-provider';
+import { useCart } from '@/lib/cart-context';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -25,9 +26,10 @@ function isLocalUrl(url: string | null): url is string {
 }
 
 export default function LoginPage() {
-  const router = useRouter();
+      const router = useRouter();
   const { add } = useToast();
   const { login } = useAuth();
+  const { mergeGuestCart } = useCart();
   const [isLoading, setIsLoading] = useState(false);
 
   const searchParams =
@@ -54,6 +56,23 @@ export default function LoginPage() {
       const body = await data.json().catch(() => null);
       if (!data.ok) throw new Error(body?.message || 'Login failed');
       login(body.accessToken, body.user);
+      // Merge guest cart from localStorage into user cart
+      try {
+        const guestCart = (() => {
+          if (typeof window === 'undefined') return [];
+          try {
+            const raw = localStorage.getItem('jaz_guest_cart');
+            return raw ? JSON.parse(raw) : [];
+          } catch {
+            return [];
+          }
+        })();
+        if (guestCart.length > 0) {
+          await mergeGuestCart(guestCart);
+        }
+      } catch {
+        /* ignore merge failures */
+      }
       // Redirect honoring returnUrl, then role-based fallback
       const defaultHref =
         body.user.role === 'ADMIN'

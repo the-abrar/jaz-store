@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { formatPrice } from '@/lib/utils';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ZoomIn } from 'lucide-react';
 
@@ -42,7 +43,7 @@ interface Product {
   specs?: Record<string, string> | null;
   material?: string | null;
   features?: string[] | null;
-  seller?: { name: string };
+  seller?: { name: string; sellerProfile?: { storeName: string; slug: string } | null };
 }
 
 export default function ProductPage() {
@@ -180,6 +181,17 @@ export default function ProductPage() {
             <h1 className="text-text text-3xl font-bold tracking-tight md:text-4xl">
               {product.name}
             </h1>
+            {product.seller?.sellerProfile?.slug && (
+              <p className="text-muted text-sm mt-1">
+                by{' '}
+                <Link
+                  href={`/stores/${product.seller.sellerProfile.slug}`}
+                  className="text-accent hover:text-accent-hover font-medium"
+                >
+                  {product.seller.sellerProfile.storeName || 'Store'}
+                </Link>
+              </p>
+            )}
             {hasDiscount && (
               <span className="inline-flex items-center gap-1.5 rounded-md border border-red-500/20 bg-red-500/10 px-2.5 py-1 text-xs font-bold text-red-400">
                 -{discountPercent}%

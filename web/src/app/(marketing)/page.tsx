@@ -26,7 +26,7 @@ interface Product {
   stock: number;
   images: Array<{ url: string }>;
   isFeatured?: boolean;
-  seller?: { name: string; slug: string };
+  seller?: { name: string; sellerProfile?: { storeName: string; slug: string } | null };
 }
 
 export default function HomePage() {
@@ -250,7 +250,17 @@ export default function HomePage() {
                     </span>
                     {product.seller?.name && (
                       <p className="text-xs text-muted">
-                        by {product.seller?.name}
+                        by{' '}
+                        {product.seller?.sellerProfile?.slug ? (
+                          <Link
+                            href={`/stores/${product.seller.sellerProfile.slug}`}
+                            className="text-accent hover:text-accent-hover font-medium"
+                          >
+                            {product.seller.name}
+                          </Link>
+                        ) : (
+                          product.seller.name
+                        )}
                       </p>
                     )}
                     <h3 className="text-text font-semibold">{product.name}</h3>

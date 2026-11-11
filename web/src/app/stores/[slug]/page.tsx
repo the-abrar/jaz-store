@@ -1,40 +1,35 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
 import { apiClient } from '@/lib/api';
 import { formatPrice } from '@/lib/utils';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StaggeredItem } from '@/components/animations/motion-variants';
 import Link from 'next/link';
 
 export default function StorePage({ params }: { params: { slug: string } }) {
-  const { user } = useAuth();
   const [store, setStore] = useState<any>(null);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = `${store?.storeName || 'Store'} | JAz Store`;
     loadStore();
-  }, [params.slug, user]);
+  }, [params.slug]);
 
   const loadStore = async () => {
+    setError(null);
     try {
-      const [storeRes, productsRes] = await Promise.all([
-        apiClient.get(`/seller-profile/slug/${params.slug}`),
-        apiClient.get('/products?limit=100'),
-      ]);
+      const storeRes = await apiClient.get(`/seller-profile/slug/${params.slug}`);
       setStore(storeRes);
-      const allProducts = productsRes?.items || [];
-      const storeProducts = allProducts.filter(
-        (p: any) => p.sellerId === storeRes?.userId
+      const productsRes = await apiClient.get(
+        `/products?sellerId=${storeRes.userId}&limit=50`,
       );
-      setProducts(storeProducts);
-    } catch {
-      /* ignore */
+      setProducts(productsRes?.items || []);
+    } catch (e: any) {
+      setError(e.message || 'Failed to load store');
     } finally {
       setLoading(false);
     }
@@ -42,13 +37,25 @@ export default function StorePage({ params }: { params: { slug: string } }) {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="SELLER">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-20 lg:py-24">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-24 sm:py-32 text-center">
+        <h2 className="text-text text-2xl font-bold">Unable to load store</h2>
+        <p className="text-muted">{error}</p>
+        <Button onClick={loadStore} className="bg-accent hover:bg-accent-hover">
+          Retry
+        </Button>
+      </div>
     );
   }
 
@@ -86,14 +93,6 @@ export default function StorePage({ params }: { params: { slug: string } }) {
             <p className="text-muted">{store.description || 'No description available.'}</p>
           </div>
         </div>
-        {user && user.role === 'ADMIN' && (
-          <Link
-            href={`/seller-profile/${store.id}/review`}
-            className="bg-accent hover:bg-accent-hover px-8 py-3 rounded-md text-sm font-medium text-white"
-          >
-            Manage Seller
-          </Link>
-        )}
       </div>
 
       <div className="mb-8 flex items-center justify-between">

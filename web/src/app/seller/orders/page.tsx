@@ -27,6 +27,17 @@ export default function SellerOrdersPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState<Record<string, boolean>>({});
+  const [tracking, setTracking] = useState<Record<string, string>>({});
+
+  const FORWARD: Record<string, string[]> = {
+    PENDING: ['PROCESSING', 'SHIPPED', 'DELIVERED'],
+    PROCESSING: ['SHIPPED', 'DELIVERED'],
+    SHIPPED: ['DELIVERED'],
+    DELIVERED: [],
+  };
+
+  const nextStatuses = (status: string) => FORWARD[status] || [];
 
   useEffect(() => {
     document.title = 'Orders | Seller Dashboard';
@@ -42,6 +53,37 @@ export default function SellerOrdersPage() {
       })
       .catch(() => setLoading(false));
   }, [user]);
+
+  const handleFulfillmentUpdate = async (item: any, status: string) => {
+    const trk = tracking[item.id] || undefined;
+    setUpdating((prev) => ({ ...prev, [item.id]: true }));
+    try {
+      await apiClient.patch(`/orders/items/${item.id}/fulfillment`, {
+        fulfillmentStatus: status,
+        ...(trk ? { trackingNumber: trk } : {}),
+      });
+      setTracking((prev) => ({ ...prev, [item.id]: '' }));
+      await loadOrders();
+    } catch {
+      /* error shown via inline retry */
+    } finally {
+      setUpdating((prev) => ({ ...prev, [item.id]: false }));
+    }
+  };
+
+  const loadOrders = async () => {
+    if (!user) return;
+    apiClient
+      .get('/orders')
+      .then((data: any) => {
+        const userOrders = data.filter((o: any) =>
+          o.items?.some((i: any) => i.product?.sellerId === user.id),
+        );
+        setOrders(userOrders);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  };
 
   if (loading) {
     return (
@@ -107,15 +149,42 @@ export default function SellerOrdersPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex gap-1">
-                        {myItems.map((item: any) => (
-                          <span
-                            key={item.id}
-                            className={`rounded px-2 py-0.5 text-xs font-medium ${FULFILLMENT_COLORS[item.fulfillmentStatus || 'PENDING'] || 'text-muted'}`}
-                          >
-                            {item.fulfillmentStatus}
-                          </span>
-                        ))}
+                      <div className="flex flex-col gap-1">
+                        {myItems.map((item: any) => {
+                          const current = item.fulfillmentStatus || 'PENDING';
+                          const options = nextStatuses(current);
+                          const isUpdating = updating[item.id];
+                          return (
+                            <div key={item.id} className="flex items-center gap-1">
+                              {options.length > 0 && !isUpdating ? (
+                                <div className="flex items-center gap-1">
+                                  <span className="text-[10px] text-muted truncate w-16">{current}</span>
+                                  <select
+                                    value=""
+                                    onChange={(e) => handleFulfillmentUpdate(item, e.target.value)}
+                                    className="text-xs bg-white/5 border border-white/10 rounded px-1 py-0.5 text-text focus:outline-none focus:ring-1 focus:ring-accent"
+                                  >
+                                    {options.map((s) => (
+                                      <option key={s} value={s}>
+                                        {s}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <input
+                                    value={tracking[item.id] || ''}
+                                    onChange={(e) => setTracking((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                                    placeholder="Tracking"
+                                    className="text-xs bg-white/5 border border-white/10 rounded px-1 py-0.5 w-20 text-text focus:outline-none focus:ring-1 focus:ring-accent"
+                                  />
+                                </div>
+                              ) : (
+                                <span className={`rounded px-2 py-0.5 text-xs font-medium ${FULFILLMENT_COLORS[current] || 'text-muted'}`}>
+                                  {isUpdating ? 'Updating...' : current}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-right">

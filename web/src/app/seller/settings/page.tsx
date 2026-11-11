@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
+import { FormField } from '@/components/dashboard';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
@@ -13,11 +14,12 @@ import { useEffect, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 
 export default function SellerSettingsPage() {
-  const { user } = useAuth();
+  const { user, accessToken } = useAuth();
   const { add } = useToast();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [form, setForm] = useState({
     storeName: '',
     description: '',
@@ -59,6 +61,32 @@ export default function SellerSettingsPage() {
       add({ title: 'Update failed', description: err.message, variant: 'error' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const uploadLogo = async (file: File) => {
+    setUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/upload/product`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken ?? ''}`,
+        },
+        body: formData,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message || 'Logo upload failed');
+      }
+      const data = await res.json();
+      setForm((prev) => ({ ...prev, logoUrl: data.data.url }));
+      add({ title: 'Logo uploaded', variant: 'success' });
+    } catch (err: any) {
+      add({ title: 'Logo upload failed', description: err.message, variant: 'error' });
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -161,12 +189,42 @@ export default function SellerSettingsPage() {
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 placeholder="+94 77 123 4567"
               />
-              <Input
-                label="Logo URL"
-                value={form.logoUrl}
-                onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
-                placeholder="https://example.com/logo.png"
-              />
+              <FormField label="Logo" hint="PNG, JPG or WEBP, max 5 MB">
+                <div className="flex flex-col gap-3">
+                  {form.logoUrl && (
+                    <div className="flex items-center gap-3">
+                      <NextImage
+                        src={form.logoUrl}
+                        alt="Store logo"
+                        width={64}
+                        height={64}
+                        className="h-16 w-16 rounded-full border border-white/10 object-cover"
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setForm((prev) => ({ ...prev, logoUrl: '' }))}
+                        disabled={uploadingLogo}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  )}
+                  <input
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) uploadLogo(file);
+                    }}
+                    disabled={uploadingLogo}
+                    className="block w-full text-sm text-muted file:mr-4 file:py-1 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-accent file:text-white hover:file:bg-accent-hover"
+                  />
+                  <Button disabled={uploadingLogo} className="w-auto">
+                    {uploadingLogo ? 'Uploading...' : form.logoUrl ? 'Change logo' : 'Upload logo'}
+                  </Button>
+                </div>
+              </FormField>
               <div className="flex gap-3">
                 <Button type="submit" disabled={saving} className="bg-accent hover:bg-accent-hover">
                   {saving ? 'Saving...' : 'Save Changes'}

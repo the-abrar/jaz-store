@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { publicCache } from '../common/cache';
 import { PrismaService } from '../common/prisma/prisma.service';
 
 interface ProductInput {
@@ -60,6 +61,21 @@ export class ProductsService {
     const limit = Math.min(Math.max(filters.limit ?? 20, 1), 100);
     const skip = (page - 1) * limit;
 
+    // Cache public featured products (homepage hero) for a short TTL.
+    if (
+      filters.featured === true &&
+      !filters.category &&
+      !filters.search &&
+      !filters.inStock &&
+      filters.minPrice === undefined &&
+      filters.maxPrice === undefined &&
+      !filters.sort &&
+      page === 1
+    ) {
+      const cached = publicCache.get('products:featured');
+      if (cached) return cached;
+    }
+
     let orderBy: any = { createdAt: 'desc' };
     if (filters.sort === 'priceAsc') orderBy = { price: 'asc' };
     else if (filters.sort === 'priceDesc') orderBy = { price: 'desc' };
@@ -89,7 +105,22 @@ export class ProductsService {
       this.prisma.product.count({ where }),
     ]);
 
-    return { items, total, page, limit, pages: Math.ceil(total / limit) };
+    const result = { items, total, page, limit, pages: Math.ceil(total / limit) };
+
+    if (
+      filters.featured === true &&
+      !filters.category &&
+      !filters.search &&
+      !filters.inStock &&
+      filters.minPrice === undefined &&
+      filters.maxPrice === undefined &&
+      !filters.sort &&
+      page === 1
+    ) {
+      publicCache.set('products:featured', result);
+    }
+
+    return result;
   }
 
   async findById(id: string) {

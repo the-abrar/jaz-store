@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { publicCache } from '../common/cache';
 import { PrismaService } from '../common/prisma/prisma.service';
 
 @Injectable()
@@ -6,10 +7,14 @@ export class CategoriesService {
   constructor(private prisma: PrismaService) {}
 
   async list() {
-    return this.prisma.category.findMany({
+    const cached = publicCache.get('categories:list');
+    if (cached) return cached;
+    const data = await this.prisma.category.findMany({
       include: { _count: { select: { products: true } } },
       orderBy: { name: 'asc' },
     });
+    publicCache.set('categories:list', data);
+    return data;
   }
 
   async findById(id: string) {

@@ -11,7 +11,11 @@ export class OrdersService {
       where,
       include: {
         items: {
-          include: { product: { include: { images: true } } },
+          include: {
+            product: {
+              select: { id: true, name: true, sku: true, price: true, stock: true },
+            },
+          },
         },
         statusHistory: { orderBy: { createdAt: 'desc' } },
       },
@@ -99,9 +103,7 @@ export class OrdersService {
     const currentStatus = item.fulfillmentStatus;
     const newStatus = data.fulfillmentStatus;
     if (!validTransitions[currentStatus]?.includes(newStatus)) {
-      throw new BadRequestException(
-        `Invalid transition from ${currentStatus} to ${newStatus}`,
-      );
+      throw new BadRequestException(`Invalid transition from ${currentStatus} to ${newStatus}`);
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -139,7 +141,10 @@ export class OrdersService {
           data: {
             status: orderStatus,
             statusHistory: {
-              create: { status: orderStatus, note: `Order status updated via fulfillment: ${newStatus}` },
+              create: {
+                status: orderStatus,
+                note: `Order status updated via fulfillment: ${newStatus}`,
+              },
             },
           },
         });
@@ -149,11 +154,7 @@ export class OrdersService {
     });
   }
 
-  async updateOrderStatus(
-    orderId: string,
-    adminId: string,
-    data: { status: string },
-  ) {
+  async updateOrderStatus(orderId: string, adminId: string, data: { status: string }) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: { items: true },
@@ -170,9 +171,7 @@ export class OrdersService {
 
     const newStatus = data.status;
     if (!validTransitions[order.status]?.includes(newStatus)) {
-      throw new BadRequestException(
-        `Invalid transition from ${order.status} to ${newStatus}`,
-      );
+      throw new BadRequestException(`Invalid transition from ${order.status} to ${newStatus}`);
     }
 
     return this.prisma.$transaction(async (tx) => {

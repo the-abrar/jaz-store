@@ -1,7 +1,5 @@
 'use client';
 
-import React from 'react';
-
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth-provider';
@@ -9,7 +7,7 @@ import { useCart } from '@/lib/cart-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Award,
@@ -96,7 +94,7 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="bg-background flex h-screen overflow-hidden">
       {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileDrawer && (
@@ -156,15 +154,21 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
 
               <div className="border-t border-white/10 p-4">
                 <div className="mb-4 flex items-center gap-3 rounded-lg bg-white/5 p-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white font-bold">
+                  <div className="bg-accent flex h-10 w-10 items-center justify-center rounded-full font-bold text-white">
                     {getInitials(user?.name)}
                   </div>
                   <div className="overflow-hidden">
-                    <p className="text-text text-sm font-medium truncate">{user?.name || 'Loading...'}</p>
-                    <p className="text-muted text-xs truncate">{userRole}</p>
+                    <p className="text-text truncate text-sm font-medium">
+                      {user?.name || 'Loading...'}
+                    </p>
+                    <p className="text-muted truncate text-xs">{userRole}</p>
                   </div>
                 </div>
-                <Button onClick={handleLogout} variant="ghost" className="w-full justify-start text-muted hover:text-red-400 text-sm">
+                <Button
+                  onClick={handleLogout}
+                  variant="ghost"
+                  className="text-muted w-full justify-start text-sm hover:text-red-400"
+                >
                   <LogOut className="mr-2 h-4 w-4" /> Sign out
                 </Button>
               </div>
@@ -209,16 +213,27 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
 
         <div className="border-t border-white/10 p-4">
           <div className="mb-4 flex items-center gap-3 rounded-lg bg-white/5 p-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-white font-bold">
+            <div className="bg-accent flex h-10 w-10 items-center justify-center rounded-full font-bold text-white">
               {getInitials(user?.name)}
             </div>
             <div className="overflow-hidden">
-              <p className="text-text text-sm font-medium truncate">{user?.name || 'Loading...'}</p>
-              <p className="text-muted text-xs truncate">{userRole}</p>
+              <p className="text-text truncate text-sm font-medium">{user?.name || 'Loading...'}</p>
+              <p className="text-muted truncate text-xs">{userRole}</p>
             </div>
           </div>
-          <Button onClick={handleLogout} variant="ghost" className="w-full justify-start text-muted hover:text-red-400 text-sm" disabled={signingOut}>
-            {signingOut ? 'Signing out...' : <><LogOut className="mr-2 h-4 w-4" /> Sign out</>}
+          <Button
+            onClick={handleLogout}
+            variant="ghost"
+            className="text-muted w-full justify-start text-sm hover:text-red-400"
+            disabled={signingOut}
+          >
+            {signingOut ? (
+              'Signing out...'
+            ) : (
+              <>
+                <LogOut className="mr-2 h-4 w-4" /> Sign out
+              </>
+            )}
           </Button>
         </div>
       </aside>
@@ -240,9 +255,7 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
           </div>
         </header>
 
-        <main className="p-6 md:p-10 flex-1">
-          {children}
-        </main>
+        <main className="flex-1 p-6 md:p-10">{children}</main>
       </div>
     </div>
   );

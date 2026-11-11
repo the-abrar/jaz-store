@@ -4,7 +4,8 @@ import { CartDrawer } from '@/components/cart/CartDrawer';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-provider';
 import { useCart } from '@/lib/cart-context';
-import { cn } from '@/lib/utils';import Image from 'next/image';
+import { cn } from '@/lib/utils';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -188,7 +189,9 @@ export function Navbar() {
                   disabled={signingOut}
                   className={cn(
                     'block w-full py-3 text-left text-sm font-medium transition-colors',
-                    signingOut ? 'opacity-50 pointer-events-none' : 'text-red-400 hover:text-red-300',
+                    signingOut
+                      ? 'pointer-events-none opacity-50'
+                      : 'text-red-400 hover:text-red-300',
                   )}
                 >
                   {signingOut ? 'Signing out...' : 'Sign out'}
@@ -267,7 +270,9 @@ export function Navbar() {
                 disabled={signingOut}
                 className={cn(
                   'block w-full px-4 py-2.5 text-sm transition-colors',
-                  signingOut ? 'opacity-50 pointer-events-none' : 'text-red-400 hover:bg-red-500/10',
+                  signingOut
+                    ? 'pointer-events-none opacity-50'
+                    : 'text-red-400 hover:bg-red-500/10',
                 )}
               >
                 {signingOut ? 'Signing out...' : 'Sign out'}

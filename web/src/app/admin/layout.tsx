@@ -1,10 +1,10 @@
 'use client';
 
-import React, { ReactNode, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { useAuth } from '@/lib/auth-provider';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { useAuth } from '@/lib/auth-provider';
 import { usePathname, useRouter } from 'next/navigation';
+import React, { ReactNode, useEffect } from 'react';
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuth();

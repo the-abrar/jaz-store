@@ -6,14 +6,39 @@ import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
-import { AlertCircle, Award, BarChart3, CreditCard, ShoppingBag, Truck } from 'lucide-react';
+import { AlertCircle, Award, CreditCard, ShoppingBag } from 'lucide-react';
+
+const RevenueChart = dynamic(
+  async () => {
+    const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } =
+      await import('recharts');
+    return function Chart({ data }: { data: Array<{ name: string; revenue: number }> }) {
+      return (
+        <div className="h-64 w-full">
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={data}>
+              <CartesianGrid strokeDasharray="3 3" className="text-white/5" />
+              <XAxis dataKey="name" className="text-[10px] text-muted" />
+              <YAxis className="text-[10px] text-muted" />
+              <Tooltip />
+              <Line type="monotone" dataKey="revenue" stroke="#2F6BFF" strokeWidth={2} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      );
+    };
+  },
+  { loading: () => <Skeleton className="h-64 w-full rounded-card" /> },
+);
 
 export default function SellerOverviewPage() {
   const { user } = useAuth();
   const [stats, setStats] = useState<any>(null);
   const [topProducts, setTopProducts] = useState<any[]>([]);
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
+  const [dailyRevenue, setDailyRevenue] = useState<Array<{ name: string; revenue: number }>>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -45,6 +70,26 @@ export default function SellerOverviewPage() {
         });
         setTopProducts(products.slice(0, 5));
         setRecentOrders(orders.slice(0, 5));
+
+        // 30-day revenue chart from order createdAt dates
+        const today = new Date();
+        const days: Array<{ name: string; revenue: number }> = [];
+        for (let i = 29; i >= 0; i--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          days.push({ name: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), revenue: 0 });
+        }
+        const byDay = new Map(days.map((x) => [x.name, x]));
+        for (const o of orders) {
+          const created = o.createdAt ? new Date(o.createdAt) : null;
+          if (!created) continue;
+          const key = created.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+          const entry = byDay.get(key);
+          if (entry) {
+            entry.revenue += Number(o.total || 0);
+          }
+        }
+        setDailyRevenue(days);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -130,6 +175,18 @@ export default function SellerOverviewPage() {
               <div className="bg-accent/10 text-accent flex h-10 w-10 items-center justify-center rounded-lg">
                 <AlertCircle className="h-5 w-5" />
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 30-day revenue chart */}
+        <div className="mb-8 grid gap-6 md:grid-cols-12">
+          <div className="md:col-span-12 lg:col-span-8">
+            <div className="glass rounded-card border p-6">
+              <div className="mb-6 flex items-center justify-between">
+                <h2 className="text-text text-lg font-semibold">Revenue (last 30 days)</h2>
+              </div>
+              <RevenueChart data={dailyRevenue} />
             </div>
           </div>
         </div>

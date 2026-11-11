@@ -1,21 +1,35 @@
 'use client';
 
-import React from 'react';
+import React, { ReactNode, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { useAuth } from '@/lib/auth-provider';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { usePathname, useRouter } from 'next/navigation';
 
-export default function SellerLayout({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const role = user?.role || 'BUYER';
+export default function SellerLayout({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  if (role !== 'SELLER' && role !== 'ADMIN') {
+  useEffect(() => {
+    if (isLoading) return;
+    const role = user?.role;
+    if (role !== 'SELLER' && role !== 'ADMIN') {
+      router.replace('/login?returnUrl=' + encodeURIComponent(pathname));
+    }
+  }, [isLoading, user, router, pathname]);
+
+  if (isLoading) {
     return (
       <div className="bg-background flex min-h-screen flex-col items-center justify-center">
-        <h1 className="text-text text-3xl font-bold">Access Denied</h1>
-        <p className="text-muted mt-2">Seller dashboard access required.</p>
+        <SkeletonText lines={3} className="w-full max-w-md space-y-4" />
       </div>
     );
   }
 
-  return <DashboardLayout userRole={role}>{children}</DashboardLayout>;
+  if (!user || (user.role !== 'SELLER' && user.role !== 'ADMIN')) {
+    return null;
+  }
+
+  return <DashboardLayout userRole={user.role}>{children}</DashboardLayout>;
 }

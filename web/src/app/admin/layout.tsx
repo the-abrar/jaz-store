@@ -1,22 +1,34 @@
 'use client';
 
-import React from 'react';
+import React, { ReactNode, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { useAuth } from '@/lib/auth-provider';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { usePathname, useRouter } from 'next/navigation';
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const role = user?.role || 'BUYER';
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  if (role !== 'ADMIN') {
+  useEffect(() => {
+    if (isLoading) return;
+    const role = user?.role;
+    if (role !== 'ADMIN') {
+      router.replace('/login?returnUrl=' + encodeURIComponent(pathname));
+    }
+  }, [isLoading, user, router, pathname]);
+
+  if (isLoading) {
     return (
-      <div className="bg-background flex min-h-screen flex-col items-center justify-center px-4">
-        <div className="glass rounded-card shadow-card w-full max-w-md border p-8">
-          <h1 className="text-text mb-2 text-3xl font-bold">Access Denied</h1>
-          <p className="text-muted mb-6">Admin panel access required.</p>
-        </div>
+      <div className="bg-background flex min-h-screen flex-col items-center justify-center">
+        <SkeletonText lines={3} className="w-full max-w-md space-y-4" />
       </div>
     );
+  }
+
+  if (!user || user.role !== 'ADMIN') {
+    return null;
   }
 
   return <DashboardLayout userRole="ADMIN">{children}</DashboardLayout>;

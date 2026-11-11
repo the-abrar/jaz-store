@@ -19,11 +19,20 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+function isLocalUrl(url: string | null): url is string {
+  if (!url) return false;
+  return url.startsWith('/') && !url.startsWith('//');
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { add } = useToast();
   const { login } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+
+  const searchParams =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const returnUrl = searchParams.get('returnUrl');
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -43,14 +52,10 @@ export default function LoginPage() {
       const body = await data.json().catch(() => null);
       if (!data.ok) throw new Error(body?.message || 'Login failed');
       login(body.accessToken, body.user);
-      // Redirect based on role
-      if (body.user.role === 'ADMIN') {
-        router.push('/admin/overview');
-      } else if (body.user.role === 'SELLER') {
-        router.push('/seller/overview');
-      } else {
-        router.push('/');
-      }
+      // Redirect honoring returnUrl, then role-based fallback
+      const defaultHref =
+        body.user.role === 'ADMIN' ? '/admin/overview' : body.user.role === 'SELLER' ? '/seller/overview' : '/';
+      router.push(isLocalUrl(returnUrl) ? returnUrl : defaultHref);
     } catch (err: any) {
       add({ title: 'Login failed', description: err.message, variant: 'error' });
     } finally {

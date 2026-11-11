@@ -1,5 +1,5 @@
-import { IsString, IsNotEmpty, IsEnum, IsOptional, IsDecimal, Min } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 
 export enum RefundStatus {
   REQUESTED = 'REQUESTED',
@@ -18,7 +18,7 @@ export class CreateRefundDto {
   reason!: string;
 
   @Type(() => Number)
-  @IsDecimal()
+  @IsNumber()
   @Min(0)
   amount!: number;
 }

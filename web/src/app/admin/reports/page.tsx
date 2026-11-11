@@ -6,30 +6,40 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
-import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useEffect, useMemo, useState } from 'react';
 
 const SalesChart = dynamic(
   async () => {
     const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } =
       await import('recharts');
-    return function Chart({ data }: { data: Array<{ name: string; revenue: number; orders: number }> }) {
+    return function Chart({
+      data,
+    }: {
+      data: Array<{ name: string; revenue: number; orders: number }>;
+    }) {
       return (
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={data}>
               <CartesianGrid strokeDasharray="3 3" className="text-white/5" />
-              <XAxis dataKey="name" className="text-[10px] text-muted" />
-              <YAxis className="text-[10px] text-muted" />
+              <XAxis dataKey="name" className="text-muted text-[10px]" />
+              <YAxis className="text-muted text-[10px]" />
               <Tooltip />
-              <Line type="monotone" dataKey="revenue" stroke="#2F6BFF" strokeWidth={2} dot={false} />
+              <Line
+                type="monotone"
+                dataKey="revenue"
+                stroke="#2F6BFF"
+                strokeWidth={2}
+                dot={false}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
       );
     };
   },
-  { loading: () => <Skeleton className="h-64 w-full rounded-card" /> },
+  { loading: () => <Skeleton className="rounded-card h-64 w-full" /> },
 );
 
 export default function AdminReportsPage() {
@@ -66,10 +76,7 @@ export default function AdminReportsPage() {
     if (!report) return;
     const rows: Array<{ date: string; revenue: number; orders: number }> = report.salesByDay || [];
     const headers = ['Date', 'Revenue (LKR)', 'Orders'];
-    const csv = [
-      headers,
-      ...rows.map((r) => [r.date, r.revenue, r.orders]),
-    ]
+    const csv = [headers, ...rows.map((r) => [r.date, r.revenue, r.orders])]
       .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
       .join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -192,12 +199,17 @@ export default function AdminReportsPage() {
         </div>
         <div className="md:col-span-4 lg:col-span-5">
           <div className="glass rounded-card border p-6">
-            <h2 className="text-text text-lg font-semibold mb-4">Revenue by Category</h2>
+            <h2 className="text-text mb-4 text-lg font-semibold">Revenue by Category</h2>
             <div className="space-y-2">
               {(report?.revenueByCategory || []).slice(0, 8).map((c: any) => (
-                <div key={c.category} className="flex items-center justify-between py-2 border-b border-white/5">
-                  <span className="text-sm text-muted">{c.category}</span>
-                  <span className="text-sm text-text font-medium">{formatPrice(c.revenue || 0)}</span>
+                <div
+                  key={c.category}
+                  className="flex items-center justify-between border-b border-white/5 py-2"
+                >
+                  <span className="text-muted text-sm">{c.category}</span>
+                  <span className="text-text text-sm font-medium">
+                    {formatPrice(c.revenue || 0)}
+                  </span>
                 </div>
               ))}
             </div>
@@ -208,12 +220,17 @@ export default function AdminReportsPage() {
       <div className="grid gap-6 md:grid-cols-12">
         <div className="md:col-span-6 lg:col-span-6">
           <div className="glass rounded-card border p-6">
-            <h2 className="text-text text-lg font-semibold mb-4">Top Products</h2>
+            <h2 className="text-text mb-4 text-lg font-semibold">Top Products</h2>
             <div className="space-y-2">
               {(report?.topProducts || []).slice(0, 8).map((p: any) => (
-                <div key={p.id} className="flex items-center justify-between py-2 border-b border-white/5">
-                  <span className="text-sm text-muted">{p.name}</span>
-                  <span className="text-sm text-text font-medium">{formatPrice(p.revenue || 0)}</span>
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between border-b border-white/5 py-2"
+                >
+                  <span className="text-muted text-sm">{p.name}</span>
+                  <span className="text-text text-sm font-medium">
+                    {formatPrice(p.revenue || 0)}
+                  </span>
                 </div>
               ))}
             </div>
@@ -221,12 +238,17 @@ export default function AdminReportsPage() {
         </div>
         <div className="md:col-span-6 lg:col-span-6">
           <div className="glass rounded-card border p-6">
-            <h2 className="text-text text-lg font-semibold mb-4">Top Sellers</h2>
+            <h2 className="text-text mb-4 text-lg font-semibold">Top Sellers</h2>
             <div className="space-y-2">
               {(report?.topSellers || []).slice(0, 8).map((s: any) => (
-                <div key={s.id} className="flex items-center justify-between py-2 border-b border-white/5">
-                  <span className="text-sm text-muted">{s.storeName}</span>
-                  <span className="text-sm text-text font-medium">{formatPrice(s.revenue || 0)}</span>
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between border-b border-white/5 py-2"
+                >
+                  <span className="text-muted text-sm">{s.storeName}</span>
+                  <span className="text-text text-sm font-medium">
+                    {formatPrice(s.revenue || 0)}
+                  </span>
                 </div>
               ))}
             </div>

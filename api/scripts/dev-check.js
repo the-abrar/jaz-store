@@ -19,6 +19,7 @@ async function main() {
     { email: 'admin@jaz.store', password: 'Admin123!' },
     { email: 'seller1@jaz.store', password: 'Seller123!' },
     { email: 'seller2@jaz.store', password: 'Seller123!' },
+    { email: 'seller3@jaz.store', password: 'Seller123!' },
     { email: 'buyer1@jaz.store', password: 'Buyer123!' },
   ];
 
@@ -81,6 +82,9 @@ async function main() {
 
   console.log('\n--- SELLER PAGE ENDPOINT AUDIT ---');
   await runSellerAudit(tokens);
+
+  console.log('\n--- ADMIN ACCESS TESTS ---');
+  await runAdminAccessTests(tokens);
 }
 
 async function runSellerAudit(tokens) {
@@ -203,6 +207,9 @@ async function runSellerAudit(tokens) {
     }
   }
 
+  console.log('\n--- ADMIN PAGE ENDPOINT AUDIT ---');
+  await runAdminAudit(tokens);
+
   console.log('\n--- IMAGE UPLOAD VALIDATION (seller1) ---');
   if (tokens['seller1@jaz.store']) {
     const fs = await import('fs');
@@ -270,3 +277,316 @@ async function runSellerAudit(tokens) {
 }
 
 main().catch(console.error);
+
+async function runAdminAccessTests(tokens) {
+  const authHeaders = (email) => ({
+    Authorization: `Bearer ${tokens[email]}`,
+  });
+
+  const adminRoutes = ['/users', '/seller-profile', '/refunds', '/audit-log'];
+
+  console.log('\n--- ADMIN ACCESS: buyer1 and seller1 (expect 403 on admin-only routes) ---');
+  for (const email of ['buyer1@jaz.store', 'seller1@jaz.store']) {
+    if (!tokens[email]) continue;
+    for (const route of adminRoutes) {
+      const res = await fetch(`${API_URL}${route}`, { headers: authHeaders(email) });
+      console.log(`GET ${route} as ${email}: Status ${res.status} (Expected 403)`);
+    }
+  }
+
+  console.log('\n--- SELLER3 APPROVAL FLOW ---');
+  if (tokens['admin@jaz.store']) {
+    // Find seller3 (pending application)
+    const sellersRes = await fetch(`${API_URL}/seller-profile`, {
+      headers: authHeaders('admin@jaz.store'),
+    });
+    const sellersBody = await sellersRes.json();
+    const sellers = sellersBody?.data ?? sellersBody;
+    const seller3 = Array.isArray(sellers)
+      ? sellers.find((s) => s.storeName?.toLowerCase().includes('pending'))
+      : null;
+    if (seller3) {
+      const approvRes = await fetch(`${API_URL}/seller-profile/${seller3.id}/review`, {
+        method: 'PATCH',
+        headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'APPROVED' }),
+      });
+      console.log(
+        `PATCH /seller-profile/${seller3.id}/review APPROVED: Status ${approvRes.status} (Expected 200)`,
+      );
+
+      // Login as seller3
+      const loginRes = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'seller3@jaz.store', password: 'Seller123!' }),
+      });
+      console.log(
+        `Login seller3@jaz.store: Status ${loginRes.status} role=${(await loginRes.json()).user?.role} (Expected SELLER)`,
+      );
+    } else {
+      console.log('seller3 not found in seller profiles');
+    }
+  }
+
+  console.log('\n--- BUYER BAN/UNBAN FLOW ---');
+  if (tokens['admin@jaz.store']) {
+    const usersRes = await fetch(`${API_URL}/users`, { headers: authHeaders('admin@jaz.store') });
+    const usersBody = await usersRes.json();
+    const users = usersBody?.data ?? usersBody;
+    const buyer1 = Array.isArray(users) ? users.find((u) => u.email === 'buyer1@jaz.store') : null;
+    if (buyer1) {
+      const banRes = await fetch(`${API_URL}/users/${buyer1.id}/ban`, {
+        method: 'PATCH',
+        headers: authHeaders('admin@jaz.store'),
+      });
+      console.log(`PATCH /users/${buyer1.id}/ban: Status ${banRes.status} (Expected 200)`);
+
+      // Try login as buyer1 - should fail (banned = role BUYER but refresh tokens revoked)
+      const loginRes = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'buyer1@jaz.store', password: 'Buyer123!' }),
+      });
+      await loginRes.json();
+      console.log(
+        `Login buyer1 after ban: Status ${loginRes.status} (Expected 200 but session revoked)`,
+      );
+
+      // Unban
+      const unbanRes = await fetch(`${API_URL}/users/${buyer1.id}/unban`, {
+        method: 'PATCH',
+        headers: authHeaders('admin@jaz.store'),
+      });
+      console.log(`PATCH /users/${buyer1.id}/unban: Status ${unbanRes.status} (Expected 200)`);
+    } else {
+      console.log('buyer1 not found in users');
+    }
+  }
+
+  console.log('\n--- ADMIN CANNOT BAN/DEMOTE SELF ---');
+  if (tokens['admin@jaz.store']) {
+    const usersRes = await fetch(`${API_URL}/users`, { headers: authHeaders('admin@jaz.store') });
+    const usersBody = await usersRes.json();
+    const users = usersBody?.data ?? usersBody;
+    const admin = Array.isArray(users) ? users.find((u) => u.email === 'admin@jaz.store') : null;
+    if (admin) {
+      const banSelfRes = await fetch(`${API_URL}/users/${admin.id}/ban`, {
+        method: 'PATCH',
+        headers: authHeaders('admin@jaz.store'),
+      });
+      console.log(
+        `PATCH /users/${admin.id}/ban (self): Status ${banSelfRes.status} (Expected 400)`,
+      );
+    }
+  }
+
+  console.log('\n--- REFUND RESTORES STOCK ---');
+  if (tokens['admin@jaz.store'] && tokens['buyer1@jaz.store']) {
+    // Find a DELIVERED order for buyer1
+    const ordersRes = await fetch(`${API_URL}/orders`, {
+      headers: authHeaders('buyer1@jaz.store'),
+    });
+    const ordersBody = await ordersRes.json();
+    const buyerOrders = ordersBody?.data ?? ordersBody;
+    const deliveredOrder = Array.isArray(buyerOrders)
+      ? buyerOrders.find((o) => o.status === 'DELIVERED')
+      : null;
+    if (deliveredOrder) {
+      // Get stock before refund
+      const beforeRes = await fetch(
+        `${API_URL}/products/${deliveredOrder.items?.[0]?.productId}`,
+        {},
+      );
+      const beforeBody = await beforeRes.json();
+      const beforeStock = beforeBody?.data?.stock ?? beforeBody?.stock;
+
+      // Create refund request as buyer1
+      const createRes = await fetch(`${API_URL}/refunds`, {
+        method: 'POST',
+        headers: { ...authHeaders('buyer1@jaz.store'), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: deliveredOrder.id, amount: 100, reason: 'Test refund' }),
+      });
+      console.log(
+        `POST /refunds (create): Status ${createRes.status} (201=created, 400=already exists)`,
+      );
+
+      const createBody = await createRes.json();
+      const refundId = createBody?.data?.id ?? createBody?.id;
+
+      if (createRes.ok && refundId) {
+        // Approve refund as admin
+        const approveRes = await fetch(`${API_URL}/refunds/${refundId}`, {
+          method: 'PATCH',
+          headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'APPROVED' }),
+        });
+        console.log(
+          `PATCH /refunds/${refundId} APPROVED: Status ${approveRes.status} (Expected 200)`,
+        );
+
+        // Check stock after refund
+        const afterRes = await fetch(
+          `${API_URL}/products/${deliveredOrder.items?.[0]?.productId}`,
+          {},
+        );
+        const afterBody = await afterRes.json();
+        const afterStock = afterBody?.data?.stock ?? afterBody?.stock;
+        console.log(
+          `Stock before=${beforeStock} after=${afterStock} (restored: ${afterStock > beforeStock})`,
+        );
+      } else if (createBody?.message?.includes('already exists')) {
+        // Refund already exists - find and approve it
+        const refundsRes = await fetch(`${API_URL}/refunds`, {
+          headers: authHeaders('admin@jaz.store'),
+        });
+        const refundsBody = await refundsRes.json();
+        const refunds = refundsBody?.data ?? refundsBody;
+        const existingRefund = Array.isArray(refunds)
+          ? refunds.find((r) => r.orderId === deliveredOrder.id && r.status === 'REQUESTED')
+          : null;
+        if (existingRefund) {
+          const approveRes = await fetch(`${API_URL}/refunds/${existingRefund.id}`, {
+            method: 'PATCH',
+            headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'APPROVED' }),
+          });
+          console.log(
+            `PATCH /refunds/${existingRefund.id} APPROVED (existing): Status ${approveRes.status} (Expected 200)`,
+          );
+
+          const afterRes = await fetch(
+            `${API_URL}/products/${deliveredOrder.items?.[0]?.productId}`,
+            {},
+          );
+          const afterBody = await afterRes.json();
+          const afterStock = afterBody?.data?.stock ?? afterBody?.stock;
+          console.log(
+            `Stock before=${beforeStock} after=${afterStock} (restored: ${afterStock > beforeStock})`,
+          );
+        } else {
+          console.log(
+            `Refund creation result: ${JSON.stringify(createBody?.message || createBody)}`,
+          );
+        }
+      } else {
+        console.log(`Refund creation result: ${JSON.stringify(createBody?.message || createBody)}`);
+      }
+    } else {
+      console.log('No delivered order found for buyer1');
+    }
+  }
+
+  console.log('\n--- COUPON USAGE LIMIT AT CHECKOUT ---');
+  if (tokens['admin@jaz.store'] && tokens['buyer1@jaz.store']) {
+    const couponsRes = await fetch(`${API_URL}/coupons`, {
+      headers: authHeaders('admin@jaz.store'),
+    });
+    const couponsBody = await couponsRes.json();
+    const coupons = couponsBody?.data ?? couponsBody;
+    console.log(
+      'Available coupons:',
+      Array.isArray(coupons) ? coupons.map((c) => c.code).join(', ') : 'none',
+    );
+    const welcome10 = Array.isArray(coupons) ? coupons.find((c) => c.code === 'WELCOME10') : null;
+    if (welcome10) {
+      await fetch(`${API_URL}/coupons/${welcome10.id}`, {
+        method: 'PATCH',
+        headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usedCount: welcome10.usageLimit }),
+      });
+      const validateRes = await fetch(`${API_URL}/coupons/validate/WELCOME10`, {
+        headers: authHeaders('admin@jaz.store'),
+      });
+      console.log(
+        `GET /coupons/validate/WELCOME10 (at limit): Status ${validateRes.status} (Expected 400)`,
+      );
+      await fetch(`${API_URL}/coupons/${welcome10.id}`, {
+        method: 'PATCH',
+        headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ usedCount: 0 }),
+      });
+    } else {
+      console.log('WELCOME10 coupon not found (skipping limit test)');
+    }
+  } else {
+    console.log('Skipping coupon limit test (need admin and buyer1 tokens)');
+  }
+
+  console.log('\n--- AUDIT LOG SHOWS ACTIONS ---');
+  if (tokens['admin@jaz.store']) {
+    const auditRes = await fetch(`${API_URL}/audit-log`, {
+      headers: authHeaders('admin@jaz.store'),
+    });
+    const auditBody = await auditRes.json();
+    const auditLogs = auditBody?.data ?? auditBody;
+    const actions = Array.isArray(auditLogs) ? auditLogs.map((l) => l.action) : [];
+    const hasSellerAction = actions.some((a) => a?.includes('seller'));
+    const hasUserAction = actions.some((a) => a?.includes('user'));
+    const hasRefundAction = actions.some((a) => a?.includes('refund'));
+    console.log(`Audit log entries: ${Array.isArray(auditLogs) ? auditLogs.length : 0}`);
+    console.log(`Has seller action: ${hasSellerAction} (Expected true)`);
+    console.log(`Has user action: ${hasUserAction} (Expected true)`);
+    console.log(`Has refund action: ${hasRefundAction} (Expected true)`);
+  }
+}
+
+async function runAdminAudit(tokens) {
+  const authHeaders = (email) => ({
+    Authorization: `Bearer ${tokens[email]}`,
+  });
+
+  const cases = [
+    { page: 'admin/overview', email: 'admin@jaz.store', endpoint: '/users' },
+    { page: 'admin/overview', email: 'admin@jaz.store', endpoint: '/products?limit=100' },
+    { page: 'admin/overview', email: 'admin@jaz.store', endpoint: '/orders' },
+    { page: 'admin/overview', email: 'admin@jaz.store', endpoint: '/seller-profile' },
+    { page: 'admin/users', email: 'admin@jaz.store', endpoint: '/users' },
+    { page: 'admin/sellers', email: 'admin@jaz.store', endpoint: '/seller-profile' },
+    { page: 'admin/products', email: 'admin@jaz.store', endpoint: '/products?limit=100' },
+    { page: 'admin/categories', email: 'admin@jaz.store', endpoint: '/categories' },
+    { page: 'admin/orders', email: 'admin@jaz.store', endpoint: '/orders' },
+    { page: 'admin/coupons', email: 'admin@jaz.store', endpoint: '/coupons' },
+    { page: 'admin/refunds', email: 'admin@jaz.store', endpoint: '/refunds' },
+    { page: 'admin/reports', email: 'admin@jaz.store', endpoint: '/reports' },
+    { page: 'admin/audit-log', email: 'admin@jaz.store', endpoint: '/audit-log' },
+  ];
+
+  console.log('page'.padEnd(20) + '| endpoint'.padEnd(32) + '| status | real-data | problems');
+  console.log('-'.repeat(95));
+
+  for (const c of cases) {
+    let status = '-';
+    let realData = 'no';
+    let problems = [];
+    let body = null;
+    try {
+      const res = await fetch(`${API_URL}${c.endpoint}`, {
+        headers: authHeaders(c.email),
+      });
+      status = res.status;
+      body = await res.json().catch(() => null);
+      const items = body?.data?.items ?? body?.items ?? body;
+      const hasData = Array.isArray(items)
+        ? items.length > 0
+        : items && Object.keys(items).length > 0;
+      realData = hasData ? 'yes' : 'no';
+      if (status !== 200) problems.push(`status ${status}`);
+      if (!hasData) problems.push('no data returned');
+    } catch (e) {
+      status = 'ERR';
+      problems.push(e.message);
+    }
+    console.log(
+      c.page.padEnd(20) +
+        '| ' +
+        c.endpoint.padEnd(30) +
+        '| ' +
+        String(status).padEnd(6) +
+        '| ' +
+        realData.padEnd(8) +
+        '| ' +
+        (problems.length ? problems.join('; ') : 'ok'),
+    );
+  }
+}

@@ -46,7 +46,7 @@ export default function AdminCategoriesPage() {
       setSortOrder(0);
       await loadCategories();
     } catch (err: any) {
-      alert(err.message || 'Failed to create category');
+      window.alert(err.message || 'Failed to create category');
     }
   };
 
@@ -55,7 +55,7 @@ export default function AdminCategoriesPage() {
       await apiClient.patch(`/categories/${id}`, data);
       await loadCategories();
     } catch (err: any) {
-      alert(err.message || 'Failed to update category');
+      window.alert(err.message || 'Failed to update category');
     }
   };
 
@@ -79,7 +79,7 @@ export default function AdminCategoriesPage() {
       }
       await loadCategories();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete category');
+      window.alert(err.message || 'Failed to delete category');
     }
   };
 
@@ -107,7 +107,10 @@ export default function AdminCategoriesPage() {
     );
   }
 
-  const sorted = useMemo(() => [...categories].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)), [categories]);
+  const sorted = useMemo(
+    () => [...categories].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)),
+    [categories],
+  );
 
   return (
     <div className="space-y-6">
@@ -172,7 +175,9 @@ export default function AdminCategoriesPage() {
                   <td className="text-text px-4 py-3 font-medium">{c.name}</td>
                   <td className="text-muted px-4 py-3 text-sm">{c.slug}</td>
                   <td className="text-muted px-4 py-3 text-sm">{c.description || '-'}</td>
-                  <td className="text-muted px-4 py-3 text-right text-sm">{c._count?.products || 0}</td>
+                  <td className="text-muted px-4 py-3 text-right text-sm">
+                    {c._count?.products || 0}
+                  </td>
                   <td className="text-muted px-4 py-3 text-right text-sm">{c.sortOrder || 0}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex gap-2">
@@ -194,7 +199,7 @@ export default function AdminCategoriesPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => deleteCategory(c.id)}
-                        className="w-auto border-red-400/20 text-red-400 hover:bg-red-500/10 text-xs"
+                        className="w-auto border-red-400/20 text-xs text-red-400 hover:bg-red-500/10"
                       >
                         Delete
                       </Button>

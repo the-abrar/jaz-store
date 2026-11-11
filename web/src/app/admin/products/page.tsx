@@ -42,7 +42,9 @@ export default function AdminProductsPage() {
         p.name?.toLowerCase().includes(search.toLowerCase()) ||
         p.sku?.toLowerCase().includes(search.toLowerCase());
       const matchStatus =
-        filter === 'all' || (filter === 'active' && p.isActive) || (filter === 'inactive' && !p.isActive);
+        filter === 'all' ||
+        (filter === 'active' && p.isActive) ||
+        (filter === 'inactive' && !p.isActive);
       const matchSeller = sellerFilter === 'all' || p.sellerId === sellerFilter;
       return matchSearch && matchStatus && matchSeller;
     });
@@ -53,7 +55,7 @@ export default function AdminProductsPage() {
       await apiClient.patch(`/products/${id}`, { isActive: !current });
       setProducts(products.map((p) => (p.id === id ? { ...p, isActive: !current } : p)));
     } catch (err: any) {
-      alert(err.message || 'Failed to update product');
+      window.alert(err.message || 'Failed to update product');
     }
   };
 
@@ -63,7 +65,7 @@ export default function AdminProductsPage() {
       await apiClient.delete(`/products/${id}`);
       setProducts(products.filter((p) => p.id !== id));
     } catch (err: any) {
-      alert(err.message || 'Failed to delete product');
+      window.alert(err.message || 'Failed to delete product');
     }
   };
 
@@ -84,7 +86,10 @@ export default function AdminProductsPage() {
       <div className="p-6 text-center">
         <h2 className="text-text text-xl font-bold">Unable to load products</h2>
         <p className="text-muted">{error}</p>
-        <Button onClick={() => window.location.reload()} className="bg-accent hover:bg-accent-hover">
+        <Button
+          onClick={() => window.location.reload()}
+          className="bg-accent hover:bg-accent-hover"
+        >
           Retry
         </Button>
       </div>
@@ -100,14 +105,14 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      <div className="mb-6 flex flex-col sm:flex-row gap-4 sm:items-center">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center">
         <Input
           placeholder="Search products..."
           value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-              debouncedSearchFn(e.target.value);
-        }}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            debouncedSearchFn(e.target.value);
+          }}
           className="w-64 sm:w-80"
         />
         <select

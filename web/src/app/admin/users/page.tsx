@@ -3,11 +3,11 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
-import { useToast } from '@/components/ui/toast';
 import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
+import { formatPrice } from '@/lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 
 const ROLE_COLORS: Record<string, string> = {
@@ -60,7 +60,11 @@ export default function AdminUsersPage() {
       add({ title: 'User banned', variant: 'success' });
       await loadUsers();
     } catch (err: any) {
-      add({ title: 'Ban failed', description: err.message || 'Failed to ban user', variant: 'error' });
+      add({
+        title: 'Ban failed',
+        description: err.message || 'Failed to ban user',
+        variant: 'error',
+      });
     }
   };
 
@@ -70,7 +74,11 @@ export default function AdminUsersPage() {
       add({ title: 'User unbanned', variant: 'success' });
       await loadUsers();
     } catch (err: any) {
-      add({ title: 'Unban failed', description: err.message || 'Failed to unban user', variant: 'error' });
+      add({
+        title: 'Unban failed',
+        description: err.message || 'Failed to unban user',
+        variant: 'error',
+      });
     }
   };
 
@@ -80,7 +88,11 @@ export default function AdminUsersPage() {
       add({ title: 'Role updated', variant: 'success' });
       await loadUsers();
     } catch (err: any) {
-      add({ title: 'Role update failed', description: err.message || 'Failed to change role', variant: 'error' });
+      add({
+        title: 'Role update failed',
+        description: err.message || 'Failed to change role',
+        variant: 'error',
+      });
     }
   };
 
@@ -220,7 +232,12 @@ export default function AdminUsersPage() {
                           </Button>
                         )}
                         {isSelf && (
-                          <Button variant="outline" size="sm" disabled className="w-auto text-muted">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled
+                            className="text-muted w-auto"
+                          >
                             You
                           </Button>
                         )}

@@ -68,7 +68,7 @@ export default function AdminCouponsPage() {
       setIsActive(true);
       await loadCoupons();
     } catch (err: any) {
-      alert(err.message || 'Failed to create coupon');
+      window.alert(err.message || 'Failed to create coupon');
     }
   };
 
@@ -77,7 +77,7 @@ export default function AdminCouponsPage() {
       await apiClient.patch(`/coupons/${id}`, data);
       await loadCoupons();
     } catch (err: any) {
-      alert(err.message || 'Failed to update coupon');
+      window.alert(err.message || 'Failed to update coupon');
     }
   };
 
@@ -87,7 +87,7 @@ export default function AdminCouponsPage() {
       await apiClient.delete(`/coupons/${id}`);
       await loadCoupons();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete coupon');
+      window.alert(err.message || 'Failed to delete coupon');
     }
   };
 
@@ -223,7 +223,9 @@ export default function AdminCouponsPage() {
             </thead>
             <tbody className="divide-y divide-white/10">
               {coupons.map((c) => {
-                const usageText = c.usageLimit ? `${c.usedCount || 0} / ${c.usageLimit}` : `${c.usedCount || 0} / ∞`;
+                const usageText = c.usageLimit
+                  ? `${c.usedCount || 0} / ${c.usageLimit}`
+                  : `${c.usedCount || 0} / ∞`;
                 return (
                   <tr key={c.id} className="transition-colors hover:bg-white/5">
                     <td className="text-text px-4 py-3 font-mono text-sm font-medium">{c.code}</td>
@@ -254,9 +256,7 @@ export default function AdminCouponsPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() =>
-                            updateCoupon(c.id, { isActive: !c.isActive })
-                          }
+                          onClick={() => updateCoupon(c.id, { isActive: !c.isActive })}
                           className="w-auto text-xs"
                         >
                           {c.isActive ? 'Pause' : 'Activate'}
@@ -265,7 +265,7 @@ export default function AdminCouponsPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => deleteCoupon(c.id)}
-                          className="w-auto border-red-400/20 text-red-400 hover:bg-red-500/10 text-xs"
+                          className="w-auto border-red-400/20 text-xs text-red-400 hover:bg-red-500/10"
                         >
                           Delete
                         </Button>

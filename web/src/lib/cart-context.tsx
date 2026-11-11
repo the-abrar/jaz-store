@@ -1,8 +1,8 @@
 'use client';
 
 import { apiClient } from '@/lib/api';
-import { CartItemType, CartType, formatPrice } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-provider';
+import { CartItemType, CartType, formatPrice } from '@/lib/utils';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 interface CartContextType {
@@ -44,7 +44,13 @@ function calculateShipping(subtotal: number): number {
   return subtotal >= SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT;
 }
 
-function getGuestCart(): Array<{ productId: string; quantity: number; variantId?: string; variantName?: string; variantValue?: string }> {
+function getGuestCart(): Array<{
+  productId: string;
+  quantity: number;
+  variantId?: string;
+  variantName?: string;
+  variantValue?: string;
+}> {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(GUEST_CART_KEY);
@@ -54,7 +60,15 @@ function getGuestCart(): Array<{ productId: string; quantity: number; variantId?
   }
 }
 
-function setGuestCart(items: Array<{ productId: string; quantity: number; variantId?: string; variantName?: string; variantValue?: string }>): void {
+function setGuestCart(
+  items: Array<{
+    productId: string;
+    quantity: number;
+    variantId?: string;
+    variantName?: string;
+    variantValue?: string;
+  }>,
+): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));

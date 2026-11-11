@@ -3,12 +3,12 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { useToast } from '@/components/ui/toast';
+import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
-import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
 import { useEffect, useMemo, useState } from 'react';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -85,7 +85,11 @@ export default function AdminOrdersPage() {
       add({ title: 'Order status updated', variant: 'success' });
       await loadOrders();
     } catch (err: any) {
-      add({ title: 'Status update failed', description: err.message || 'Failed to update order status', variant: 'error' });
+      add({
+        title: 'Status update failed',
+        description: err.message || 'Failed to update order status',
+        variant: 'error',
+      });
     } finally {
       setUpdating((prev) => ({ ...prev, [id]: false }));
     }
@@ -99,7 +103,11 @@ export default function AdminOrdersPage() {
       add({ title: 'Order cancelled', variant: 'success' });
       await loadOrders();
     } catch (err: any) {
-      add({ title: 'Cancel failed', description: err.message || 'Failed to cancel order', variant: 'error' });
+      add({
+        title: 'Cancel failed',
+        description: err.message || 'Failed to cancel order',
+        variant: 'error',
+      });
     } finally {
       setUpdating((prev) => ({ ...prev, [id]: false }));
     }
@@ -138,7 +146,7 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      <div className="mb-6 flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-3">
           <select
             value={statusFilter}
@@ -244,7 +252,7 @@ export default function AdminOrdersPage() {
                           <select
                             value=""
                             onChange={(e) => changeOrderStatus(o.id, e.target.value)}
-                            className={`text-xs bg-white/5 border border-white/10 rounded px-1 py-0.5 text-text focus:outline-none focus:ring-1 focus:ring-accent ${
+                            className={`text-text focus:ring-accent rounded border border-white/10 bg-white/5 px-1 py-0.5 text-xs focus:outline-none focus:ring-1 ${
                               updating[o.id] ? 'opacity-50' : ''
                             }`}
                           >
@@ -268,7 +276,9 @@ export default function AdminOrdersPage() {
                               </>
                             )}
                           </select>
-                          {updating[o.id] && <span className="text-xs text-accent">Updating...</span>}
+                          {updating[o.id] && (
+                            <span className="text-accent text-xs">Updating...</span>
+                          )}
                         </div>
                       )}
                       {o.status === 'PENDING' || o.status === 'PROCESSING' ? (
@@ -277,7 +287,7 @@ export default function AdminOrdersPage() {
                           size="sm"
                           onClick={() => cancelOrder(o.id)}
                           disabled={updating[o.id]}
-                          className="w-auto border-red-400/20 text-red-400 hover:bg-red-500/10 text-xs"
+                          className="w-auto border-red-400/20 text-xs text-red-400 hover:bg-red-500/10"
                         >
                           Cancel
                         </Button>

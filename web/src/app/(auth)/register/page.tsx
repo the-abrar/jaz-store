@@ -22,7 +22,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export default function RegisterPage() {
-      const router = useRouter();
+  const router = useRouter();
   const { add } = useToast();
   const { register } = useAuth();
   const { mergeGuestCart } = useCart();

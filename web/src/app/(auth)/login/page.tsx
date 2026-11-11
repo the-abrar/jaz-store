@@ -26,7 +26,7 @@ function isLocalUrl(url: string | null): url is string {
 }
 
 export default function LoginPage() {
-      const router = useRouter();
+  const router = useRouter();
   const { add } = useToast();
   const { login } = useAuth();
   const { mergeGuestCart } = useCart();

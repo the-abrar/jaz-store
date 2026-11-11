@@ -124,17 +124,19 @@ export default function AdminAuditLogPage() {
             size="sm"
             disabled={page === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="w-auto h-9 px-3 text-xs"
+            className="h-9 w-auto px-3 text-xs"
           >
             Prev
           </Button>
-          <span className="text-xs text-muted">Page {page} of {totalPages}</span>
+          <span className="text-muted text-xs">
+            Page {page} of {totalPages}
+          </span>
           <Button
             variant="outline"
             size="sm"
             disabled={page === totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="w-auto h-9 px-3 text-xs"
+            className="h-9 w-auto px-3 text-xs"
           >
             Next
           </Button>
@@ -143,4 +145,3 @@ export default function AdminAuditLogPage() {
     </div>
   );
 }
-

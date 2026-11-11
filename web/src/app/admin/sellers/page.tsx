@@ -38,16 +38,20 @@ export default function AdminSellersPage() {
       });
   }, [user]);
 
-  const reviewSeller = async (id: string, status: 'APPROVED' | 'REJECTED' | 'SUSPENDED', reason?: string) => {
+  const reviewSeller = async (
+    id: string,
+    status: 'APPROVED' | 'REJECTED' | 'SUSPENDED',
+    reason?: string,
+  ) => {
     if (status === 'REJECTED' && !reason) {
-      alert('Rejection reason is required');
+      window.alert('Rejection reason is required');
       return;
     }
     try {
       await apiClient.patch(`/seller-profile/${id}/review`, { status, rejectionReason: reason });
       await loadSellers();
     } catch (err: any) {
-      alert(err.message || 'Failed to review seller');
+      window.alert(err.message || 'Failed to review seller');
     }
   };
 
@@ -188,7 +192,9 @@ export default function AdminSellersPage() {
                       {s.status === 'APPROVED' && (
                         <Button
                           onClick={() => {
-                            if (window.confirm('Suspend this seller? Their products will be hidden.')) {
+                            if (
+                              window.confirm('Suspend this seller? Their products will be hidden.')
+                            ) {
                               reviewSeller(s.id, 'SUSPENDED');
                             }
                           }}

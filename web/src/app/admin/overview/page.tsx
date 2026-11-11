@@ -5,30 +5,27 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
-import { useEffect, useMemo, useState } from 'react';
-import { CreditCard, FileText, Shield, ShoppingCart, Users } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { CreditCard, FileText, Shield, ShoppingCart, Users } from 'lucide-react';
 
 const SalesChart = dynamic(
   async () => {
-    const {
-      LineChart,
-      Line,
-      XAxis,
-      YAxis,
-      CartesianGrid,
-      Tooltip,
-      ResponsiveContainer,
-    } = await import('recharts');
-    return function Chart({ data }: { data: Array<{ name: string; sales: number; orders: number }> }) {
+    const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } =
+      await import('recharts');
+    return function Chart({
+      data,
+    }: {
+      data: Array<{ name: string; sales: number; orders: number }>;
+    }) {
       return (
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={data}>
               <CartesianGrid strokeDasharray="3 3" className="text-white/5" />
-              <XAxis dataKey="name" className="text-[10px] text-muted" />
-              <YAxis className="text-[10px] text-muted" />
+              <XAxis dataKey="name" className="text-muted text-[10px]" />
+              <YAxis className="text-muted text-[10px]" />
               <Tooltip />
               <Line type="monotone" dataKey="sales" stroke="#2F6BFF" strokeWidth={2} dot={false} />
             </LineChart>
@@ -37,7 +34,7 @@ const SalesChart = dynamic(
       );
     };
   },
-  { loading: () => <Skeleton className="h-64 w-full rounded-card" /> },
+  { loading: () => <Skeleton className="rounded-card h-64 w-full" /> },
 );
 
 const StatusDonut = dynamic(
@@ -46,7 +43,7 @@ const StatusDonut = dynamic(
     return function Donut({ data }: { data: Array<{ name: string; value: number }> }) {
       const COLORS = ['#2F6BFF', '#6C9CFF', '#121829', '#2F6BFF', '#6C9CFF'];
       return (
-        <div className="h-64 w-full flex items-center justify-center">
+        <div className="flex h-64 w-full items-center justify-center">
           <ResponsiveContainer width={260} height={260}>
             <PieChart>
               <Pie
@@ -71,7 +68,7 @@ const StatusDonut = dynamic(
       );
     };
   },
-  { loading: () => <Skeleton className="h-64 w-full rounded-card" /> },
+  { loading: () => <Skeleton className="rounded-card h-64 w-full" /> },
 );
 
 const STATUS_COLORS: Record<string, string> = {
@@ -105,7 +102,10 @@ export default function AdminOverviewPage() {
         const allOrders = ordersRes || [];
         const sellers = sellersRes || [];
 
-        const totalRevenue = allOrders.reduce((sum: number, o: any) => sum + Number(o.total || 0), 0);
+        const totalRevenue = allOrders.reduce(
+          (sum: number, o: any) => sum + Number(o.total || 0),
+          0,
+        );
         const pendingSellers = sellers.filter((s: any) => s.status === 'PENDING').length;
 
         setStats({
@@ -143,7 +143,11 @@ export default function AdminOverviewPage() {
           orderCount += 1;
         }
       }
-      result.push({ name: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), sales: revenue, orders: orderCount });
+      result.push({
+        name: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        sales: revenue,
+        orders: orderCount,
+      });
     }
     return result;
   }, [orders]);
@@ -181,7 +185,10 @@ export default function AdminOverviewPage() {
       <div className="p-6 text-center">
         <h2 className="text-text text-xl font-bold">Unable to load overview</h2>
         <p className="text-muted">{error}</p>
-        <Button onClick={() => window.location.reload()} className="bg-accent hover:bg-accent-hover">
+        <Button
+          onClick={() => window.location.reload()}
+          className="bg-accent hover:bg-accent-hover"
+        >
           Retry
         </Button>
       </div>
@@ -235,7 +242,9 @@ export default function AdminOverviewPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-muted text-sm">GMV (LKR)</p>
-              <p className="text-text text-2xl font-bold">{formatPrice(stats?.totalRevenue || 0)}</p>
+              <p className="text-text text-2xl font-bold">
+                {formatPrice(stats?.totalRevenue || 0)}
+              </p>
             </div>
             <div className="bg-accent/10 text-accent flex h-10 w-10 items-center justify-center rounded-lg">
               <CreditCard className="h-5 w-5" />
@@ -279,7 +288,7 @@ export default function AdminOverviewPage() {
           <div className="glass rounded-card border p-6">
             <div className="mb-6 flex items-center justify-between">
               <h2 className="text-text text-lg font-semibold">Recent Orders</h2>
-              <Link href="/admin/orders" className="text-sm text-accent hover:text-accent-hover">
+              <Link href="/admin/orders" className="text-accent hover:text-accent-hover text-sm">
                 View all orders
               </Link>
             </div>

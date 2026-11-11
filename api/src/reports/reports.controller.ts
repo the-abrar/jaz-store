@@ -11,10 +11,7 @@ export class ReportsController {
   constructor(private reports: ReportsService) {}
 
   @Get()
-  async list(
-    @Query('dateFrom') dateFrom?: string,
-    @Query('dateTo') dateTo?: string,
-  ) {
+  async list(@Query('dateFrom') dateFrom?: string, @Query('dateTo') dateTo?: string) {
     return this.reports.list({ dateFrom, dateTo });
   }
 }

@@ -1,13 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 interface Column<T> {
   key: string;
   header: string;
-  render: (item: T) => React.ReactNode;
+  render: (item: T) => ReactNode;
   sortable?: boolean;
   className?: string;
 }
@@ -22,7 +22,7 @@ interface DataTableProps<T> {
   loading?: boolean;
   emptyMessage?: string;
   onRowClick?: (item: T) => void;
-  rowActions?: (item: T) => React.ReactNode;
+  rowActions?: (item: T) => ReactNode;
 }
 
 export function DataTable<T>({

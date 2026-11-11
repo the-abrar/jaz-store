@@ -23,6 +23,7 @@ export class ProductsController {
   @Public()
   async list(@Query() query: any) {
     return this.products.list({
+      seller: query.seller,
       category: query.category,
       search: query.search,
       featured: query.featured === 'true',

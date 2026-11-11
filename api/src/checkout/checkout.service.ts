@@ -65,6 +65,9 @@ export class CheckoutService {
             product: {
               include: {
                 images: { orderBy: { sortOrder: 'asc' } },
+                seller: {
+                  include: { sellerProfile: true },
+                },
               },
             },
           },
@@ -91,6 +94,9 @@ export class CheckoutService {
       const product = item.product;
       if (!product.isActive) {
         throw new BadRequestException(`${product.name} is no longer available`);
+      }
+      if (!product.seller?.sellerProfile || product.seller.sellerProfile.status !== 'APPROVED') {
+        throw new BadRequestException(`${product.name} is not available for purchase`);
       }
 
       const qty = item.quantity;

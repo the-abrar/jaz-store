@@ -24,6 +24,7 @@ export class ProductsService {
   constructor(private prisma: PrismaService) {}
 
   async list(filters: {
+    seller?: string;
     category?: string;
     search?: string;
     featured?: boolean;
@@ -35,6 +36,7 @@ export class ProductsService {
     limit?: number;
   }) {
     const where: any = { isActive: true };
+    if (filters.seller) where.sellerId = filters.seller;
     if (filters.category) where.categoryId = filters.category;
     if (filters.inStock) where.stock = { gt: 0 };
     if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {

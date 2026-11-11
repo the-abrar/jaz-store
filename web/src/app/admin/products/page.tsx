@@ -8,62 +8,91 @@ import { useAuth } from '@/lib/auth-provider';
 import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 export default function AdminProductsPage() {
   const { user } = useAuth();
   const [products, setProducts] = useState<any[]>([]);
+  const [sellers, setSellers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebouncedCallback(setSearch, 300);
   const [filter, setFilter] = useState('all');
+  const [sellerFilter, setSellerFilter] = useState('all');
+  const debouncedSearchFn = useDebouncedCallback((val: string) => setSearch(val), 300);
 
   useEffect(() => {
     document.title = 'Products | Admin Panel';
     if (!user) return;
-    apiClient
-      .get('/products?limit=100')
-      .then((data: any) => {
-        setProducts(data.items || []);
-        setLoading(false);
+    Promise.all([apiClient.get('/products?limit=100'), apiClient.get('/users')])
+      .then(([productsRes, usersRes]) => {
+        setProducts(productsRes?.items || []);
+        setSellers((usersRes || []).filter((u: any) => u.role === 'SELLER'));
+        setError(null);
       })
-      .catch(() => setLoading(false));
-  }, [user, debouncedSearch]);
+      .catch((e: any) => {
+        setError(e.message || 'Failed to load products');
+      })
+      .finally(() => setLoading(false));
+  }, [user, debouncedSearchFn]);
 
-  const filteredProducts = products.filter((p) => {
-    const matchSearch =
-      p.name?.toLowerCase().includes(search.toLowerCase()) ||
-      p.sku?.toLowerCase().includes(search.toLowerCase());
-    const matchFilter =
-      filter === 'all' ||
-      (filter === 'active' && p.isActive) ||
-      (filter === 'inactive' && !p.isActive);
-    return matchSearch && matchFilter;
-  });
+  const filteredProducts = useMemo(() => {
+    return products.filter((p) => {
+      const matchSearch =
+        p.name?.toLowerCase().includes(search.toLowerCase()) ||
+        p.sku?.toLowerCase().includes(search.toLowerCase());
+      const matchStatus =
+        filter === 'all' || (filter === 'active' && p.isActive) || (filter === 'inactive' && !p.isActive);
+      const matchSeller = sellerFilter === 'all' || p.sellerId === sellerFilter;
+      return matchSearch && matchStatus && matchSeller;
+    });
+  }, [products, search, filter, sellerFilter]);
 
   const toggleStatus = async (id: string, current: boolean) => {
     try {
       await apiClient.patch(`/products/${id}`, { isActive: !current });
       setProducts(products.map((p) => (p.id === id ? { ...p, isActive: !current } : p)));
     } catch (err: any) {
-      window.alert(err.message || 'Failed to update product');
+      alert(err.message || 'Failed to update product');
+    }
+  };
+
+  const deleteProduct = async (id: string) => {
+    if (!window.confirm('Delete this product?')) return;
+    try {
+      await apiClient.delete(`/products/${id}`);
+      setProducts(products.filter((p) => p.id !== id));
+    } catch (err: any) {
+      alert(err.message || 'Failed to delete product');
     }
   };
 
   if (loading) {
     return (
-      <>
+      <div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 text-center">
+        <h2 className="text-text text-xl font-bold">Unable to load products</h2>
+        <p className="text-muted">{error}</p>
+        <Button onClick={() => window.location.reload()} className="bg-accent hover:bg-accent-hover">
+          Retry
+        </Button>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="space-y-6">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Products</h1>
@@ -71,40 +100,37 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      <div className="mb-6 flex gap-4">
+      <div className="mb-6 flex flex-col sm:flex-row gap-4 sm:items-center">
         <Input
           placeholder="Search products..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-64"
+        onChange={(e) => {
+          setSearch(e.target.value);
+              debouncedSearchFn(e.target.value);
+        }}
+          className="w-64 sm:w-80"
         />
-        <Button
-          onClick={(e) => {
-            e.preventDefault();
-            setFilter('all');
-          }}
-          className={`rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium transition-colors hover:bg-white/5 ${filter === 'all' ? 'bg-accent text-white' : ''}`}
+        <select
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="focus:border-accent focus:ring-accent rounded-md border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white focus:ring-1"
         >
-          All
-        </Button>
-        <Button
-          onClick={(e) => {
-            e.preventDefault();
-            setFilter('active');
-          }}
-          className={`rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium transition-colors hover:bg-white/5 ${filter === 'active' ? 'bg-accent text-white' : ''}`}
+          <option value="all">All</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+        <select
+          value={sellerFilter}
+          onChange={(e) => setSellerFilter(e.target.value)}
+          className="focus:border-accent focus:ring-accent rounded-md border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white focus:ring-1"
         >
-          Active
-        </Button>
-        <Button
-          onClick={(e) => {
-            e.preventDefault();
-            setFilter('inactive');
-          }}
-          className={`rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium transition-colors hover:bg-white/5 ${filter === 'inactive' ? 'bg-accent text-white' : ''}`}
-        >
-          Inactive
-        </Button>
+          <option value="all">All Sellers</option>
+          {sellers.map((s: any) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="rounded-card overflow-hidden border">
@@ -169,13 +195,21 @@ export default function AdminProductsPage() {
                       >
                         {p.isActive ? 'Hide' : 'Show'}
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => deleteProduct(p.id)}
+                        className="w-auto border-red-400/20 text-red-400 hover:bg-red-500/10"
+                      >
+                        Delete
+                      </Button>
                     </div>
                   </td>
                 </tr>
               ))}
               {filteredProducts.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="text-muted px-4 py-8 text-center">
+                  <td colSpan={8} className="text-muted px-4 py-8 text-center">
                     No products found.
                   </td>
                 </tr>
@@ -184,6 +218,6 @@ export default function AdminProductsPage() {
           </table>
         </div>
       </div>
-    </>
+    </div>
   );
 }

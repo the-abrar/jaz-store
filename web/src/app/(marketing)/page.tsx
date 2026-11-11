@@ -249,7 +249,7 @@ export default function HomePage() {
                       {product.stock > 0 ? 'In stock' : 'Out of stock'}
                     </span>
                     {product.seller?.name && (
-                      <p className="text-xs text-muted">
+                      <p className="text-muted text-xs">
                         by{' '}
                         {product.seller?.sellerProfile?.slug ? (
                           <Link

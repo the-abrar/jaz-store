@@ -1,10 +1,10 @@
 'use client';
 
+import { FormField } from '@/components/dashboard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
-import { FormField } from '@/components/dashboard';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
@@ -69,13 +69,16 @@ export default function SellerSettingsPage() {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/upload/product`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken ?? ''}`,
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/upload/product`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken ?? ''}`,
+          },
+          body: formData,
         },
-        body: formData,
-      });
+      );
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         throw new Error(body?.message || 'Logo upload failed');
@@ -218,7 +221,7 @@ export default function SellerSettingsPage() {
                       if (file) uploadLogo(file);
                     }}
                     disabled={uploadingLogo}
-                    className="block w-full text-sm text-muted file:mr-4 file:py-1 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-accent file:text-white hover:file:bg-accent-hover"
+                    className="text-muted file:bg-accent hover:file:bg-accent-hover block w-full text-sm file:mr-4 file:rounded-md file:border-0 file:px-4 file:py-1 file:text-sm file:font-semibold file:text-white"
                   />
                   <Button disabled={uploadingLogo} className="w-auto">
                     {uploadingLogo ? 'Uploading...' : form.logoUrl ? 'Change logo' : 'Upload logo'}

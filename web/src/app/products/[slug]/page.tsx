@@ -7,8 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { formatPrice } from '@/lib/utils';
-import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { ZoomIn } from 'lucide-react';
 
@@ -182,7 +182,7 @@ export default function ProductPage() {
               {product.name}
             </h1>
             {product.seller?.sellerProfile?.slug && (
-              <p className="text-muted text-sm mt-1">
+              <p className="text-muted mt-1 text-sm">
                 by{' '}
                 <Link
                   href={`/stores/${product.seller.sellerProfile.slug}`}

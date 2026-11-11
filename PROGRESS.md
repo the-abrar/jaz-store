@@ -34,3 +34,33 @@ All endpoints were already fast (2–12 ms) on the tiny local dev DB; AFTER numb
 - `orders.list` payload reduced (dropped unneeded `product.images` nesting; list pages don't show product images)
 
 Branch: `phase4-wip` (local only; `main` untouched, nothing pushed, `C:\Users\jabir\OneDrive\Desktop\public` untouched).
+
+## STEP 1-4: Seller dashboard build-out (T7)
+
+| Page             | Status | Evidence                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| seller/overview  | DONE   | KPIs (revenue, orders, units, low-stock), Recharts LineChart via next/dynamic (palette #2F6BFF) for 30-day revenue, top-5 products, recent orders, skeletons/empty/toasts. tsc 0, eslint 0 errors.                                                                                                                                                                                             |
+| seller/products  | DONE   | DataTable with search + pagination, create/edit in shared Modal (name, slug, SKU, category, description, price, compareAtPrice, stock, categoryId), multi-image upload via POST /upload/product (PNG/JPG/WEBP, 5 MB, mime+magic bytes, random names), variants & bulk-offers editors, inline stock edit with StatusBadge low-stock, archive (DELETE → isActive=false). tsc 0, eslint 0 errors. |
+| seller/orders    | DONE   | Only this seller's order items, forward-only fulfillment transitions (PENDING→PROCESSING→SHIPPED→DELIVERED) + tracking number via PATCH /orders/items/:id/fulfillment. tsc 0, eslint warnings only.                                                                                                                                                                                            |
+| seller/earnings  | DONE   | Gross, 8% commission, net, per-order breakdown, date range, CSV export. Backend `getEarnings` 500 fixed (Order has no sellerId; filters via items.product.sellerId). tsc 0, eslint 0 errors.                                                                                                                                                                                                   |
+| seller/settings  | DONE   | Store name, description, phone + real logo file upload to POST /upload/product with preview. tsc 0, eslint 0 errors.                                                                                                                                                                                                                                                                           |
+| stores/[slug]    | DONE   | Public store page listing seller's products (sellerId filter; archived/suspended excluded), linked from product page and home product cards. Checkout re-checks isActive + seller APPROVED. tsc 0, eslint warnings only.                                                                                                                                                                       |
+| products/[slug]  | DONE   | "Visit store" link added to product header. tsc 0, eslint 0 errors.                                                                                                                                                                                                                                                                                                                            |
+| (marketing) home | DONE   | Store name on product cards links to /stores/[slug]. tsc 0, eslint 0 errors.                                                                                                                                                                                                                                                                                                                   |
+
+## STEP 3: dev-check.js access & upload tests (api/scripts/dev-check.js)
+
+| Check                                         | Result | Evidence                                                                           |
+| --------------------------------------------- | ------ | ---------------------------------------------------------------------------------- |
+| seller1 cannot edit/delete seller2's products | DONE   | PATCH /products/:id (seller2 product) as seller1 → 403; DELETE → 403               |
+| buyer1 on seller routes                       | DONE   | GET /seller-profile/products, /me, /earnings as buyer1 → 403                       |
+| .exe renamed to .png rejected                 | DONE   | POST /upload/product .exe-as-png → 400 "File content does not match declared type" |
+| valid image upload                            | DONE   | POST /upload/product valid PNG → 201 with url                                      |
+
+## Verification (final)
+
+| Check                    | Result |
+| ------------------------ | ------ |
+| tsc --noEmit (web + api) | DONE   | both exit 0                                         |
+| prettier --check         | DONE   | all touched files clean                             |
+| eslint                   | DONE   | 0 errors on touched files (warnings only elsewhere) |

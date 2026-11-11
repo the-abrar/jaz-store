@@ -158,11 +158,13 @@ export default function SellerOrdersPage() {
                             <div key={item.id} className="flex items-center gap-1">
                               {options.length > 0 && !isUpdating ? (
                                 <div className="flex items-center gap-1">
-                                  <span className="text-[10px] text-muted truncate w-16">{current}</span>
+                                  <span className="text-muted w-16 truncate text-[10px]">
+                                    {current}
+                                  </span>
                                   <select
                                     value=""
                                     onChange={(e) => handleFulfillmentUpdate(item, e.target.value)}
-                                    className="text-xs bg-white/5 border border-white/10 rounded px-1 py-0.5 text-text focus:outline-none focus:ring-1 focus:ring-accent"
+                                    className="text-text focus:ring-accent rounded border border-white/10 bg-white/5 px-1 py-0.5 text-xs focus:outline-none focus:ring-1"
                                   >
                                     {options.map((s) => (
                                       <option key={s} value={s}>
@@ -172,13 +174,20 @@ export default function SellerOrdersPage() {
                                   </select>
                                   <input
                                     value={tracking[item.id] || ''}
-                                    onChange={(e) => setTracking((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                                    onChange={(e) =>
+                                      setTracking((prev) => ({
+                                        ...prev,
+                                        [item.id]: e.target.value,
+                                      }))
+                                    }
                                     placeholder="Tracking"
-                                    className="text-xs bg-white/5 border border-white/10 rounded px-1 py-0.5 w-20 text-text focus:outline-none focus:ring-1 focus:ring-accent"
+                                    className="text-text focus:ring-accent w-20 rounded border border-white/10 bg-white/5 px-1 py-0.5 text-xs focus:outline-none focus:ring-1"
                                   />
                                 </div>
                               ) : (
-                                <span className={`rounded px-2 py-0.5 text-xs font-medium ${FULFILLMENT_COLORS[current] || 'text-muted'}`}>
+                                <span
+                                  className={`rounded px-2 py-0.5 text-xs font-medium ${FULFILLMENT_COLORS[current] || 'text-muted'}`}
+                                >
                                   {isUpdating ? 'Updating...' : current}
                                 </span>
                               )}

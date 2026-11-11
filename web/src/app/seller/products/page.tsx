@@ -1,11 +1,11 @@
 'use client';
 
+import { DataTable, EmptyState, FormField, StatusBadge } from '@/components/dashboard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
-import { DataTable, EmptyState, FormField, StatusBadge } from '@/components/dashboard';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
@@ -80,7 +80,9 @@ export default function SellerProductsPage() {
     categoryId: '',
   });
   const [variants, setVariants] = useState<VariantRow[]>(
-    editingProduct ? editingProduct.variants.map((v) => ({ id: v.id, name: v.name, values: [...v.values] })) : [],
+    editingProduct
+      ? editingProduct.variants.map((v) => ({ id: v.id, name: v.name, values: [...v.values] }))
+      : [],
   );
   const [bulkOffers, setBulkOffers] = useState<BulkOfferRow[]>(
     editingProduct
@@ -156,9 +158,7 @@ export default function SellerProductsPage() {
       sku: product.sku,
       categoryId: product.category?.id || '',
     });
-    setVariants(
-      product.variants.map((v) => ({ id: v.id, name: v.name, values: [...v.values] })),
-    );
+    setVariants(product.variants.map((v) => ({ id: v.id, name: v.name, values: [...v.values] })));
     setBulkOffers(
       product.bulkOffers.map((b) => ({
         id: b.id,
@@ -187,7 +187,11 @@ export default function SellerProductsPage() {
       await res.json();
       add({ title: 'Image uploaded', variant: 'success' });
     } catch (err) {
-      add({ title: 'Image upload failed', description: err instanceof Error ? err.message : 'Image upload failed', variant: 'error' });
+      add({
+        title: 'Image upload failed',
+        description: err instanceof Error ? err.message : 'Image upload failed',
+        variant: 'error',
+      });
     } finally {
       setUploadingImage(false);
     }
@@ -198,7 +202,12 @@ export default function SellerProductsPage() {
     try {
       const payload: ProductFormPayload = {
         name: formValues.name,
-        slug: formValues.slug || formValues.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        slug:
+          formValues.slug ||
+          formValues.name
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, ''),
         description: formValues.description,
         shortDescription: formValues.shortDescription,
         price: Number(formValues.price),
@@ -218,7 +227,11 @@ export default function SellerProductsPage() {
       setOpenModal(false);
       await loadData();
     } catch (e) {
-      add({ title: 'Save failed', description: e instanceof Error ? e.message : 'Save failed', variant: 'error' });
+      add({
+        title: 'Save failed',
+        description: e instanceof Error ? e.message : 'Save failed',
+        variant: 'error',
+      });
     } finally {
       setSaving(false);
     }
@@ -231,7 +244,11 @@ export default function SellerProductsPage() {
       add({ title: 'Product archived', variant: 'success' });
       await loadData();
     } catch (e) {
-      add({ title: 'Archive failed', description: e instanceof Error ? e.message : 'Archive failed', variant: 'error' });
+      add({
+        title: 'Archive failed',
+        description: e instanceof Error ? e.message : 'Archive failed',
+        variant: 'error',
+      });
     } finally {
       setArchivingId(null);
     }
@@ -246,7 +263,11 @@ export default function SellerProductsPage() {
       add({ title: 'Stock updated', variant: 'success' });
       await loadData();
     } catch (e) {
-      add({ title: 'Stock update failed', description: e instanceof Error ? e.message : 'Stock update failed', variant: 'error' });
+      add({
+        title: 'Stock update failed',
+        description: e instanceof Error ? e.message : 'Stock update failed',
+        variant: 'error',
+      });
     } finally {
       setEditingStockId(null);
       setStockValue('');
@@ -277,7 +298,7 @@ export default function SellerProductsPage() {
             {p.images?.[0]?.url ? (
               <img src={p.images[0].url} alt={p.name} className="h-full w-full object-cover" />
             ) : (
-              <div className="h-full w-full flex items-center justify-center text-[10px] text-muted">
+              <div className="text-muted flex h-full w-full items-center justify-center text-[10px]">
                 No image
               </div>
             )}
@@ -325,7 +346,7 @@ export default function SellerProductsPage() {
                     type="number"
                     value={stockValue}
                     onChange={(e) => setStockValue(e.target.value)}
-                    className="w-16 h-8 text-xs p-0"
+                    className="h-8 w-16 p-0 text-xs"
                     onBlur={() => handleStockSave(p.id)}
                   />
                 </div>
@@ -337,7 +358,7 @@ export default function SellerProductsPage() {
                     setEditingStockId(p.id);
                     setStockValue(String(p.stock));
                   }}
-                  className="w-auto h-8 px-2 text-xs"
+                  className="h-8 w-auto px-2 text-xs"
                 >
                   Edit
                 </Button>
@@ -359,7 +380,7 @@ export default function SellerProductsPage() {
         header: 'Actions',
         className: 'text-right',
         render: (p: Product) => (
-          <div className="flex gap-2 justify-end">
+          <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={() => openEdit(p)} className="w-auto">
               <Edit2 className="mr-1 h-3 w-3" /> Edit
             </Button>
@@ -370,7 +391,7 @@ export default function SellerProductsPage() {
                 if (window.confirm('Archive this product?')) handleArchive(p.id);
               }}
               disabled={archivingId === p.id}
-              className="w-auto h-8 px-2 text-xs"
+              className="h-8 w-auto px-2 text-xs"
             >
               {archivingId === p.id ? 'Archiving...' : <Archive className="h-3 w-3" />}
             </Button>
@@ -392,7 +413,13 @@ export default function SellerProductsPage() {
   }
 
   if (error) {
-    return <EmptyState title="Unable to load products" description={error} action={<Button onClick={loadData}>Retry</Button>} />;
+    return (
+      <EmptyState
+        title="Unable to load products"
+        description={error}
+        action={<Button onClick={loadData}>Retry</Button>}
+      />
+    );
   }
 
   if (filtered.length === 0) {
@@ -400,7 +427,11 @@ export default function SellerProductsPage() {
       <EmptyState
         title="No products"
         description="Your search matched no products. Create your first product to get started."
-        action={<Button onClick={openCreate} className="bg-accent hover:bg-accent-hover">Add Product</Button>}
+        action={
+          <Button onClick={openCreate} className="bg-accent hover:bg-accent-hover">
+            Add Product
+          </Button>
+        }
       />
     );
   }
@@ -428,7 +459,7 @@ export default function SellerProductsPage() {
         </div>
       </div>
 
-      <div className="rounded-card border overflow-hidden">
+      <div className="rounded-card overflow-hidden border">
         <div className="border-b border-white/10 p-4">
           <DataTable<Product>
             data={pageData}
@@ -446,17 +477,19 @@ export default function SellerProductsPage() {
               size="sm"
               disabled={page === 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="w-auto h-9 px-3 text-xs"
+              className="h-9 w-auto px-3 text-xs"
             >
               Prev
             </Button>
-            <span className="text-xs text-muted">Page {page} of {totalPages}</span>
+            <span className="text-muted text-xs">
+              Page {page} of {totalPages}
+            </span>
             <Button
               variant="outline"
               size="sm"
               disabled={page === totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="w-auto h-9 px-3 text-xs"
+              className="h-9 w-auto px-3 text-xs"
             >
               Next
             </Button>
@@ -469,7 +502,9 @@ export default function SellerProductsPage() {
         onClose={() => setOpenModal(false)}
         title={editingProduct ? 'Edit Product' : 'Add Product'}
         description={
-          editingProduct ? 'Modify product details, variants and images.' : 'Create a new product for your store.'
+          editingProduct
+            ? 'Modify product details, variants and images.'
+            : 'Create a new product for your store.'
         }
         size="lg"
         footer={
@@ -477,7 +512,11 @@ export default function SellerProductsPage() {
             <Button variant="outline" onClick={() => setOpenModal(false)}>
               Cancel
             </Button>
-            <Button disabled={saving || uploadingImage} onClick={handleSave} className="bg-accent hover:bg-accent-hover">
+            <Button
+              disabled={saving || uploadingImage}
+              onClick={handleSave}
+              className="bg-accent hover:bg-accent-hover"
+            >
               {saving ? 'Saving...' : 'Save Product'}
             </Button>
           </div>
@@ -544,7 +583,7 @@ export default function SellerProductsPage() {
                 onChange={(e) => setFormValues({ ...formValues, categoryId: e.target.value })}
                 placeholder="Category ID"
               />
-              <p className="text-xs text-muted">Use the category ID (e.g. from /categories).</p>
+              <p className="text-muted text-xs">Use the category ID (e.g. from /categories).</p>
             </FormField>
           </div>
 
@@ -559,21 +598,23 @@ export default function SellerProductsPage() {
                   files.forEach((f) => uploadImage(f));
                 }}
                 disabled={uploadingImage}
-                className="block w-full text-sm text-muted file:mr-4 file:py-1 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-accent file:text-white hover:file:bg-accent-hover"
+                className="text-muted file:bg-accent hover:file:bg-accent-hover block w-full text-sm file:mr-4 file:rounded-md file:border-0 file:px-4 file:py-1 file:text-sm file:font-semibold file:text-white"
               />
-              {uploadingImage && <p className="text-xs text-muted">Uploading image...</p>}
+              {uploadingImage && <p className="text-muted text-xs">Uploading image...</p>}
             </div>
           </FormField>
 
           {/* Variants */}
           <div className="border-t border-white/10 pt-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="mb-4 flex items-center justify-between">
               <h3 className="text-muted text-sm font-medium uppercase tracking-wider">Variants</h3>
               <Button variant="outline" size="sm" onClick={addVariant} className="w-auto">
                 <Plus className="mr-1 h-3 w-3" /> Add Variant
               </Button>
             </div>
-            <p className="text-muted mb-4 text-xs">Add variant options like Color, Size with their values.</p>
+            <p className="text-muted mb-4 text-xs">
+              Add variant options like Color, Size with their values.
+            </p>
             <div className="space-y-3">
               {variants.map((v, i) => (
                 <div key={v.id} className="flex items-end gap-3">
@@ -592,12 +633,23 @@ export default function SellerProductsPage() {
                       value={v.values.join(', ')}
                       onChange={(e) => {
                         const next = [...variants];
-                        next[i] = { ...next[i], values: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) };
+                        next[i] = {
+                          ...next[i],
+                          values: e.target.value
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean),
+                        };
                         setVariants(next);
                       }}
                     />
                   </FormField>
-                  <Button variant="outline" size="sm" onClick={() => removeVariant(i)} className="w-auto">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => removeVariant(i)}
+                    className="w-auto"
+                  >
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
@@ -607,8 +659,10 @@ export default function SellerProductsPage() {
 
           {/* Bulk Offers */}
           <div className="border-t border-white/10 pt-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-muted text-sm font-medium uppercase tracking-wider">Bulk Offers</h3>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-muted text-sm font-medium uppercase tracking-wider">
+                Bulk Offers
+              </h3>
               <Button variant="outline" size="sm" onClick={addBulkOffer} className="w-auto">
                 <Plus className="mr-1 h-3 w-3" /> Add Bulk Offer
               </Button>
@@ -641,7 +695,12 @@ export default function SellerProductsPage() {
                       className="flex-1"
                     />
                   </FormField>
-                  <Button variant="outline" size="sm" onClick={() => removeBulkOffer(i)} className="w-auto">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => removeBulkOffer(i)}
+                    className="w-auto"
+                  >
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>

@@ -5,8 +5,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
-import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AlertCircle, Award, CreditCard, ShoppingBag } from 'lucide-react';
 
@@ -20,17 +20,23 @@ const RevenueChart = dynamic(
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={data}>
               <CartesianGrid strokeDasharray="3 3" className="text-white/5" />
-              <XAxis dataKey="name" className="text-[10px] text-muted" />
-              <YAxis className="text-[10px] text-muted" />
+              <XAxis dataKey="name" className="text-muted text-[10px]" />
+              <YAxis className="text-muted text-[10px]" />
               <Tooltip />
-              <Line type="monotone" dataKey="revenue" stroke="#2F6BFF" strokeWidth={2} dot={false} />
+              <Line
+                type="monotone"
+                dataKey="revenue"
+                stroke="#2F6BFF"
+                strokeWidth={2}
+                dot={false}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
       );
     };
   },
-  { loading: () => <Skeleton className="h-64 w-full rounded-card" /> },
+  { loading: () => <Skeleton className="rounded-card h-64 w-full" /> },
 );
 
 export default function SellerOverviewPage() {
@@ -77,7 +83,10 @@ export default function SellerOverviewPage() {
         for (let i = 29; i >= 0; i--) {
           const d = new Date(today);
           d.setDate(today.getDate() - i);
-          days.push({ name: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }), revenue: 0 });
+          days.push({
+            name: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+            revenue: 0,
+          });
         }
         const byDay = new Map(days.map((x) => [x.name, x]));
         for (const o of orders) {

@@ -39,7 +39,15 @@ export default function SellerEarningsPage() {
 
   const downloadCsv = () => {
     if (!earnings?.perOrder?.length) return;
-    const headers = ['Order #', 'Date', 'Order Total', 'Seller Subtotal', 'Commission', 'Net Earnings', 'Status'];
+    const headers = [
+      'Order #',
+      'Date',
+      'Order Total',
+      'Seller Subtotal',
+      'Commission',
+      'Net Earnings',
+      'Status',
+    ];
     const rows = earnings.perOrder.map((o: any) => [
       o.orderNumber,
       new Date(o.orderDate).toLocaleDateString(),
@@ -103,7 +111,10 @@ export default function SellerEarningsPage() {
           <Button onClick={loadEarnings} className="bg-accent hover:bg-accent-hover">
             Apply
           </Button>
-          <Button onClick={downloadCsv} className="bg-white/10 hover:bg-white/20 border border-white/10">
+          <Button
+            onClick={downloadCsv}
+            className="border border-white/10 bg-white/10 hover:bg-white/20"
+          >
             Export CSV
           </Button>
         </div>

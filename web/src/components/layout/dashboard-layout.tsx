@@ -5,9 +5,10 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth-provider';
+import { useCart } from '@/lib/cart-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -62,17 +63,29 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
   const [mobileDrawer, setMobileDrawer] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const { user, logout } = useAuth();
+  const { clear: clearCart } = useCart();
 
   const navItems = userRole === 'ADMIN' ? adminNavItems : sellerNavItems;
 
   const handleLogout = async () => {
+    setMobileDrawer(false);
+    setSigningOut(true);
+    try {
+      await clearCart();
+    } catch {
+      /* ignore */
+    }
     try {
       await logout();
     } catch {
       /* ignore */
     }
+    setSigningOut(false);
+    await router.push('/login');
   };
 
   const getInitials = (name?: string) => {
@@ -204,8 +217,8 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
               <p className="text-muted text-xs truncate">{userRole}</p>
             </div>
           </div>
-          <Button onClick={handleLogout} variant="ghost" className="w-full justify-start text-muted hover:text-red-400 text-sm">
-            <LogOut className="mr-2 h-4 w-4" /> Sign out
+          <Button onClick={handleLogout} variant="ghost" className="w-full justify-start text-muted hover:text-red-400 text-sm" disabled={signingOut}>
+            {signingOut ? 'Signing out...' : <><LogOut className="mr-2 h-4 w-4" /> Sign out</>}
           </Button>
         </div>
       </aside>

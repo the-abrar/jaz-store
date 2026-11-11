@@ -4,10 +4,9 @@ import { CartDrawer } from '@/components/cart/CartDrawer';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-provider';
 import { useCart } from '@/lib/cart-context';
-import { cn } from '@/lib/utils';
-import Image from 'next/image';
+import { cn } from '@/lib/utils';import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, Heart, Loader2, Menu, ShoppingBag, User as UserIcon, X } from 'lucide-react';
@@ -20,12 +19,30 @@ const navLinks = [
 
 export function Navbar() {
   const { user, logout } = useAuth();
-  const { cart, itemCount, isLoading } = useCart();
+  const { cart, itemCount, isLoading, clear: clearCart } = useCart();
   const [open, setOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const isAuthPage = pathname === '/login' || pathname === '/register';
+
+  const handleLogout = async () => {
+    setSigningOut(true);
+    try {
+      await clearCart();
+    } catch {
+      /* ignore */
+    }
+    try {
+      await logout();
+    } catch {
+      /* ignore */
+    }
+    setSigningOut(false);
+    await router.push('/');
+  };
 
   return (
     <header className="bg-background/80 fixed left-0 right-0 top-0 z-40 border-b border-white/10 backdrop-blur-md">
@@ -166,11 +183,15 @@ export function Navbar() {
                 <button
                   onClick={() => {
                     setOpen(false);
-                    logout();
+                    handleLogout();
                   }}
-                  className="block w-full py-3 text-left text-sm font-medium text-red-400 transition-colors hover:text-red-300"
+                  disabled={signingOut}
+                  className={cn(
+                    'block w-full py-3 text-left text-sm font-medium transition-colors',
+                    signingOut ? 'opacity-50 pointer-events-none' : 'text-red-400 hover:text-red-300',
+                  )}
                 >
-                  Sign out
+                  {signingOut ? 'Signing out...' : 'Sign out'}
                 </button>
               ) : (
                 <>
@@ -241,11 +262,15 @@ export function Navbar() {
               <button
                 onClick={() => {
                   setAccountOpen(false);
-                  logout();
+                  handleLogout();
                 }}
-                className="block w-full px-4 py-2.5 text-sm text-red-400 transition-colors hover:bg-red-500/10"
+                disabled={signingOut}
+                className={cn(
+                  'block w-full px-4 py-2.5 text-sm transition-colors',
+                  signingOut ? 'opacity-50 pointer-events-none' : 'text-red-400 hover:bg-red-500/10',
+                )}
               >
-                Sign out
+                {signingOut ? 'Signing out...' : 'Sign out'}
               </button>
             </div>
           </motion.div>

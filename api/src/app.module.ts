@@ -14,6 +14,7 @@ import { PaymentModule } from './payment/payment.module';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
 import { RefundModule } from './refunds/refund.module';
+import { ReportsModule } from './reports/reports.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { SellerProfileModule } from './seller-profile/seller-profile.module';
 import { ShippingModule } from './shipping/shipping.module';
@@ -42,6 +43,7 @@ import { WishlistModule } from './wishlist/wishlist.module';
     SellerProfileModule,
     UploadModule,
     RefundModule,
+    ReportsModule,
     AuditLogModule,
   ],
   providers: [

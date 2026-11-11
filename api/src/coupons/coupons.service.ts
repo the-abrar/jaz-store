@@ -29,4 +29,16 @@ export class CouponsService {
   async create(data: any) {
     return this.prisma.coupon.create({ data });
   }
+
+  async update(id: string, data: any) {
+    const coupon = await this.prisma.coupon.findUnique({ where: { id } });
+    if (!coupon) throw new NotFoundException('Coupon not found');
+    return this.prisma.coupon.update({ where: { id }, data });
+  }
+
+  async remove(id: string) {
+    const coupon = await this.prisma.coupon.findUnique({ where: { id } });
+    if (!coupon) throw new NotFoundException('Coupon not found');
+    return this.prisma.coupon.delete({ where: { id } });
+  }
 }

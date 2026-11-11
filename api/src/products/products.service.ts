@@ -203,6 +203,6 @@ export class ProductsService {
     if (role !== Role.ADMIN && product.sellerId !== userId) {
       throw new ForbiddenException('Not your product');
     }
-    return this.prisma.product.delete({ where: { id } });
+    return this.prisma.product.update({ where: { id }, data: { isActive: false } });
   }
 }

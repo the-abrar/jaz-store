@@ -37,6 +37,30 @@ export default function SellerEarningsPage() {
     }
   };
 
+  const downloadCsv = () => {
+    if (!earnings?.perOrder?.length) return;
+    const headers = ['Order #', 'Date', 'Order Total', 'Seller Subtotal', 'Commission', 'Net Earnings', 'Status'];
+    const rows = earnings.perOrder.map((o: any) => [
+      o.orderNumber,
+      new Date(o.orderDate).toLocaleDateString(),
+      formatPrice(o.orderTotal),
+      formatPrice(o.sellerSubtotal),
+      formatPrice(o.commission),
+      formatPrice(o.netEarnings),
+      o.status,
+    ]);
+    const csv = [headers, ...rows]
+      .map((r) => r.map((c: unknown) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `earnings-${dateFrom || 'start'}-to-${dateTo || 'end'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (loading) {
     return (
       <>
@@ -78,6 +102,9 @@ export default function SellerEarningsPage() {
           />
           <Button onClick={loadEarnings} className="bg-accent hover:bg-accent-hover">
             Apply
+          </Button>
+          <Button onClick={downloadCsv} className="bg-white/10 hover:bg-white/20 border border-white/10">
+            Export CSV
           </Button>
         </div>
       </div>

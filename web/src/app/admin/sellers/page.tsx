@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
-import { apiClient } from '@/lib/api';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export default function AdminSellersPage() {
   const { user } = useAuth();
@@ -28,18 +27,18 @@ export default function AdminSellersPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="ADMIN">
+      <>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="ADMIN">
+    <>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Sellers</h1>
@@ -47,11 +46,11 @@ export default function AdminSellersPage() {
         </div>
       </div>
 
-      <div className="rounded-card border overflow-hidden">
+      <div className="rounded-card overflow-hidden border">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-muted">
+              <tr className="text-muted border-b border-white/10">
                 <th className="px-4 py-3">Store Name</th>
                 <th className="px-4 py-3">Owner</th>
                 <th className="px-4 py-3">Status</th>
@@ -61,33 +60,35 @@ export default function AdminSellersPage() {
             </thead>
             <tbody className="divide-y divide-white/10">
               {sellers.map((s: any) => (
-                <tr key={s.id} className="hover:bg-white/5 transition-colors">
+                <tr key={s.id} className="transition-colors hover:bg-white/5">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5">
                         <span className="text-muted">{s.storeName?.[0]}</span>
                       </div>
                       <div>
-                        <p className="font-medium text-text">{s.storeName}</p>
-                        <p className="text-xs text-muted">{s.slug}</p>
+                        <p className="text-text font-medium">{s.storeName}</p>
+                        <p className="text-muted text-xs">{s.slug}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-sm text-text">{s.user?.name || 'Unknown'}</td>
+                  <td className="text-text px-4 py-3 text-sm">{s.user?.name || 'Unknown'}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                      s.status === 'APPROVED'
-                        ? 'text-emerald-400 border-emerald-500/20 bg-emerald-500/10'
-                        : s.status === 'PENDING'
-                        ? 'text-amber-400 border-amber-500/20 bg-amber-500/10'
-                        : s.status === 'REJECTED'
-                        ? 'text-red-400 border-red-500/20 bg-red-500/10'
-                        : 'text-blue-400 border-blue-500/20 bg-blue-500/10'
-                    }`}>
+                    <span
+                      className={`rounded px-2 py-0.5 text-xs font-medium ${
+                        s.status === 'APPROVED'
+                          ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
+                          : s.status === 'PENDING'
+                            ? 'border-amber-500/20 bg-amber-500/10 text-amber-400'
+                            : s.status === 'REJECTED'
+                              ? 'border-red-500/20 bg-red-500/10 text-red-400'
+                              : 'border-blue-500/20 bg-blue-500/10 text-blue-400'
+                      }`}
+                    >
                       {s.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right text-muted text-sm">
+                  <td className="text-muted px-4 py-3 text-right text-sm">
                     {s._count?.products || 0}
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -106,12 +107,14 @@ export default function AdminSellersPage() {
                                 apiClient.patch(`/seller-profile/${s.id}/review`, {
                                   status: 'APPROVED',
                                 });
-                                setSellers(sellers.map((s) =>
-                                  s.id === s.id ? { ...s, status: 'APPROVED' } : s
-                                ));
+                                setSellers(
+                                  sellers.map((s) =>
+                                    s.id === s.id ? { ...s, status: 'APPROVED' } : s,
+                                  ),
+                                );
                               }
                             }}
-                            className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-1 rounded hover:bg-emerald-500/20"
+                            className="rounded border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-xs text-emerald-400 hover:bg-emerald-500/20"
                           >
                             Approve
                           </Button>
@@ -124,13 +127,15 @@ export default function AdminSellersPage() {
                                     status: 'REJECTED',
                                     rejectionReason: reason,
                                   });
-                                  setSellers(sellers.map((s) =>
-                                    s.id === s.id ? { ...s, status: 'REJECTED' } : s
-                                  ));
+                                  setSellers(
+                                    sellers.map((s) =>
+                                      s.id === s.id ? { ...s, status: 'REJECTED' } : s,
+                                    ),
+                                  );
                                 }
                               }
                             }}
-                            className="text-xs bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-1 rounded hover:bg-red-500/20"
+                            className="rounded border border-red-500/20 bg-red-500/10 px-2 py-1 text-xs text-red-400 hover:bg-red-500/20"
                           >
                             Reject
                           </Button>
@@ -144,6 +149,6 @@ export default function AdminSellersPage() {
           </table>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }

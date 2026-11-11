@@ -1,14 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
-import { apiClient } from '@/lib/api';
-import { formatPrice } from '@/lib/utils';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth-provider';
 import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
+import { formatPrice } from '@/lib/utils';
+import { useEffect, useState } from 'react';
 
 const ROLE_COLORS: Record<string, string> = {
   ADMIN: 'text-red-400 border-red-500/20 bg-red-500/10',
@@ -83,9 +82,10 @@ export default function AdminUsersPage() {
     );
   }
 
-  const filteredUsers = users.filter((u) =>
-    u.name?.toLowerCase().includes(search.toLowerCase()) ||
-    u.email?.toLowerCase().includes(search.toLowerCase())
+  const filteredUsers = users.filter(
+    (u) =>
+      u.name?.toLowerCase().includes(search.toLowerCase()) ||
+      u.email?.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
@@ -103,11 +103,11 @@ export default function AdminUsersPage() {
         />
       </div>
 
-      <div className="rounded-card border overflow-hidden">
+      <div className="rounded-card overflow-hidden border">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-muted">
+              <tr className="text-muted border-b border-white/10">
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Email</th>
                 <th className="px-4 py-3">Role</th>
@@ -117,25 +117,27 @@ export default function AdminUsersPage() {
             </thead>
             <tbody className="divide-y divide-white/10">
               {filteredUsers.map((u) => (
-                <tr key={u.id} className="hover:bg-white/5 transition-colors">
+                <tr key={u.id} className="transition-colors hover:bg-white/5">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5">
                         <span className="text-muted">{u.name?.[0]}</span>
                       </div>
                       <div>
-                        <p className="font-medium text-text">{u.name}</p>
-                        <p className="text-xs text-muted">{u.email}</p>
+                        <p className="text-text font-medium">{u.name}</p>
+                        <p className="text-muted text-xs">{u.email}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-muted text-sm">{u.email}</td>
+                  <td className="text-muted px-4 py-3 text-sm">{u.email}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${ROLE_COLORS[u.role] || 'text-muted'}`}>
+                    <span
+                      className={`rounded px-2 py-0.5 text-xs font-medium ${ROLE_COLORS[u.role] || 'text-muted'}`}
+                    >
                       {u.role}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right text-muted text-sm">
+                  <td className="text-muted px-4 py-3 text-right text-sm">
                     {new Date(u.createdAt).toLocaleDateString()}
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -162,10 +164,8 @@ export default function AdminUsersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() =>
-                            u.role === 'BUYER' ? banUser(u.id) : unbanUser(u.id)
-                          }
-                          className="w-auto text-red-400 border-red-400/20 bg-red-500/5 hover:bg-red-500/10"
+                          onClick={() => (u.role === 'BUYER' ? banUser(u.id) : unbanUser(u.id))}
+                          className="w-auto border-red-400/20 bg-red-500/5 text-red-400 hover:bg-red-500/10"
                         >
                           {u.role === 'BUYER' ? 'Ban' : 'Unban'}
                         </Button>
@@ -176,7 +176,7 @@ export default function AdminUsersPage() {
               ))}
               {filteredUsers.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted">
+                  <td colSpan={6} className="text-muted px-4 py-8 text-center">
                     No users found.
                   </td>
                 </tr>

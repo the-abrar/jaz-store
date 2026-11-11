@@ -1,6 +1,5 @@
 'use client';
 
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
@@ -46,18 +45,18 @@ export default function SellerOrdersPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="SELLER">
+      <>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="SELLER">
+    <>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Orders</h1>
@@ -145,6 +144,6 @@ export default function SellerOrdersPage() {
           </table>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }

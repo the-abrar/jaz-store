@@ -31,7 +31,9 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const searchParams =
-    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search)
+      : new URLSearchParams();
   const returnUrl = searchParams.get('returnUrl');
 
   const form = useForm<FormValues>({
@@ -54,7 +56,11 @@ export default function LoginPage() {
       login(body.accessToken, body.user);
       // Redirect honoring returnUrl, then role-based fallback
       const defaultHref =
-        body.user.role === 'ADMIN' ? '/admin/overview' : body.user.role === 'SELLER' ? '/seller/overview' : '/';
+        body.user.role === 'ADMIN'
+          ? '/admin/overview'
+          : body.user.role === 'SELLER'
+            ? '/seller/overview'
+            : '/';
       router.push(isLocalUrl(returnUrl) ? returnUrl : defaultHref);
     } catch (err: any) {
       add({ title: 'Login failed', description: err.message, variant: 'error' });

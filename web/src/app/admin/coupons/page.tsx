@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
-import { apiClient } from '@/lib/api';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export default function AdminCouponsPage() {
   const { user } = useAuth();
@@ -59,18 +59,18 @@ export default function AdminCouponsPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="ADMIN">
+      <>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="ADMIN">
+    <>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Coupons</h1>
@@ -78,8 +78,8 @@ export default function AdminCouponsPage() {
         </div>
       </div>
 
-      <div className="mb-8 rounded-card border p-6">
-        <h2 className="text-text font-semibold mb-4">Create Coupon</h2>
+      <div className="rounded-card mb-8 border p-6">
+        <h2 className="text-text mb-4 font-semibold">Create Coupon</h2>
         <div className="grid gap-4 md:grid-cols-4">
           <Input
             label="Code"
@@ -90,7 +90,7 @@ export default function AdminCouponsPage() {
           <select
             value={type}
             onChange={(e) => setType(e.target.value)}
-            className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-2.5 text-white focus:border-accent focus:ring-1 focus:ring-accent"
+            className="focus:border-accent focus:ring-accent w-full rounded-md border border-white/10 bg-white/5 px-3 py-2.5 text-white focus:ring-1"
           >
             <option value="PERCENT">Percent</option>
             <option value="FIXED">Fixed Amount</option>
@@ -109,20 +109,17 @@ export default function AdminCouponsPage() {
             onChange={(e) => setMinPurchase(e.target.value)}
             placeholder="50"
           />
-          <Button
-            onClick={createCoupon}
-            className="bg-accent hover:bg-accent-hover"
-          >
+          <Button onClick={createCoupon} className="bg-accent hover:bg-accent-hover">
             Create
           </Button>
         </div>
       </div>
 
-      <div className="rounded-card border overflow-hidden">
+      <div className="rounded-card overflow-hidden border">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-muted">
+              <tr className="text-muted border-b border-white/10">
                 <th className="px-4 py-3">Code</th>
                 <th className="px-4 py-3">Type</th>
                 <th className="px-4 py-3 text-right">Value</th>
@@ -134,23 +131,23 @@ export default function AdminCouponsPage() {
             <tbody className="divide-y divide-white/10">
               {coupons.map((c) => (
                 <tr key={c.id} className="transition-colors hover:bg-white/5">
-                  <td className="px-4 py-3 font-mono text-sm font-medium text-text">
-                    {c.code}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-muted">{c.type}</td>
-                  <td className="px-4 py-3 text-right text-text">
+                  <td className="text-text px-4 py-3 font-mono text-sm font-medium">{c.code}</td>
+                  <td className="text-muted px-4 py-3 text-sm">{c.type}</td>
+                  <td className="text-text px-4 py-3 text-right">
                     {c.type === 'PERCENT' ? `${c.value}%` : formatPrice(c.value)}
                   </td>
-                  <td className="px-4 py-3 text-right text-muted text-sm">
+                  <td className="text-muted px-4 py-3 text-right text-sm">
                     {c.minPurchase ? formatPrice(c.minPurchase) : '-'}
                   </td>
-                  <td className="px-4 py-3 text-right text-muted text-sm">
-                    {c.usedCount || 0}
-                  </td>
+                  <td className="text-muted px-4 py-3 text-right text-sm">{c.usedCount || 0}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                      c.isActive ? 'text-emerald-400 border-emerald-500/20 bg-emerald-500/10' : 'text-muted border-white/10 bg-white/5'
-                    }`}>
+                    <span
+                      className={`rounded px-2 py-0.5 text-xs font-medium ${
+                        c.isActive
+                          ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
+                          : 'text-muted border-white/10 bg-white/5'
+                      }`}
+                    >
                       {c.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>
@@ -160,8 +157,6 @@ export default function AdminCouponsPage() {
           </table>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }
-
-import { Input } from '@/components/ui/input';

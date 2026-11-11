@@ -1,6 +1,5 @@
 'use client';
 
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
@@ -63,7 +62,7 @@ export default function SellerProductsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }; // test comment
 
   const openCreate = () => {
     setEditingProduct(null);
@@ -77,18 +76,18 @@ export default function SellerProductsPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="SELLER">
+      <>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="SELLER">
+    <>
       <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-text text-3xl font-bold">Products</h1>
@@ -335,6 +334,6 @@ export default function SellerProductsPage() {
           </div>
         </form>
       </Modal>
-    </DashboardLayout>
+    </>
   );
 }

@@ -1,6 +1,5 @@
 'use client';
 
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
@@ -22,8 +21,8 @@ export default function SellerOverviewPage() {
     if (!user) return;
 
     Promise.all([
-      apiClient.get('/seller/products').catch(() => ({ items: [] })),
-      apiClient.get('/seller/orders').catch(() => ({ items: [] })),
+      apiClient.get('/seller-profile/products').catch(() => ({ items: [] })),
+      apiClient.get('/orders').catch(() => ({ items: [] })),
     ])
       .then(([productsRes, ordersRes]) => {
         const products = productsRes?.items || [];
@@ -53,7 +52,7 @@ export default function SellerOverviewPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="SELLER">
+      <>
         <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="rounded-card h-32 w-full" />
@@ -64,12 +63,12 @@ export default function SellerOverviewPage() {
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="SELLER">
+    <>
       <div className="flex flex-col">
         <div className="mb-8 flex items-center justify-between">
           <div>
@@ -236,6 +235,6 @@ export default function SellerOverviewPage() {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }

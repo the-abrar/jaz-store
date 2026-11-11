@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
-import { apiClient } from '@/lib/api';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth-provider';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export default function AdminCategoriesPage() {
   const { user } = useAuth();
@@ -51,18 +51,18 @@ export default function AdminCategoriesPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="ADMIN">
+      <>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="ADMIN">
+    <>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Categories</h1>
@@ -70,8 +70,8 @@ export default function AdminCategoriesPage() {
         </div>
       </div>
 
-      <div className="mb-8 rounded-card border p-6">
-        <h2 className="text-text font-semibold mb-4">Create Category</h2>
+      <div className="rounded-card mb-8 border p-6">
+        <h2 className="text-text mb-4 font-semibold">Create Category</h2>
         <div className="grid gap-4 md:grid-cols-3">
           <Input
             label="Name"
@@ -92,20 +92,17 @@ export default function AdminCategoriesPage() {
             placeholder="Category description"
             className="h-32"
           />
-          <Button
-            onClick={createCategory}
-            className="bg-accent hover:bg-accent-hover"
-          >
+          <Button onClick={createCategory} className="bg-accent hover:bg-accent-hover">
             Create
           </Button>
         </div>
       </div>
 
-      <div className="rounded-card border overflow-hidden">
+      <div className="rounded-card overflow-hidden border">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-muted">
+              <tr className="text-muted border-b border-white/10">
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Slug</th>
                 <th className="px-4 py-3">Description</th>
@@ -115,9 +112,9 @@ export default function AdminCategoriesPage() {
             <tbody className="divide-y divide-white/10">
               {categories.map((c) => (
                 <tr key={c.id} className="transition-colors hover:bg-white/5">
-                  <td className="px-4 py-3 font-medium text-text">{c.name}</td>
-                  <td className="px-4 py-3 text-muted text-sm">{c.slug}</td>
-                  <td className="px-4 py-3 text-muted text-sm">{c.description || '-'}</td>
+                  <td className="text-text px-4 py-3 font-medium">{c.name}</td>
+                  <td className="text-muted px-4 py-3 text-sm">{c.slug}</td>
+                  <td className="text-muted px-4 py-3 text-sm">{c.description || '-'}</td>
                   <td className="px-4 py-3 text-right">
                     <Link
                       href={`/categories/${c.slug}`}
@@ -129,7 +126,7 @@ export default function AdminCategoriesPage() {
                       variant="outline"
                       size="sm"
                       onClick={() => deleteCategory(c.id)}
-                      className="w-auto text-red-400 border-red-400/20 hover:bg-red-500/10"
+                      className="w-auto border-red-400/20 text-red-400 hover:bg-red-500/10"
                     >
                       Delete
                     </Button>
@@ -140,8 +137,6 @@ export default function AdminCategoriesPage() {
           </table>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }
-
-import { Input } from '@/components/ui/input';

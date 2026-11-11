@@ -1,10 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
-import { apiClient } from '@/lib/api';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth-provider';
+import { useEffect, useState } from 'react';
 
 export default function AdminAuditLogPage() {
   const { user } = useAuth();
@@ -23,18 +22,18 @@ export default function AdminAuditLogPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="ADMIN">
+      <>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="ADMIN">
+    <>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Audit Log</h1>
@@ -42,11 +41,11 @@ export default function AdminAuditLogPage() {
         </div>
       </div>
 
-      <div className="rounded-card border overflow-hidden">
+      <div className="rounded-card overflow-hidden border">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-muted">
+              <tr className="text-muted border-b border-white/10">
                 <th className="px-4 py-3">Time</th>
                 <th className="px-4 py-3">Actor</th>
                 <th className="px-4 py-3">Action</th>
@@ -57,30 +56,26 @@ export default function AdminAuditLogPage() {
             </thead>
             <tbody className="divide-y divide-white/10">
               {logs.map((log: any) => (
-                <tr key={log.id} className="hover:bg-white/5 transition-colors">
-                  <td className="px-4 py-3 text-sm text-muted font-mono">
+                <tr key={log.id} className="transition-colors hover:bg-white/5">
+                  <td className="text-muted px-4 py-3 font-mono text-sm">
                     {new Date(log.createdAt).toLocaleString()}
                   </td>
-                  <td className="px-4 py-3 text-sm text-text">
+                  <td className="text-text px-4 py-3 text-sm">
                     {log.actor?.name || log.actor?.email || 'System'}
                   </td>
-                  <td className="px-4 py-3 text-sm font-medium text-text">
-                    {log.action}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-muted">
-                    {log.entity}
-                  </td>
-                  <td className="px-4 py-3 text-right text-sm text-muted font-mono">
+                  <td className="text-text px-4 py-3 text-sm font-medium">{log.action}</td>
+                  <td className="text-muted px-4 py-3 text-sm">{log.entity}</td>
+                  <td className="text-muted px-4 py-3 text-right font-mono text-sm">
                     {log.entityId}
                   </td>
-                  <td className="px-4 py-3 text-right text-sm text-muted">
+                  <td className="text-muted px-4 py-3 text-right text-sm">
                     {log.metadata ? JSON.stringify(log.metadata) : '-'}
                   </td>
                 </tr>
               ))}
               {logs.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted">
+                  <td colSpan={6} className="text-muted px-4 py-8 text-center">
                     No audit log entries found.
                   </td>
                 </tr>
@@ -89,6 +84,6 @@ export default function AdminAuditLogPage() {
           </table>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }

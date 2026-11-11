@@ -1,17 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
-import { apiClient } from '@/lib/api';
-import { formatPrice } from '@/lib/utils';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import NextImage from 'next/image';
 import { useToast } from '@/components/ui/toast';
-import { Plus, Trash2, X } from 'lucide-react';
+import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth-provider';
+import { formatPrice } from '@/lib/utils';
+import NextImage from 'next/image';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Plus, Trash2, X } from 'lucide-react';
 
 export default function SellerSettingsPage() {
   const { user } = useAuth();
@@ -65,35 +64,35 @@ export default function SellerSettingsPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="SELLER">
+      <>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <Skeleton key={i} className="rounded-card h-64 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   if (!profile) {
     return (
-      <DashboardLayout userRole="SELLER">
-        <div className="text-center py-20">
+      <>
+        <div className="py-20 text-center">
           <h2 className="text-text text-2xl font-bold">No seller profile</h2>
           <p className="text-muted">Please apply as a seller first.</p>
-                <Link
-                  href="/sell"
-                  className="bg-accent hover:bg-accent-hover rounded-md p-2 text-sm font-medium text-white transition-colors"
-                >
-                  Apply as Seller
-                </Link>
+          <Link
+            href="/sell"
+            className="bg-accent hover:bg-accent-hover rounded-md p-2 text-sm font-medium text-white transition-colors"
+          >
+            Apply as Seller
+          </Link>
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="SELLER">
+    <>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Store Settings</h1>
@@ -112,10 +111,10 @@ export default function SellerSettingsPage() {
                     alt="Store logo"
                     width={120}
                     height={120}
-                    className="w-24 h-24 rounded-full object-cover border border-white/10"
+                    className="h-24 w-24 rounded-full border border-white/10 object-cover"
                   />
                 ) : (
-                  <div className="w-24 h-24 rounded-full bg-white/5 flex items-center justify-center">
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white/5">
                     <span className="text-muted text-lg">{profile.storeName?.[0]}</span>
                   </div>
                 )}
@@ -123,9 +122,9 @@ export default function SellerSettingsPage() {
                   onClick={() => {
                     // File upload would go here
                   }}
-                  className="absolute bottom-0 right-0 bg-accent rounded-full p-2 hover:bg-accent-hover transition-colors"
+                  className="bg-accent hover:bg-accent-hover absolute bottom-0 right-0 rounded-full p-2 transition-colors"
                 >
-                  <Plus className="w-4 h-4 text-white" />
+                  <Plus className="h-4 w-4 text-white" />
                 </button>
               </div>
               <h3 className="text-text font-bold">{profile.storeName}</h3>
@@ -136,7 +135,13 @@ export default function SellerSettingsPage() {
 
         <div className="md:col-span-8 lg:col-span-9">
           <div className="glass rounded-card border p-6">
-            <form onSubmit={(e) => { e.preventDefault(); saveProfile(); }} className="space-y-6">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveProfile();
+              }}
+              className="space-y-6"
+            >
               <Input
                 label="Store Name"
                 value={form.storeName}
@@ -174,6 +179,6 @@ export default function SellerSettingsPage() {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }

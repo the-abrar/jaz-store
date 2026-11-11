@@ -1,15 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
-import { apiClient } from '@/lib/api';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth-provider';
+import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
-import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
+import { useEffect, useState } from 'react';
 
 export default function AdminProductsPage() {
   const { user } = useAuth();
@@ -53,18 +52,18 @@ export default function AdminProductsPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="ADMIN">
+      <>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="ADMIN">
+    <>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Products</h1>
@@ -84,7 +83,7 @@ export default function AdminProductsPage() {
             e.preventDefault();
             setFilter('all');
           }}
-          className={`px-4 py-2 rounded-md text-sm font-medium border border-white/10 bg-white/5 hover:bg-white/5 transition-colors ${filter === 'all' ? 'bg-accent text-white' : ''}`}
+          className={`rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium transition-colors hover:bg-white/5 ${filter === 'all' ? 'bg-accent text-white' : ''}`}
         >
           All
         </Button>
@@ -93,7 +92,7 @@ export default function AdminProductsPage() {
             e.preventDefault();
             setFilter('active');
           }}
-          className={`px-4 py-2 rounded-md text-sm font-medium border border-white/10 bg-white/5 hover:bg-white/5 transition-colors ${filter === 'active' ? 'bg-accent text-white' : ''}`}
+          className={`rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium transition-colors hover:bg-white/5 ${filter === 'active' ? 'bg-accent text-white' : ''}`}
         >
           Active
         </Button>
@@ -102,17 +101,17 @@ export default function AdminProductsPage() {
             e.preventDefault();
             setFilter('inactive');
           }}
-          className={`px-4 py-2 rounded-md text-sm font-medium border border-white/10 bg-white/5 hover:bg-white/5 transition-colors ${filter === 'inactive' ? 'bg-accent text-white' : ''}`}
+          className={`rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium transition-colors hover:bg-white/5 ${filter === 'inactive' ? 'bg-accent text-white' : ''}`}
         >
           Inactive
         </Button>
       </div>
 
-      <div className="rounded-card border overflow-hidden">
+      <div className="rounded-card overflow-hidden border">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-muted">
+              <tr className="text-muted border-b border-white/10">
                 <th className="px-4 py-3">Image</th>
                 <th className="px-4 py-3">Product</th>
                 <th className="px-4 py-3">Seller</th>
@@ -124,31 +123,33 @@ export default function AdminProductsPage() {
             </thead>
             <tbody className="divide-y divide-white/10">
               {filteredProducts.map((p) => (
-                <tr key={p.id} className="hover:bg-white/5 transition-colors">
+                <tr key={p.id} className="transition-colors hover:bg-white/5">
                   <td className="px-4 py-3">
-                    <div className="w-12 h-12 rounded-md overflow-hidden border border-white/10 bg-white/5 flex-shrink-0">
+                    <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-md border border-white/10 bg-white/5">
                       <img
                         src={p.images?.[0]?.url || '/images/ACC-CAP-012/CAP1.png'}
                         alt={p.name}
-                        className="w-full h-full object-cover"
+                        className="h-full w-full object-cover"
                       />
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <p className="font-medium text-text">{p.name}</p>
-                    <p className="text-xs text-muted">{p.sku}</p>
+                    <p className="text-text font-medium">{p.name}</p>
+                    <p className="text-muted text-xs">{p.sku}</p>
                   </td>
-                  <td className="px-4 py-3 text-sm text-muted">
-                    {p.seller?.name || 'Unknown'}
-                  </td>
+                  <td className="text-muted px-4 py-3 text-sm">{p.seller?.name || 'Unknown'}</td>
                   <td className="px-4 py-3 text-right">
-                    <span className="font-medium text-text">{formatPrice(p.price)}</span>
+                    <span className="text-text font-medium">{formatPrice(p.price)}</span>
                   </td>
-                  <td className="px-4 py-3 text-right text-muted">{p.stock}</td>
+                  <td className="text-muted px-4 py-3 text-right">{p.stock}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                      p.isActive ? 'text-emerald-400 border-emerald-500/20 bg-emerald-500/10' : 'text-muted border-white/10 bg-white/5'
-                    }`}>
+                    <span
+                      className={`rounded px-2 py-0.5 text-xs font-medium ${
+                        p.isActive
+                          ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
+                          : 'text-muted border-white/10 bg-white/5'
+                      }`}
+                    >
                       {p.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>
@@ -174,7 +175,7 @@ export default function AdminProductsPage() {
               ))}
               {filteredProducts.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted">
+                  <td colSpan={6} className="text-muted px-4 py-8 text-center">
                     No products found.
                   </td>
                 </tr>
@@ -183,6 +184,6 @@ export default function AdminProductsPage() {
           </table>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }

@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
-import { apiClient } from '@/lib/api';
-import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING: 'text-amber-400 border-amber-500/20 bg-amber-500/10',
@@ -35,18 +34,18 @@ export default function AdminOrdersPage() {
 
   if (loading) {
     return (
-      <DashboardLayout userRole="ADMIN">
+      <>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <Skeleton key={i} className="rounded-card h-80 w-full" />
           ))}
         </div>
-      </DashboardLayout>
+      </>
     );
   }
 
   return (
-    <DashboardLayout userRole="ADMIN">
+    <>
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Orders</h1>
@@ -54,11 +53,11 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      <div className="rounded-card border overflow-hidden">
+      <div className="rounded-card overflow-hidden border">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-white/10 text-muted">
+              <tr className="text-muted border-b border-white/10">
                 <th className="px-4 py-3">Order #</th>
                 <th className="px-4 py-3">Buyer</th>
                 <th className="px-4 py-3 text-right">Total</th>
@@ -69,26 +68,20 @@ export default function AdminOrdersPage() {
             </thead>
             <tbody className="divide-y divide-white/10">
               {orders.map((o: any) => (
-                <tr key={o.id} className="hover:bg-white/5 transition-colors">
-                  <td className="px-4 py-3 font-mono text-sm text-text">
-                    {o.orderNumber}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-text">
-                    {o.user?.name || 'Unknown'}
-                  </td>
-                  <td className="px-4 py-3 text-right text-text">
-                    {formatPrice(o.total)}
-                  </td>
+                <tr key={o.id} className="transition-colors hover:bg-white/5">
+                  <td className="text-text px-4 py-3 font-mono text-sm">{o.orderNumber}</td>
+                  <td className="text-text px-4 py-3 text-sm">{o.user?.name || 'Unknown'}</td>
+                  <td className="text-text px-4 py-3 text-right">{formatPrice(o.total)}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-                      STATUS_COLORS[o.status] || 'text-muted'
-                    }`}>
+                    <span
+                      className={`rounded px-2 py-0.5 text-xs font-medium ${
+                        STATUS_COLORS[o.status] || 'text-muted'
+                      }`}
+                    >
                       {o.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right text-muted text-sm">
-                    {o.paymentMethod}
-                  </td>
+                  <td className="text-muted px-4 py-3 text-right text-sm">{o.paymentMethod}</td>
                   <td className="px-4 py-3 text-right">
                     <Link
                       href={`/orders/${o.id}`}
@@ -101,7 +94,7 @@ export default function AdminOrdersPage() {
               ))}
               {orders.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted">
+                  <td colSpan={6} className="text-muted px-4 py-8 text-center">
                     No orders found.
                   </td>
                 </tr>
@@ -110,6 +103,6 @@ export default function AdminOrdersPage() {
           </table>
         </div>
       </div>
-    </DashboardLayout>
+    </>
   );
 }

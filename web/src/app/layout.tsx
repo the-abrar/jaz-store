@@ -1,3 +1,4 @@
+import { CurrencyProvider } from '@/lib/contexts/currency-context';
 import { ToastProvider } from '@/components/ui/toast';
 import { AuthProvider } from '@/lib/auth-provider';
 import { CartProvider } from '@/lib/cart-context';
@@ -39,7 +40,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       >
         <AuthProvider>
           <ToastProvider>
-            <CartProvider>{children}</CartProvider>
+            <CartProvider>
+              <CurrencyProvider>{children}</CurrencyProvider>
+            </CartProvider>
           </ToastProvider>
         </AuthProvider>
       </body>

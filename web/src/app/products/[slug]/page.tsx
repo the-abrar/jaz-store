@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChangeEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { ZoomIn } from 'lucide-react';
+import { PriceDisplay } from '@/components/ui/price-display';
 
 interface ProductVariant {
   id: string;
@@ -299,7 +300,7 @@ export default function ProductPage() {
               </span>
             )}
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-accent text-2xl font-bold">{formatPrice(price)}</span>
+              <PriceDisplay amount={price} />
               {hasDiscount && (
                 <span className="text-muted text-lg font-medium line-through">
                   {formatPrice(comparePrice)}

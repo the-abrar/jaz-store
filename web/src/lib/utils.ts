@@ -6,13 +6,23 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
-export function formatPrice(value: number | string): string {
+export function formatPrice(value: number | string, currency: 'LKR' | 'USD' = 'LKR'): string {
   const num = Number(value);
+  const usdRate = Number(process.env.NEXT_PUBLIC_USD_RATE) || 300;
+  const amount = currency === 'USD' ? num / usdRate : num;
   const formatted = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(num);
-  return `Rs. ${formatted}`;
+  }).format(amount);
+  const prefix = currency === 'USD' ? 'approx $' : 'Rs. ';
+  return `${prefix}${formatted}`;
+}
+
+export function convertPrice(amountLkr: number | string, toCurrency: 'LKR' | 'USD'): number {
+  const num = Number(amountLkr);
+  if (toCurrency === 'LKR') return num;
+  const usdRate = Number(process.env.NEXT_PUBLIC_USD_RATE) || 300;
+  return num / usdRate;
 }
 
 export function slugify(text: string): string {

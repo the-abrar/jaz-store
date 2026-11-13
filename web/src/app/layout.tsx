@@ -2,6 +2,7 @@ import { CurrencyProvider } from '@/lib/contexts/currency-context';
 import { ToastProvider } from '@/components/ui/toast';
 import { AuthProvider } from '@/lib/auth-provider';
 import { CartProvider } from '@/lib/cart-context';
+import { AssistantChat } from '@/components/assistant/AssistantChat';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import '@/app/globals.css';
 import type { Metadata } from 'next';
@@ -41,7 +42,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <AuthProvider>
           <ToastProvider>
             <CartProvider>
-              <CurrencyProvider>{children}</CurrencyProvider>
+              <CurrencyProvider>
+                {children}
+                <AssistantChat />
+              </CurrencyProvider>
             </CartProvider>
           </ToastProvider>
         </AuthProvider>

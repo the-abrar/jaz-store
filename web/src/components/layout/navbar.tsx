@@ -1,3 +1,5 @@
+/* global setInterval, clearInterval */
+
 'use client';
 
 import { CartDrawer } from '@/components/cart/CartDrawer';
@@ -8,9 +10,19 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Heart, Loader2, Menu, ShoppingBag, User as UserIcon, X } from 'lucide-react';
+import {
+  Bell,
+  ChevronDown,
+  Heart,
+  Loader2,
+  Menu,
+  ShoppingBag,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
+import { apiClient } from '@/lib/api';
 
 const navLinks = [
   { name: 'Home', href: '/' },
@@ -28,6 +40,39 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const isAuthPage = pathname === '/login' || pathname === '/register';
+
+  // Notifications
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  const fetchNotifications = async () => {
+    try {
+      const res = await apiClient.get('/notifications/unread-count');
+      setUnreadCount(res?.unreadCount ?? 0);
+      const list = await apiClient.get('/notifications?limit=10');
+      setNotifications(list?.notifications ?? []);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(interval);
+  }, [user]);
+
+  const markRead = async (id: string) => {
+    try {
+      await apiClient.patch(`/notifications/${id}/read`);
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)));
+      setUnreadCount((c) => Math.max(0, c - 1));
+    } catch {
+      /* ignore */
+    }
+  };
 
   const handleLogout = async () => {
     setSigningOut(true);
@@ -133,6 +178,84 @@ export function Navbar() {
                     Get started
                   </Link>
                 </>
+              )}
+              {!isAuthPage && user && (
+                <div className="relative">
+                  <button
+                    onClick={() => setNotificationsOpen((o) => !o)}
+                    className="text-muted relative p-2 transition-colors hover:bg-white/5 hover:text-white"
+                    aria-label="Notifications"
+                  >
+                    <Bell size={18} strokeWidth={2} />
+                    {unreadCount > 0 && (
+                      <span className="bg-red-500 absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full px-[2px]">
+                        <span className="text-text text-[10px] font-bold leading-none">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                  {notificationsOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      className="glass shadow-card absolute right-0 top-16 w-64 overflow-hidden rounded-lg border border-white/10 z-50"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="p-3 border-b border-white/10">
+                        <p className="text-xs font-semibold text-text uppercase tracking-wider">Notifications</p>
+                        <button
+                          onClick={() => {
+                            apiClient.patch('/notifications/read-all');
+                            setUnreadCount(0);
+                            setNotifications((prev) => prev.map((n) => ({ ...n, readAt: new Date().toISOString() })));
+                            setNotificationsOpen(false);
+                          }}
+                          className="text-accent text-xs hover:text-accent-hover"
+                        >
+                          Mark all as read
+                        </button>
+                      </div>
+                      <div className="p-2 max-h-96 overflow-y-auto">
+                        {notifications.length === 0 ? (
+                          <p className="text-xs text-muted text-center py-4">No notifications</p>
+                        ) : (
+                          notifications.map((n) => (
+                            <button
+                              key={n.id}
+                              onClick={() => {
+                                markRead(n.id);
+                                setNotificationsOpen(false);
+                                if (n.link) router.push(n.link);
+                              }}
+                              className={`w-full p-3 text-left transition-colors hover:bg-white/5 ${!n.readAt ? 'bg-white/5' : ''}`}
+                            >
+                              <div className="flex items-start gap-2">
+                                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-white/5 shrink-0">
+                                  <span className="text-[10px] text-muted">{n.type.charAt(0).toUpperCase()}</span>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs text-text font-medium truncate">{n.title}</p>
+                                  <p className="text-[10px] text-muted truncate">{n.body ?? ''}</p>
+                                </div>
+                              </div>
+                              {!n.readAt && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
+                            </button>
+                          ))
+                        )}
+                        <div className="pt-2 border-t border-white/10">
+                          <Link
+                            href="/notifications"
+                            className="block w-full px-3 py-2.5 text-accent text-sm text-center transition-colors hover:bg-white/5"
+                          >
+                            View all notifications
+                          </Link>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
               )}
             </>
           )}

@@ -88,7 +88,9 @@ model Product {
   orderItems       OrderItem[]
   cartItems        CartItem[]
   wishlistItems    WishlistItem[]
-  createdAt        DateTime           @default(now())
+  averageRating    Decimal?   @db.Decimal(3, 2)
+  reviewCount      Int        @default(0)
+  createdAt        DateTime   @default(now())
   updatedAt        DateTime           @updatedAt
 
   @@index([categoryId])
@@ -282,12 +284,30 @@ model Review {
   comment            String?
   isVerifiedPurchase Boolean  @default(false)
   isApproved         Boolean  @default(true)
+  isHidden           Boolean  @default(false)
+  sellerReply        String?
+  sellerRepliedAt    DateTime?
+  helpfulCount       Int      @default(0)
+  images             ReviewImage[]
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
   @@unique([userId, productId])
   @@index([productId])
   @@index([userId])
+  @@index([isApproved])
+}
+
+model ReviewImage {
+  id        String   @id @default(uuid())
+  reviewId  String
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([reviewId])
 }
 
 model Coupon {

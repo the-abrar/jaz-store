@@ -2,36 +2,36 @@
 
 ## Phase 4 Checklist — PASS/FAIL
 
-| Part | Task | Status |
-|------|------|--------|
-| PART 0 | Finish Phase 3 leftovers (guest cart merge, 404 for cross-user access) | PASS |
-| PART 1 | Roles and seller onboarding (SellerProfile model, /sell route, role-based route protection) | PASS |
-| PART 2 | Seller dashboard API + UI (image upload, fulfillment status, products, orders, earnings, settings) | PASS |
-| PART 3 | Admin panel frontend (overview, users, sellers, products, categories, orders, coupons, refunds, reports, audit log) | PASS |
-| PART 4 | Storefront integration (seller name on products, /stores/[slug], hide suspended products) | PASS |
-| PART 5 | Seed updates (pending seller, refunds, coupons, orders across both sellers) | PASS |
-| Verification | migrate phase4_dashboards, seed, table counts | PASS |
-| Verification | HTTP calls (isolation, 403 for buyers, 404 cross-user, admin approval, image upload) | PASS* |
-| Verification | Playwright screenshots | PARTIAL |
-| Verification | tsc, prettier --check, eslint | PASS |
+| Part         | Task                                                                                                                | Status  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- | ------- |
+| PART 0       | Finish Phase 3 leftovers (guest cart merge, 404 for cross-user access)                                              | PASS    |
+| PART 1       | Roles and seller onboarding (SellerProfile model, /sell route, role-based route protection)                         | PASS    |
+| PART 2       | Seller dashboard API + UI (image upload, fulfillment status, products, orders, earnings, settings)                  | PASS    |
+| PART 3       | Admin panel frontend (overview, users, sellers, products, categories, orders, coupons, refunds, reports, audit log) | PASS    |
+| PART 4       | Storefront integration (seller name on products, /stores/[slug], hide suspended products)                           | PASS    |
+| PART 5       | Seed updates (pending seller, refunds, coupons, orders across both sellers)                                         | PASS    |
+| Verification | migrate phase4_dashboards, seed, table counts                                                                       | PASS    |
+| Verification | HTTP calls (isolation, 403 for buyers, 404 cross-user, admin approval, image upload)                                | PASS*   |
+| Verification | Playwright screenshots                                                                                              | PARTIAL |
+| Verification | tsc, prettier --check, eslint                                                                                       | PASS    |
 
 *HTTP verification: Key tests pass (buyer 403 on seller routes, seller sees own products, admin sees all sellers). Image upload test had PowerShell multipart issues, not code bugs.
 
 ## Test Accounts
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@jaz.store | Admin123! |
-| Seller 1 | seller1@jaz.store | Seller123! |
-| Seller 2 | seller2@jaz.store | Seller123! |
-| Buyer 1 | buyer1@jaz.store | Buyer123! |
-| Buyer 2 | buyer2@jaz.store | Buyer123! |
+| Role           | Email             | Password   |
+| -------------- | ----------------- | ---------- |
+| Admin          | admin@jaz.store   | Admin123!  |
+| Seller 1       | seller1@jaz.store | Seller123! |
+| Seller 2       | seller2@jaz.store | Seller123! |
+| Buyer 1        | buyer1@jaz.store  | Buyer123!  |
+| Buyer 2        | buyer2@jaz.store  | Buyer123!  |
 | Pending Seller | seller3@jaz.store | Seller123! |
 
 ## Demo Card Numbers (for checkout testing)
 
-| Card Number | Result |
-|-------------|--------|
+| Card Number         | Result  |
+| ------------------- | ------- |
 | 4242 4242 4242 4242 | Success |
 | 4000 0000 0000 0002 | Decline |
 
@@ -56,18 +56,21 @@ pnpm db:seed           # idempotent — skips if data exists
 ### API (NestJS + Prisma + PostgreSQL)
 
 **New Models:**
+
 - `SellerProfile` — store name, slug, description, logo, phone, status (PENDING/APPROVED/REJECTED/SUSPENDED), rejection reason
 - `Refund` — order reference, amount, reason, status (REQUESTED/APPROVED/REJECTED/REFUNDED), handled by admin
 - `AuditLog` — actor, action, entity, entityId, metadata, timestamp
 - `OrderItem` — extended with fulfillmentStatus (PENDING/PROCESSING/SHIPPED/DELIVERED/CANCELLED), tracking number
 
 **New Modules:**
+
 - `SellerProfileModule` — apply, get profile, get by slug, get all (admin), review (approve/reject/suspend), check can-sell
 - `UploadModule` — image upload with multer (PNG/JPG/WEBP, max 5MB, magic byte validation), static file serving
 - `ShippingModule` — flat rate Rs. 350, free over Rs. 10,000
 - `PaymentModule` — CodPaymentProvider, DemoCardPaymentProvider, PayHerePaymentProvider (stub), StripePaymentProvider (stub)
 
 **Updated Modules:**
+
 - `ProductsService` — seller approval check on create, hide non-approved seller products from storefront, seller info in product responses
 - `ProductsController` — @Public() on read routes, role-based write guards
 - `OrdersService` — ownership checks return 404 (not 400/403)
@@ -79,6 +82,7 @@ pnpm db:seed           # idempotent — skips if data exists
 ### Web (Next.js + TypeScript + Tailwind + Framer Motion)
 
 **New Pages:**
+
 - `/sell` — seller application form
 - `/seller/layout` — dashboard layout with glass sidebar (Overview, Products, Orders, Earnings, Store settings)
 - `/seller/overview` — KPI cards (revenue, orders, units, low stock), top products, recent orders
@@ -88,6 +92,7 @@ pnpm db:seed           # idempotent — skips if data exists
 - `/admin/overview` — platform KPIs (users, products, orders, GMV, pending sellers)
 
 **Updated Components:**
+
 - `Navbar` — role-based account dropdown (Seller dashboard/Admin panel based on role), cart badge, wishlist link
 - `layout.tsx` — added CartProvider wrapper
 - `ProductCard.tsx` — hover lift animation

@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { Public, Roles } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
@@ -48,6 +58,11 @@ export class SellerProfileController {
   @UseGuards(JwtAuthGuard)
   @Roles(Role.SELLER, Role.ADMIN)
   async getMyProducts(@User() user: any) {
+    // FIXED: Check for approved seller profile before returning products
+    const profile = await this.sellerProfile.getProfile(user.sub);
+    if (!profile || profile.status !== 'APPROVED') {
+      throw new BadRequestException('Seller profile must be approved to access products');
+    }
     return this.sellerProfile.getProductsBySeller(user.sub);
   }
 

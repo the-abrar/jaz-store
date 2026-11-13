@@ -15,7 +15,15 @@ interface ModalProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-export function Modal({ open, onClose, title, description, children, footer, size = 'md' }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  size = 'md',
+}: ModalProps) {
   const widthClasses = {
     sm: 'w-full max-w-sm',
     md: 'w-full max-w-lg',
@@ -71,11 +79,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
           </div>
         )}
         <div className="overflow-y-auto p-6 pt-4">{children}</div>
-        {footer && (
-          <div className="border-t border-white/10 p-6 pt-4">
-            {footer}
-          </div>
-        )}
+        {footer && <div className="border-t border-white/10 p-6 pt-4">{footer}</div>}
       </motion.div>
     </div>
   );

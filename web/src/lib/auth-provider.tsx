@@ -64,7 +64,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setStoredToken(null);
     setAccessToken(null);
     setUser(null);
+
+    // Clear cart context by forcing a refresh
+    window.dispatchEvent(new CustomEvent('cart-cleared'));
+
     add({ title: 'Signed out', variant: 'default' });
+
+    // Redirect based on current path
+    const currentPath = window.location.pathname;
+    if (currentPath.startsWith('/seller') || currentPath.startsWith('/admin')) {
+      window.location.href = '/login';
+    } else {
+      window.location.href = '/';
+    }
   }, [add]);
 
   const request = useCallback(

@@ -1,8 +1,8 @@
 'use client';
 
+import { Skeleton } from '@/components/ui/skeleton';
 import { ReactNode, useState } from 'react';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
 
 interface Column<T> {
   key: string;
@@ -42,7 +42,9 @@ export function DataTable<T>({
 
   const filtered = query
     ? data.filter((item) =>
-        searchFilter ? searchFilter(item, query) : JSON.stringify(item).toLowerCase().includes(query.toLowerCase()),
+        searchFilter
+          ? searchFilter(item, query)
+          : JSON.stringify(item).toLowerCase().includes(query.toLowerCase()),
       )
     : data;
 
@@ -54,8 +56,8 @@ export function DataTable<T>({
 
   if (loading) {
     return (
-      <div className="rounded-card border overflow-hidden">
-        <div className="p-4 border-b border-white/10">
+      <div className="rounded-card overflow-hidden border">
+        <div className="border-b border-white/10 p-4">
           <Skeleton className="h-10 w-64" />
         </div>
         <div className="divide-y divide-white/10">
@@ -82,10 +84,10 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="rounded-card border overflow-hidden">
+    <div className="rounded-card overflow-hidden border">
       <div className="flex items-center justify-between gap-4 border-b border-white/10 p-4">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <div className="relative max-w-sm flex-1">
+          <Search className="text-muted absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
           <input
             type="text"
             value={query}
@@ -94,33 +96,30 @@ export function DataTable<T>({
               setPage(1);
             }}
             placeholder={searchPlaceholder}
-            className="w-full rounded-md border border-white/10 bg-white/5 py-2 pl-9 pr-3 text-sm text-text placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent"
+            className="text-text placeholder:text-muted focus:ring-accent w-full rounded-md border border-white/10 bg-white/5 py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-1"
           />
         </div>
-        <div className="text-sm text-muted">
+        <div className="text-muted text-sm">
           {start + 1}-{Math.min(end, total)} of {total}
         </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-white/10 text-muted">
+            <tr className="text-muted border-b border-white/10">
               {columns.map((col) => (
                 <th key={col.key} className={cn('px-4 py-3 font-medium', col.className)}>
                   {col.header}
                 </th>
               ))}
-              {rowActions && <th className="px-4 py-3 font-medium text-right">Actions</th>}
+              {rowActions && <th className="px-4 py-3 text-right font-medium">Actions</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-white/10">
             {pageData.map((item) => (
               <tr
                 key={keyExtractor(item)}
-                className={cn(
-                  'transition-colors hover:bg-white/5',
-                  onRowClick && 'cursor-pointer',
-                )}
+                className={cn('transition-colors hover:bg-white/5', onRowClick && 'cursor-pointer')}
                 onClick={() => onRowClick?.(item)}
               >
                 {columns.map((col) => (
@@ -128,9 +127,7 @@ export function DataTable<T>({
                     {col.render(item)}
                   </td>
                 ))}
-                {rowActions && (
-                  <td className="px-4 py-3 text-right">{rowActions(item)}</td>
-                )}
+                {rowActions && <td className="px-4 py-3 text-right">{rowActions(item)}</td>}
               </tr>
             ))}
           </tbody>
@@ -141,17 +138,17 @@ export function DataTable<T>({
           <button
             disabled={page === 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded-md border border-white/10 p-2 text-muted disabled:opacity-50 hover:bg-white/5 hover:text-white"
+            className="text-muted rounded-md border border-white/10 p-2 hover:bg-white/5 hover:text-white disabled:opacity-50"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-sm text-muted">
+          <span className="text-muted text-sm">
             Page {page} of {totalPages}
           </span>
           <button
             disabled={page === totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="rounded-md border border-white/10 p-2 text-muted disabled:opacity-50 hover:bg-white/5 hover:text-white"
+            className="text-muted rounded-md border border-white/10 p-2 hover:bg-white/5 hover:text-white disabled:opacity-50"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

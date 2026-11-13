@@ -3,6 +3,7 @@
 ## Progress Status
 
 ### DONE
+
 - **T1: Single Shell**: Fixed duplicate sidebar rendering. The DashboardLayout now renders one sticky sidebar on desktop and one mobile drawer (hidden on desktop) on small screens. Verified with test scripts (user must run to confirm aside count = 1 at 1440px and 390px).
 - **T2: Login Redirect**: Implemented role-based login redirection. Updated `login/page.tsx` and `register/page.tsx` to redirect ADMIN to `/admin/overview` and SELLER to `/seller/overview`.
 - **T3: User Block**: Fixed sidebar user block. Real user name and role now displayed instead of "??". Implemented `getInitials` helper.
@@ -10,6 +11,7 @@
 - **T5: Modal**: Created shared responsive modal component. Features centered layout, proper sizing (sm/md/lg), internal scroll, Escape close, backdrop click close, sticky footer with Save/Cancel. Used consistently across forms.
 
 ### In Progress
+
 - **T6: Shared Design System**: Created dashboard component library:
   - PageHeader, StatCard, StatusBadge, FormCard, DataTable, EmptyState, ErrorState, ConfirmDialog, FormField
   - Implemented consistent design system with standard spacing, typography, colors, card styles.
@@ -26,6 +28,7 @@
 - **T11: Final Clean-up**: Final TypeScript checks, prettier, eslint, Playwright verification across 1440px and 390px widths.
 
 ### NEXT STEPS
+
 1. Verify T1-T4 with dev-check.js and test-layout.js
 2. Continue T6 with page refactoring using shared dashboard components
 3. Implement T7-T11 in sequence

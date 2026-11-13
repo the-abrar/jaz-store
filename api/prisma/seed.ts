@@ -157,7 +157,10 @@ async function main() {
           data: {
             userId: sellerUser.id,
             storeName: seller.name,
-            slug: seller.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+            slug: seller.name
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-|-$/g, ''),
             description: `${seller.name}'s store`,
             status: 'APPROVED',
           },
@@ -460,7 +463,15 @@ async function main() {
   if (seller1 && seller2) {
     const productBySku = new Map();
     const allProducts = await prisma.product.findMany({
-      select: { id: true, name: true, slug: true, price: true, sku: true, sellerId: true, images: { select: { url: true } } },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        price: true,
+        sku: true,
+        sellerId: true,
+        images: { select: { url: true } },
+      },
     });
     for (const p of allProducts) {
       productBySku.set(p.sku, p);
@@ -484,9 +495,7 @@ async function main() {
         status: 'DELIVERED',
         paymentStatus: 'PAID',
         paymentMethod: 'demo-card',
-        items: [
-          { sku: 'ELC-CLK-017', qty: 1 },
-        ],
+        items: [{ sku: 'ELC-CLK-017', qty: 1 }],
       },
       {
         userEmail: 'buyer2@jaz.store',

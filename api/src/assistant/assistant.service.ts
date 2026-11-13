@@ -1,3 +1,5 @@
+/* global fetch */
+
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 
@@ -120,8 +122,14 @@ function buildProvider(): AssistantProvider | null {
 function sanitizeUserMessage(message: string): string {
   // Treat user text as untrusted: strip control characters and neutralize
   // common prompt-injection markers while preserving the query intent.
-  return message
-    .replace(/[\x00-\x1f\x7f]/g, ' ')
+  const cleaned = message
+    .split('')
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    })
+    .join('');
+  return cleaned
     .replace(/system\s*:/gi, '[system]')
     .replace(/assistant\s*:/gi, '[assistant]')
     .replace(/user\s*:/gi, '[user]')

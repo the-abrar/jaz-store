@@ -19,8 +19,11 @@ export function StatCard({ label, value, icon, trend, className }: StatCardProps
             <p className="text-muted text-sm font-medium">{label}</p>
             <p className="text-text mt-1 text-2xl font-bold">{value}</p>
             {trend && (
-              <p className={`mt-1 text-xs ${trend.value >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                {trend.value >= 0 ? '+' : ''}{trend.value}% {trend.label}
+              <p
+                className={`mt-1 text-xs ${trend.value >= 0 ? 'text-emerald-400' : 'text-red-400'}`}
+              >
+                {trend.value >= 0 ? '+' : ''}
+                {trend.value}% {trend.label}
               </p>
             )}
           </div>

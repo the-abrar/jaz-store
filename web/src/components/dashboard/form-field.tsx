@@ -1,7 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import type { ReactNode } from 'react';
 
 interface FormFieldProps {
   label?: string;
@@ -23,7 +23,7 @@ export function FormField({ label, error, hint, required, children, className }:
       )}
       {children}
       {error && <p className="text-xs text-red-400">{error}</p>}
-      {hint && !error && <p className="text-xs text-muted">{hint}</p>}
+      {hint && !error && <p className="text-muted text-xs">{hint}</p>}
     </div>
   );
 }

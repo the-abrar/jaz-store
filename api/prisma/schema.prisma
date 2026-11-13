@@ -34,6 +34,7 @@ model User {
   refunds       Refund[]
   handledRefunds Refund[] @relation("RefundHandler")
   auditLogs     AuditLog[] @relation("AuditLogActor")
+  notifications Notification[]
 
   @@index([email])
   @@index([role])
@@ -381,5 +382,21 @@ model AuditLog {
 
   @@index([actorId])
   @@index([entity])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // order_placed, order_status_change, refund_update, seller_approved, seller_rejected, new_order_for_seller, low_stock_seller, new_review_seller
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([readAt])
   @@index([createdAt])
 }

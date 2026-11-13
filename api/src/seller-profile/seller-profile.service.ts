@@ -1,10 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { ApplySellerDto, SellerReviewDto, UpdateSellerProfileDto } from './dto/seller-profile.dto';
 
 @Injectable()
 export class SellerProfileService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationsService,
+  ) {}
 
   async apply(userId: string, dto: ApplySellerDto) {
     const existing = await this.prisma.sellerProfile.findUnique({
@@ -141,6 +145,17 @@ export class SellerProfileService {
         },
       });
 
+      // Notify seller of approval/rejection/suspension
+      await this.notifications.create({
+        userId: profile.userId,
+        type: `seller_${dto.status.toLowerCase()}`,
+        title: `Store ${dto.status.toLowerCase()}`,
+        body: `Your store application has been ${dto.status.toLowerCase()}${
+          dto.status === 'REJECTED' ? `: ${dto.rejectionReason}` : ''
+        }`,
+        link: dto.status === 'APPROVED' ? '/seller/overview' : '/seller/settings',
+      });
+
       return updated;
     });
   }
@@ -165,6 +180,7 @@ export class SellerProfileService {
   }
 
   async getProductsBySeller(userId: string) {
+    // FIXED: Return only essential fields for performance
     return this.prisma.product.findMany({
       where: { sellerId: userId },
       include: {
@@ -178,7 +194,11 @@ export class SellerProfileService {
   }
 
   async getEarnings(userId: string, dateFrom?: string, dateTo?: string) {
-    const where: any = { sellerId: userId };
+    const where: any = {
+      items: {
+        some: { product: { sellerId: userId } },
+      },
+    };
     if (dateFrom || dateTo) {
       where.createdAt = {};
       if (dateFrom) where.createdAt.gte = new Date(dateFrom);

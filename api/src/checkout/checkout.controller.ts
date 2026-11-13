@@ -21,6 +21,8 @@ export class CheckoutController {
   @Post('order')
   @RateLimit(5, 60)
   async createOrder(@User() user: any, @Body() dto: CheckoutDto) {
-    return this.checkout.checkout(user.sub, dto, dto.cardNumber);
+    const order = await this.checkout.checkout(user.sub, dto, dto.cardNumber);
+    await this.checkout.notifyOrderPlaced(order.id, user.sub);
+    return order;
   }
 }

@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class OrdersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private notifications: NotificationsService) {}
 
   async list(userId: string, role: string) {
     const where = role === 'ADMIN' ? {} : { userId };
@@ -150,6 +151,17 @@ export class OrdersService {
         });
       }
 
+      // Notify customer when order status changes via fulfillment
+      if (orderStatus !== item.order.status) {
+        await this.notifications.create({
+          userId: item.order.userId,
+          type: 'order_status_change',
+          title: 'Order status updated',
+          body: `Your order ${item.order.orderNumber} is now ${orderStatus}.`,
+          link: `/orders/${item.orderId}`,
+        });
+      }
+
       return updated;
     });
   }
@@ -200,6 +212,15 @@ export class OrdersService {
           entityId: orderId,
           metadata: { previousStatus: order.status, newStatus },
         },
+      });
+
+      // Notify customer of order status change
+      await this.notifications.create({
+        userId: order.userId,
+        type: 'order_status_change',
+        title: 'Order status updated',
+        body: `Your order ${order.orderNumber} is now ${newStatus}.`,
+        link: `/orders/${orderId}`,
       });
 
       return updated;

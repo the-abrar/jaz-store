@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../common/prisma/prisma.service';
 import { CodPaymentProvider, DemoCardPaymentProvider } from '../payment/providers';
 import { calculateShipping } from '../shipping/shipping';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CheckoutDto, CouponValidateDto, PaymentMethod } from './dto/checkout.dto';
 
 const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -17,6 +18,7 @@ export class CheckoutService {
     private prisma: PrismaService,
     private codProvider: CodPaymentProvider,
     private demoCardProvider: DemoCardPaymentProvider,
+    private notifications: NotificationsService,
   ) {}
 
   private getProvider(paymentMethod: PaymentMethod) {
@@ -209,5 +211,33 @@ export class CheckoutService {
 
       return order;
     });
+  }
+
+  // Helper is called after transaction commits
+  async notifyOrderPlaced(orderId: string, userId: string) {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) return;
+    await this.notifications.create({
+      userId,
+      type: 'order_placed',
+      title: 'Order placed',
+      body: `Your order ${order.orderNumber} has been placed.`,
+      link: `/orders/${orderId}`,
+    });
+    // Notify seller(s) about new order
+    const items = await this.prisma.orderItem.findMany({
+      where: { orderId },
+      include: { product: { select: { sellerId: true, name: true } } },
+    });
+    const sellerIds = [...new Set(items.map((i) => i.product.sellerId))];
+    for (const sid of sellerIds) {
+      await this.notifications.create({
+        userId: sid,
+        type: 'new_order_for_seller',
+        title: 'New order received',
+        body: `Order ${order.orderNumber} includes ${items.filter((i) => i.product.sellerId === sid).length} item(s) from your store.`,
+        link: `/seller/orders`,
+      });
+    }
   }
 }

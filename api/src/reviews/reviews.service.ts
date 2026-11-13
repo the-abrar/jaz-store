@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 interface ReviewImageInput {
   url: string;
@@ -9,7 +10,10 @@ interface ReviewImageInput {
 
 @Injectable()
 export class ReviewsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationsService,
+  ) {}
 
   async listByProduct(
     productId: string,
@@ -100,6 +104,15 @@ export class ReviewsService {
             : null,
           reviewCount: stats._count,
         },
+      });
+
+      // Notify seller of new review
+      await this.notifications.create({
+        userId: product.sellerId,
+        type: 'new_review_seller',
+        title: 'New review received',
+        body: `Your product "${product.name}" received a ${data.rating}-star review.`,
+        link: `/seller/products`,
       });
 
       return review;

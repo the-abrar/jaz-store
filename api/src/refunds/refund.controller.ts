@@ -1,18 +1,10 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { Public, Roles } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
-import { RefundService } from './refund.service';
 import { CreateRefundDto, ReviewRefundDto } from './dto/refund.dto';
+import { RefundService } from './refund.service';
 
 @Controller('refunds')
 export class RefundController {
@@ -21,7 +13,9 @@ export class RefundController {
   @Post()
   @UseGuards(JwtAuthGuard)
   async create(@User() user: any, @Body() dto: CreateRefundDto) {
-    return this.refunds.create(user.sub, dto);
+    const refund = await this.refunds.create(user.sub, dto);
+    await this.refunds.notifyRefundRequested(refund.id);
+    return refund;
   }
 
   @Get()

@@ -1,16 +1,20 @@
 import {
-  Injectable,
-  NotFoundException,
   BadRequestException,
   ForbiddenException,
+  Injectable,
+  NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '../common/prisma/prisma.service';
 import { Role } from '@prisma/client';
-import { CreateRefundDto, ReviewRefundDto, RefundStatus } from './dto/refund.dto';
+import { PrismaService } from '../common/prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
+import { CreateRefundDto, RefundStatus, ReviewRefundDto } from './dto/refund.dto';
 
 @Injectable()
 export class RefundService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private notifications: NotificationsService,
+  ) {}
 
   async create(userId: string, dto: CreateRefundDto) {
     const order = await this.prisma.order.findUnique({
@@ -52,6 +56,25 @@ export class RefundService {
         user: { select: { id: true, email: true, name: true } },
       },
     });
+  }
+
+  async notifyRefundRequested(refundId: string) {
+    const refund = await this.prisma.refund.findUnique({
+      where: { id: refundId },
+      include: { order: true },
+    });
+    if (!refund) return;
+    // Notify admins
+    const admins = await this.prisma.user.findMany({ where: { role: 'ADMIN' } });
+    for (const admin of admins) {
+      await this.notifications.create({
+        userId: admin.id,
+        type: 'refund_update',
+        title: 'Refund requested',
+        body: `Order ${refund.order.orderNumber} refund requested for ${refund.amount}.`,
+        link: `/admin/refunds`,
+      });
+    }
   }
 
   async list() {
@@ -126,6 +149,15 @@ export class RefundService {
           entityId: id,
           metadata: { status: dto.status, orderId: refund.orderId, amount: refund.amount },
         },
+      });
+
+      // Notify customer of refund decision
+      await this.notifications.create({
+        userId: refund.userId,
+        type: 'refund_update',
+        title: `Refund ${dto.status.toLowerCase()}`,
+        body: `Your refund for order ${refund.order.orderNumber} has been ${dto.status.toLowerCase()}.`,
+        link: `/orders/${refund.orderId}`,
       });
 
       return updated;

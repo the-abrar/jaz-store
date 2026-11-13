@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell,
@@ -19,6 +19,7 @@ import {
   Loader2,
   Menu,
   ShoppingBag,
+  Search,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -48,6 +49,39 @@ export function Navbar() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const { currency, setCurrency } = useCurrency();
+
+  // Search suggestions
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchSuggestions, setSearchSuggestions] = useState<{ products: any[]; categories: any[] }>({ products: [], categories: [] });
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setSearchQuery(val);
+    if (searchDebounce.current) clearTimeout(searchDebounce.current);
+    if (!val.trim()) {
+      setSearchSuggestions({ products: [], categories: [] });
+      setSearchOpen(false);
+      return;
+    }
+    searchDebounce.current = setTimeout(async () => {
+      try {
+        const res = await apiClient.get(`/products/suggest?q=${encodeURIComponent(val)}`);
+        setSearchSuggestions(res ?? { products: [], categories: [] });
+        setSearchOpen(true);
+      } catch {
+        /* ignore */
+      }
+    }, 300);
+  };
+
+  const navigateToSearch = () => {
+    if (searchQuery.trim()) {
+      router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+      setSearchOpen(false);
+    }
+  };
 
   const fetchNotifications = async () => {
     try {
@@ -114,6 +148,39 @@ export function Navbar() {
 
         {!isAuthPage && (
           <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
+            <div className="relative flex-1 max-w-md">
+              <input
+                type="text"
+                placeholder="Search products..."
+                value={searchQuery}
+                onChange={handleSearchChange}
+                onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
+                className="w-full rounded-md border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white focus:border-accent focus:ring-accent placeholder:text-muted"
+              />
+              <Search size={16} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              {searchOpen && searchSuggestions.products.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  className="absolute z-50 mt-1 w-full rounded-md border border-white/10 bg-background shadow-card"
+                >
+                  <div className="px-3 py-2">
+                    <p className="text-[10px] text-muted uppercase tracking-wider">Products</p>
+                    {searchSuggestions.products.map((p) => (
+                      <Link
+                        key={p.id}
+                        href={`/products/${p.slug}`}
+                        onClick={() => setSearchOpen(false)}
+                        className="block px-3 py-2 text-sm text-text transition-colors hover:bg-white/5"
+                      >
+                        {p.name}
+                      </Link>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </div>
             {navLinks.map((link) => (
               <Link
                 key={link.name}

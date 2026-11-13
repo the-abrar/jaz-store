@@ -13,6 +13,7 @@ import { useParams } from 'next/navigation';
 import { ChangeEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { ZoomIn } from 'lucide-react';
 import { PriceDisplay } from '@/components/ui/price-display';
+import { ProductCard } from '@/components/products/ProductCard';
 
 interface ProductVariant {
   id: string;
@@ -108,6 +109,10 @@ export default function ProductPage() {
   const [reviewPage, setReviewPage] = useState(1);
   const [reviewSort, setReviewSort] = useState<'newest' | 'highest' | 'lowest'>('newest');
   const [reviewMeta, setReviewMeta] = useState<{ total: number; page: number; limit: number; pages: number } | null>(null);
+
+  // Related products state
+  const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
+  const [relatedLoading, setRelatedLoading] = useState(false);
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
   const [creatingReview, setCreatingReview] = useState(false);
   const [reviewRating, setReviewRating] = useState(0);
@@ -129,6 +134,21 @@ export default function ProductPage() {
         setProduct(res as Product);
         setCurrentImage(res?.images?.[0]?.url ?? '');
         setLoading(false);
+        // Fetch related products from same category
+        if (res?.category?.slug) {
+          setRelatedLoading(true);
+          apiClient
+            .get(
+              `/products?category=${res.category.slug}&limit=4`,
+            )
+            .then((res2: any) => {
+              if (!mounted) return;
+              const related = (res2?.items ?? []).filter((p: any) => p.id !== res.id);
+              setRelatedProducts(related.slice(0, 4));
+              setRelatedLoading(false);
+            })
+            .catch(() => setRelatedLoading(false));
+        }
       })
       .catch(() => setLoading(false));
     return () => {
@@ -473,11 +493,21 @@ export default function ProductPage() {
       {/* Related products */}
       <div className="space-y-4">
         <h2 className="text-text text-xl font-bold">Related products</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="rounded-card h-64" />
-          ))}
-        </div>
+        {relatedLoading ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="rounded-card h-64" />
+            ))}
+          </div>
+        ) : relatedProducts.length === 0 ? (
+          <p className="text-muted">No related products.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {relatedProducts.map((p: any) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Reviews section */}

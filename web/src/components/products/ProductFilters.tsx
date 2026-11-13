@@ -16,6 +16,7 @@ interface ProductFiltersProps {
     maxPrice: string;
     inStock: boolean;
     sort: string;
+    minRating: number;
   }) => void;
 }
 
@@ -26,10 +27,11 @@ export function ProductFilters({ categories, onChange }: ProductFiltersProps) {
   const [maxPrice, setMaxPrice] = useState('');
   const [inStock, setInStock] = useState(false);
   const [sort, setSort] = useState('newest');
+  const [minRating, setMinRating] = useState(0);
 
   const handleChange = useCallback(() => {
-    onChange({ search, category, minPrice, maxPrice, inStock, sort });
-  }, [search, category, minPrice, maxPrice, inStock, sort, onChange]);
+    onChange({ search, category, minPrice, maxPrice, inStock, sort, minRating });
+  }, [search, category, minPrice, maxPrice, inStock, sort, minRating, onChange]);
 
   return (
     <Card className="sticky top-6 w-full max-w-md">
@@ -107,6 +109,29 @@ export function ProductFilters({ categories, onChange }: ProductFiltersProps) {
         </div>
 
         <div className="space-y-2">
+          <label className="text-muted block text-xs font-medium">Minimum Rating</label>
+          <div className="flex gap-1">
+            {[4, 3, 2, 1].map((star) => (
+              <button
+                key={star}
+                onClick={() => {
+                  setMinRating(star);
+                  handleChange();
+                }}
+                className={cn(
+                  'flex h-8 w-8 items-center justify-center rounded-md text-xs transition-colors',
+                  minRating >= star
+                    ? 'bg-accent text-white'
+                    : 'text-muted hover:bg-white/5 hover:text-white',
+                )}
+              >
+                {star}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
           <div className="mb-1 flex items-center justify-between">
             <label className="text-muted text-xs font-medium">Price range</label>
             <span className="text-muted text-xs">
@@ -173,6 +198,7 @@ export function ProductFilters({ categories, onChange }: ProductFiltersProps) {
             setMaxPrice('');
             setInStock(false);
             setSort('newest');
+            setMinRating(0);
             handleChange();
           }}
           variant="outline"

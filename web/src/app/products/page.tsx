@@ -15,6 +15,7 @@ interface ProductItem {
   stock: number;
   images: Array<{ url: string }>;
   isFeatured?: boolean;
+  averageRating: number | null;
 }
 
 export default function ProductsPage() {
@@ -55,6 +56,7 @@ export default function ProductsPage() {
     maxPrice: '',
     inStock: false,
     sort: 'newest',
+    minRating: 0,
   });
 
   let filtered = products;
@@ -70,6 +72,9 @@ export default function ProductsPage() {
   }
   if (filters.maxPrice) {
     filtered = filtered.filter((p) => Number(p.price) <= Number(filters.maxPrice));
+  }
+  if (filters.minRating) {
+    filtered = filtered.filter((p) => Number(p.averageRating || 0) >= filters.minRating);
   }
   if (filters.inStock) {
     filtered = filtered.filter((p) => p.stock > 0);

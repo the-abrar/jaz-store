@@ -14,6 +14,8 @@ import { CouponsModule } from './coupons/coupons.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentModule } from './payment/payment.module';
 import { ProductsModule } from './products/products.module';
+import { AssistantModule } from './assistant/assistant.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { RefundModule } from './refunds/refund.module';
 import { ReportsModule } from './reports/reports.module';
 import { ReviewsModule } from './reviews/reviews.module';
@@ -42,6 +44,8 @@ import { WishlistModule } from './wishlist/wishlist.module';
     ShippingModule,
     SellerProfileModule,
     UploadModule,
+    AssistantModule,
+    NotificationsModule,
     RefundModule,
     ReportsModule,
     AuditLogModule,

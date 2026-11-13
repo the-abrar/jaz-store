@@ -1,23 +1,34 @@
+/* global setInterval, clearInterval */
+
 'use client';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth-provider';
+import { cn, formatPrice } from '@/lib/utils';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/lib/auth-provider';
-import { useToast } from '@/components/ui/toast';
-import { formatPrice } from '@/lib/utils';
-import { CreditCard, ShieldCheck, Truck } from 'lucide-react';
+import { CreditCard, ShieldCheck, Truck, CheckCircle2, Clock, X as XIcon } from 'lucide-react';
 
-const STATUS_COLORS: Record<string, string> = {
-  PENDING: 'text-amber-400 border-amber-500/20 bg-amber-500/10',
-  PAID: 'text-blue-400 border-blue-500/20 bg-blue-500/10',
-  PROCESSING: 'text-blue-400 border-blue-500/20 bg-blue-500/10',
-  SHIPPED: 'text-blue-400 border-blue-500/20 bg-blue-500/10',
-  DELIVERED: 'text-emerald-400 border-emerald-500/20 bg-emerald-500/10',
-  CANCELLED: 'text-red-400 border-red-500/20 bg-red-500/10',
+const STATUS_ORDER: string[] = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
+const STATUS_LABELS: Record<string, string> = {
+  PENDING: 'Order Placed',
+  PROCESSING: 'Processing',
+  SHIPPED: 'Shipped',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled',
+};
+const FINAL_STATUSES = ['DELIVERED', 'CANCELLED', 'REFUNDED'];
+
+const STATUS_ICONS: Record<string, any> = {
+  PENDING: Clock,
+  PROCESSING: Clock,
+  SHIPPED: Truck,
+  DELIVERED: CheckCircle2,
+  CANCELLED: XIcon,
 };
 
 export default function OrderDetailPage({ params }: { params: { id: string } }) {
@@ -27,8 +38,15 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
   const [refundAmount, setRefundAmount] = useState('');
   const [refundReason, setRefundReason] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
+  const [pollInterval, setPollInterval] = useState<ReturnType<typeof setInterval> | null>(null);
 
   const { add } = useToast();
+
+  const isFinal = order ? FINAL_STATUSES.includes(order.status) : false;
+  const trackingNumber = order?.items?.[0]?.trackingNumber ?? null;
+  const estimatedDelivery = order?.statusHistory?.[0]?.createdAt
+    ? new Date(new Date(order.statusHistory[0].createdAt).getTime() + 5 * 24 * 60 * 60 * 1000)
+    : null;
 
   useEffect(() => {
     document.title = 'Order Details | JAz Store';
@@ -36,14 +54,26 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
       setLoading(false);
       return;
     }
-    apiClient
-      .get(`/orders/${params.id}`)
-      .then((data: any) => {
-        setOrder(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, [user, params.id]);
+    loadOrder();
+    if (!isFinal && !pollInterval) {
+      const interval = setInterval(loadOrder, 20000);
+      setPollInterval(interval);
+    }
+    return () => {
+      if (pollInterval) clearInterval(pollInterval);
+    };
+  }, [user, params.id, isFinal, pollInterval]);
+
+  const loadOrder = async () => {
+    try {
+      const data = await apiClient.get(`/orders/${params.id}`);
+      setOrder(data);
+    } catch {
+      /* ignore */
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const requestRefund = async () => {
     if (!refundAmount || !refundReason) return;
@@ -67,9 +97,9 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-20 lg:py-24">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
         <div className="grid grid-cols-1 gap-16 lg:grid-cols-12">
-          <div className="lg:col-span-8 space-y-6">
+          <div className="space-y-6 lg:col-span-8">
             <Skeleton className="rounded-card h-96 w-full" />
             <Skeleton className="rounded-card h-96 w-full" />
           </div>
@@ -93,13 +123,11 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-20 lg:py-24">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Order #{order.orderNumber}</h1>
-          <p className="text-muted">
-            Placed on {new Date(order.createdAt).toLocaleDateString()}
-          </p>
+          <p className="text-muted">Placed on {new Date(order.createdAt).toLocaleDateString()}</p>
         </div>
         <Link href="/orders" className="text-accent hover:text-accent-hover text-sm font-medium">
           Back to orders
@@ -113,7 +141,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
             <div className="space-y-4">
               {order.items.map((item: any) => (
                 <div key={item.id} className="flex gap-4">
-                  <div className="relative h-20 w-20 overflow-hidden border border-white/10 bg-white/5 flex-shrink-0">
+                  <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden border border-white/10 bg-white/5">
                     <img
                       src={item.image ?? '/images/ACC-CAP-012/CAP1.png'}
                       alt={item.name}
@@ -121,16 +149,16 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
                     />
                   </div>
                   <div className="flex-1">
-                    <p className="font-medium text-text">{item.name}</p>
+                    <p className="text-text font-medium">{item.name}</p>
                     {item.variantValue && (
-                      <p className="text-xs text-muted">
+                      <p className="text-muted text-xs">
                         {item.variantName}: {item.variantValue}
                       </p>
                     )}
                   </div>
                   <div className="text-right">
                     <p className="text-text font-medium">{formatPrice(item.price)}</p>
-                    <p className="text-xs text-muted">Qty: {item.quantity}</p>
+                    <p className="text-muted text-xs">Qty: {item.quantity}</p>
                   </div>
                 </div>
               ))}
@@ -138,23 +166,62 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
           </div>
 
           <div className="rounded-card border border-white/10 bg-white/5 p-6">
-            <h3 className="text-text mb-4 font-semibold">Order Status</h3>
-            <div className="space-y-4">
-              {order.statusHistory.map((h: any, i: number) => (
-                <div key={i} className="relative flex gap-3">
-                  <div className="relative z-10 flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-white/5">
-                    <span className="text-[10px] font-medium text-text">{i + 1}</span>
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-text mb-0 font-semibold">Order Tracking</h3>
+              {trackingNumber && (
+                <span className="text-xs font-mono text-muted bg-white/5 rounded px-2 py-0.5">
+                  Tracking: {trackingNumber}
+                </span>
+              )}
+            </div>
+            {estimatedDelivery && (
+              <p className="text-xs text-muted mb-4">
+                Estimated delivery: {estimatedDelivery.toLocaleDateString()}
+              </p>
+            )}
+            <div className="relative">
+              <div className="absolute top-8 bottom-8 left-2.5 w-0.5 bg-white/10" />
+              {STATUS_ORDER.map((status, idx) => {
+                const history = order?.statusHistory?.find((h: any) => h.status === status);
+                const reached = Boolean(history) || STATUS_ORDER.indexOf(order?.status ?? '') > idx;
+                const active = status === order?.status;
+                const Icon = STATUS_ICONS[status];
+                return (
+                  <div key={status} className="relative flex items-center gap-3 mb-8 last:mb-0">
+                    <div
+                      className={cn(
+                        'relative z-10 flex h-8 w-8 items-center justify-center rounded-full shrink-0',
+                        reached
+                          ? 'bg-accent border-accent text-white'
+                          : 'bg-white/5 border-white/10 text-muted',
+                      )}
+                    >
+                      <Icon size={16} strokeWidth={2} />
+                    </div>
+                    {idx < STATUS_ORDER.length - 1 && (
+                      <div
+                        className={cn(
+                          'absolute top-16 bottom-8 left-2.5 w-0.5',
+                          reached ? 'bg-accent' : 'bg-white/10',
+                        )}
+                      />
+                    )}
+                    <div>
+                      <p className={`text-sm font-medium ${reached ? 'text-text' : 'text-muted'}`}>
+                        {STATUS_LABELS[status]}
+                      </p>
+                      {history && (
+                        <p className="text-[10px] text-muted">
+                          {new Date(history.createdAt).toLocaleString()}
+                        </p>
+                      )}
+                      {!reached && (
+                        <p className="text-[10px] text-muted">Pending</p>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex-1">
-                    <p className="text-text font-medium">{h.status}</p>
-                    {h.note && <p className="text-muted text-xs">{h.note}</p>}
-                    <p className="text-muted text-xs">{new Date(h.createdAt).toLocaleDateString()}</p>
-                  </div>
-                  {i < order.statusHistory.length - 1 && (
-                    <div className="absolute bottom-0 left-2.5 top-6 w-0.5 bg-white/10" />
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -173,7 +240,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
                     });
                   }
                 }}
-                className="w-auto rounded-md border border-red-500/20 bg-red-500/5 px-4 py-2 text-sm font-medium text-red-400 hover:bg-red-500/10 transition-colors"
+                className="w-auto rounded-md border border-red-500/20 bg-red-500/5 px-4 py-2 text-sm font-medium text-red-400 transition-colors hover:bg-red-500/10"
               >
                 Cancel Order
               </button>
@@ -213,21 +280,21 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
             </div>
           </div>
 
-          <div className="rounded-card border border-white/10 bg-white/5 p-6 mt-6">
+          <div className="rounded-card mt-6 border border-white/10 bg-white/5 p-6">
             <h3 className="text-text mb-4 font-semibold">Payment &amp; Delivery</h3>
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <CreditCard size={20} strokeWidth={2} className="text-accent" />
                 <div>
-                  <p className="font-medium text-text">Payment Method</p>
-                  <p className="text-xs text-muted">{order.paymentMethod}</p>
+                  <p className="text-text font-medium">Payment Method</p>
+                  <p className="text-muted text-xs">{order.paymentMethod}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <Truck size={20} strokeWidth={2} className="text-accent" />
                 <div>
-                  <p className="font-medium text-text">Payment Status</p>
-                  <p className="text-xs text-muted">{order.paymentStatus}</p>
+                  <p className="text-text font-medium">Payment Status</p>
+                  <p className="text-muted text-xs">{order.paymentStatus}</p>
                 </div>
               </div>
             </div>
@@ -238,7 +305,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
               <div className="flex items-center gap-3">
                 <ShieldCheck size={20} strokeWidth={2} className="text-emerald-400" />
                 <div>
-                  <p className="font-medium text-text">Order Delivered</p>
+                  <p className="text-text font-medium">Order Delivered</p>
                   <p className="text-muted text-xs">Thank you for shopping with us!</p>
                 </div>
               </div>
@@ -246,7 +313,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
           )}
 
           <div className="mt-4">
-            <h4 className="text-sm font-medium text-muted mb-2">Request a Refund</h4>
+            <h4 className="text-muted mb-2 text-sm font-medium">Request a Refund</h4>
             <div className="space-y-3">
               <Input
                 label="Amount (LKR)"
@@ -264,7 +331,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
               <Button
                 onClick={requestRefund}
                 disabled={refundSubmitting}
-                className="w-auto bg-accent hover:bg-accent-hover"
+                className="bg-accent hover:bg-accent-hover w-auto"
               >
                 {refundSubmitting ? 'Requesting...' : 'Request Refund'}
               </Button>

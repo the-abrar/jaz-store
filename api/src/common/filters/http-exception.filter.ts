@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { config } from '../../config/env';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -25,12 +26,19 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const error =
       typeof responseBody === 'string' ? undefined : (responseBody as { error?: string })?.error;
 
-    response.status(status).json({
+    const body: any = {
       statusCode: status,
       timestamp: new Date().toISOString(),
       path: request.url,
       message,
       ...(error ? { error } : {}),
-    });
+    };
+
+    // Only include stack trace in non-production
+    if (config.nodeEnv !== 'production' && exception instanceof Error) {
+      body.stack = exception.stack;
+    }
+
+    response.status(status).json(body);
   }
 }

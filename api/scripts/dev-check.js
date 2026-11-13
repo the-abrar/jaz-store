@@ -529,6 +529,67 @@ async function runAdminAccessTests(tokens) {
     console.log(`Has user action: ${hasUserAction} (Expected true)`);
     console.log(`Has refund action: ${hasRefundAction} (Expected true)`);
   }
+
+  console.log('\n--- SECURITY HARDENING TESTS ---');
+  await runSecurityTests(tokens);
+}
+
+async function runSecurityTests(tokens) {
+  // 1. Rate limit returns 429
+  if (tokens['buyer1@jaz.store']) {
+    const promises = [];
+    for (let i = 0; i < 25; i++) {
+      promises.push(fetch(`${API_URL}/notifications/unread-count`, {
+        headers: authHeaders('buyer1@jaz.store'),
+      }));
+    }
+    const results = await Promise.all(promises);
+    const rateLimited = results.some((r) => r.status === 429);
+    console.log(`Rate limit test: ${rateLimited ? 'PASS (429 returned)' : 'FAIL (no 429)'}`);
+  }
+
+  // 2. Account lockout - fail login 5+ times
+  if (tokens['buyer1@jaz.store']) {
+    let locked = false;
+    for (let i = 0; i < 6; i++) {
+      const res = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'buyer1@jaz.store', password: 'WrongPassword1!' }),
+      });
+      if (res.status === 401 && i >= 4) {
+        const body = await res.json().catch(() => ({}));
+        if (body?.message?.includes('locked')) {
+          locked = true;
+        }
+      }
+    }
+    console.log(`Account lockout test: ${locked ? 'PASS (locked after 5 failures)' : 'FAIL (not locked)'}`);
+
+    // Reset by logging in correctly
+    await fetch(`${API_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'buyer1@jaz.store', password: 'Buyer123!' }),
+    });
+  }
+
+  // 3. Oversized body rejected
+  const oversized = 'x'.repeat(2 * 1024 * 1024); // 2 MB
+  const oversizedRes = await fetch(`${API_URL}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: oversized, password: 'x' }),
+  });
+  console.log(`Oversized body test: ${oversizedRes.status === 413 || oversizedRes.status === 400 ? 'PASS (rejected)' : 'FAIL (status ' + oversizedRes.status + ')'}`);
+
+  // 4. Unknown fields rejected
+  const unknownRes = await fetch(`${API_URL}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'sec-test@jaz.store', password: 'SecTest123!', name: 'Sec Test', unknownField: 'bad' }),
+  });
+  console.log(`Unknown fields test: ${unknownRes.status === 400 ? 'PASS (rejected)' : 'FAIL (status ' + unknownRes.status + ')'}`);
 }
 
 async function runAdminAudit(tokens) {

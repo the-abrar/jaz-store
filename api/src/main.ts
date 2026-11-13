@@ -1,4 +1,5 @@
 import { join } from 'path';
+import helmet from 'helmet';
 import { HttpException, ValidationPipe } from '@nestjs/common';
 import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -22,6 +23,42 @@ async function bootstrap(): Promise<void> {
 
   app.use(cookieParser());
 
+  // Security headers via helmet
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          imgSrc: ["'self'", 'data:', config.apiUrl.replace(/\/+$/, '')],
+          connectSrc: ["'self'", config.apiUrl.replace(/\/+$/, '')],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          frameAncestors: ["'none'"],
+        },
+      },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    }),
+  );
+
+// Request body size limit (1 MB)
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
+
+// Handle body-parser size limit errors
+app.use((err: any, _req: any, res: any, next: any) => {
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      statusCode: 413,
+      timestamp: new Date().toISOString(),
+      path: _req.url,
+      message: 'Request body too large',
+      error: 'Payload Too Large',
+    });
+  }
+  next(err);
+});
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -42,8 +79,8 @@ async function bootstrap(): Promise<void> {
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalGuards(new JwtAuthGuard(new Reflector()), new RolesGuard(new Reflector()));
 
-  // Serve uploaded product images
-  app.use('/uploads', express.static(join(process.cwd(), 'uploads')));
+  // Serve uploaded product images (no execution - images only)
+  app.use('/uploads', express.static(join(process.cwd(), 'uploads'), { index: false, extensions: false }));
 
   await app.listen(config.port, config.host);
   console.log(`JAz Store API listening on ${config.host}:${config.port} (${config.nodeEnv})`);

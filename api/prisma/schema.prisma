@@ -36,6 +36,9 @@ model User {
   auditLogs     AuditLog[] @relation("AuditLogActor")
   notifications Notification[]
 
+  failedLoginAttempts Int      @default(0)
+  lockoutUntil        DateTime?
+
   @@index([email])
   @@index([role])
 }

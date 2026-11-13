@@ -9,6 +9,9 @@ import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcryptjs';
 import { Response } from 'express';
 
+const MAX_FAILED_LOGINS = 5;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+
 interface TokenPayload {
   sub: string;
   email: string;
@@ -29,10 +32,36 @@ export class AuthService {
   async validateUser(email: string, password: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) return null;
+
+    // Check lockout
+    if (user.lockoutUntil && user.lockoutUntil > new Date()) {
+      return null;
+    }
+
     const valid = await bcrypt.compare(password, user.password);
-    if (!valid) return null;
+    if (!valid) {
+      await this.recordFailedLogin(user.id);
+      return null;
+    }
+
+    // Successful login: reset failed attempts and lockout
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts: 0, lockoutUntil: null },
+    });
+
     const { password: _password, ...rest } = user;
     return rest;
+  }
+
+  private async recordFailedLogin(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const attempts = (user?.failedLoginAttempts ?? 0) + 1;
+    const data: any = { failedLoginAttempts: attempts };
+    if (attempts >= MAX_FAILED_LOGINS) {
+      data.lockoutUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
+    }
+    await this.prisma.user.update({ where: { id: userId }, data });
   }
 
   async register(dto: RegisterDto, res: Response) {
@@ -52,10 +81,28 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, res: Response) {
-    const user = await this.validateUser(dto.email, dto.password);
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (!user) {
       throw new UnauthorizedException('Invalid email or password');
     }
+
+    // Check lockout
+    if (user.lockoutUntil && user.lockoutUntil > new Date()) {
+      throw new UnauthorizedException('Account temporarily locked. Try again later.');
+    }
+
+    const valid = await bcrypt.compare(dto.password, user.password);
+    if (!valid) {
+      await this.recordFailedLogin(user.id);
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    // Successful login: reset failed attempts and lockout
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginAttempts: 0, lockoutUntil: null },
+    });
+
     return this.issueTokens(user, res, 200);
   }
 
@@ -106,7 +153,7 @@ export class AuthService {
       secure: config.cookieSecure,
       domain: config.cookieDomain,
     });
-    return { message: 'Logged out' };
+    return res.status(200).json({ message: 'Logged out' });
   }
 
   private async issueTokens(user: any, res: Response, statusCode: number) {

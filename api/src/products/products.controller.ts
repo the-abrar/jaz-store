@@ -19,6 +19,12 @@ import { ProductsService } from './products.service';
 export class ProductsController {
   constructor(private products: ProductsService) {}
 
+  @Get('suggest')
+  @Public()
+  async suggest(@Query('q') q: string) {
+    return this.products.suggest(q);
+  }
+
   @Get()
   @Public()
   async list(@Query() query: any) {

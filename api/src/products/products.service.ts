@@ -23,6 +23,31 @@ type SortOrder = 'newest' | 'priceAsc' | 'priceDesc';
 export class ProductsService {
   constructor(private prisma: PrismaService) {}
 
+  async suggest(q: string) {
+    if (!q || q.trim().length < 1) return { products: [], categories: [] };
+    const like = `%${q.trim()}%`;
+    const [products, categories] = await this.prisma.$transaction([
+      this.prisma.product.findMany({
+        where: {
+          isActive: true,
+          seller: { sellerProfile: { status: 'APPROVED' } },
+          OR: [
+            { name: { contains: q.trim(), mode: 'insensitive' } },
+            { description: { contains: q.trim(), mode: 'insensitive' } },
+          ],
+        },
+        take: 3,
+        select: { id: true, name: true, slug: true, price: true },
+      }),
+      this.prisma.category.findMany({
+        where: { name: { contains: q.trim(), mode: 'insensitive' } },
+        take: 3,
+        select: { id: true, name: true, slug: true },
+      }),
+    ]);
+    return { products, categories };
+  }
+
   async list(filters: {
     seller?: string;
     category?: string;
@@ -34,10 +59,12 @@ export class ProductsService {
     sort?: SortOrder;
     page?: number;
     limit?: number;
+    minRating?: number;
   }) {
     const where: any = { isActive: true };
     if (filters.seller) where.sellerId = filters.seller;
     if (filters.category) where.categoryId = filters.category;
+    if (filters.minRating !== undefined) where.averageRating = { gte: filters.minRating };
     if (filters.inStock) where.stock = { gt: 0 };
     if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
       where.price = {};

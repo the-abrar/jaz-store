@@ -4,6 +4,8 @@ module.exports = {
   testEnvironment: 'node',
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.test.ts'],
+  transformIgnorePatterns: ['/node_modules/(?!(@nestjs/testing))'],
+  setupFiles: ['<rootDir>/scripts/jest.setup.ts'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },

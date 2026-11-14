@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it, jest, beforeEach } from '@jest/globals';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { RefundService } from './refund.service';
 import { RefundStatus } from './dto/refund.dto';
@@ -37,7 +37,7 @@ describe('RefundsService - refund flow restores stock', () => {
   const service = new RefundService(mockPrisma, mockNotifications);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   it('creates refund request for DELIVERED paid order', async () => {
@@ -107,19 +107,12 @@ describe('RefundsService - refund flow restores stock', () => {
       { id: 'i2', productId: 'p2', quantity: 1 },
     ];
 
-    mockPrisma.refund.findUnique.mockResolvedValue(refund);
+    mockPrisma.refund.findUnique.mockResolvedValue({ ...refund, order: { orderNumber: 'o1' } });
     mockPrisma.orderItem.findMany.mockResolvedValue(orderItems);
-    mockPrisma.$transaction.mockImplementation(async (cb: any) => {
-      const tx = {
-        refund: { update: jest.fn().mockResolvedValue({ ...refund, status: RefundStatus.APPROVED }) },
-        orderItem: { findMany: jest.fn().mockResolvedValue(orderItems) },
-        product: { update: jest.fn().mockResolvedValue({}) },
-        order: { update: jest.fn().mockResolvedValue({}) },
-        auditLog: { create: jest.fn() },
-        notifications: { create: jest.fn() },
-      } as any;
-      return cb(tx);
-    });
+    mockPrisma.refund.update.mockResolvedValue({ ...refund, order: { orderNumber: 'o1' }, status: RefundStatus.APPROVED });
+    mockPrisma.product.update.mockResolvedValue({});
+    mockPrisma.order.update.mockResolvedValue({});
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
     const result = await service.review('r1', { status: RefundStatus.APPROVED }, 'admin1');
 
@@ -138,7 +131,7 @@ describe('RefundsService - refund flow restores stock', () => {
 
   it('throws BadRequestException when refund already processed', async () => {
     const refund = { id: 'r1', status: RefundStatus.APPROVED };
-    mockPrisma.refund.findUnique.mockResolvedValue(refund);
+    mockPrisma.refund.findUnique.mockResolvedValue({ ...refund, order: { orderNumber: 'o1' } });
 
     await expect(
       service.review('r1', { status: RefundStatus.REJECTED }, 'admin1'),

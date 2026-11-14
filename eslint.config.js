@@ -93,6 +93,22 @@ module.exports = [
     },
   },
   {
+    files: ['api/src/**/*.test.ts', 'web/src/**/*.{test,spec}.{ts,tsx}', 'tests/**'],
+    languageOptions: {
+      parser: tsParser,
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'module',
+      },
+    },
+    plugins: {
+      '@typescript-eslint': tsPlugin,
+    },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+    },
+  },
+  {
     ignores: [
       'node_modules/',
       '**/node_modules/**',

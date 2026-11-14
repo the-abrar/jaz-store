@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { CartDrawer } from '@/components/cart/CartDrawer';
 import { CartItemType } from '@/lib/utils';
@@ -37,10 +37,10 @@ describe('CartDrawer - empty state', () => {
       cart: { id: 'c1', items: [] },
       isLoading: false,
       itemCount: 0,
-      updateItem: jest.fn(),
-      removeItem: jest.fn(),
-      clear: jest.fn(),
-      mergeGuestCart: jest.fn(),
+      updateItem: vi.fn(),
+      removeItem: vi.fn(),
+      clear: vi.fn(),
+      mergeGuestCart: vi.fn(),
       subtotal: 0,
       shipping: 350,
       discount: 0,
@@ -58,10 +58,10 @@ describe('CartDrawer - empty state', () => {
       cart: { id: 'c1', items: [mockCartItem] },
       isLoading: false,
       itemCount: 2,
-      updateItem: jest.fn(),
-      removeItem: jest.fn(),
-      clear: jest.fn(),
-      mergeGuestCart: jest.fn(),
+      updateItem: vi.fn(),
+      removeItem: vi.fn(),
+      clear: vi.fn(),
+      mergeGuestCart: vi.fn(),
       subtotal: 3000,
       shipping: 350,
       discount: 0,

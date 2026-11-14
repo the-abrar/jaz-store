@@ -24,3 +24,16 @@
 | eslint                            | DONE   | 0 errors on whole project (warnings only).                                                                                                                                                                                                                                           |
 
 Branch: `phase4-wip` (local only; `main` untouched, nothing pushed, `C:\Users\jabir\OneDrive\Desktop\public` untouched).
+
+# Phase 5 Progress
+
+| Task                              | Status | Evidence                                                                                                                                                                                                                                                                  |
+| --------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T4. Web unit tests (Vitest)       | DONE   | vitest.config.ts + vitest.setup.ts (@testing-library/jest-dom/vitest); formatPrice LKR + USD "approx $"; CartDrawer empty state + one item w/ quantity & total; DataTable empty state + loading skeleton. `pnpm --filter web test`: 3 files, 14 passed, 0 failed. |
+| T5. Root test scripts             | DONE   | `test` (api && web), `test:api`, `test:web`, `test:e2e` added to root package.json; existing scripts kept.                                                                                                                                                                |
+| T6. Playwright E2E                | DONE   | tests/e2e/checkout.spec.ts: buyer1@jaz.store / Buyer123! login → product → variant → add to cart → COD checkout → /orders with JZ- order. Written; not yet run (requires `pnpm dev`).                                                                                    |
+| T7. ESLint for tests              | DONE   | Override turns off @typescript-eslint/no-explicit-any for api/src/**/*.test.ts, web/src/**/*.{test,spec}.{ts,tsx}, tests/**; production keeps the rule. `eslint .`: 0 errors (warnings only).                                                                             |
+| T8. Full check                    | DONE   | `tsc --noEmit` api 0 errors; web 0 errors; `prettier --check` clean; `eslint .` 0 errors; `pnpm test`: API 6 suites / 50 tests + Web 14 tests = **64 passed, 0 failed**.                                                                                                  |
+| API test regressions              | FIXED  | 4 suites failed with TS2345 `never` on mockResolvedValue + tx-vs-outer mock mismatches (0 calls). Fixed via `(jest.fn() as any)`, `jest.resetAllMocks()`, and `$transaction` → `cb(mockPrisma)`.                                                                      |
+
+Branch: `phase5` (local only; `main` untouched, nothing pushed).

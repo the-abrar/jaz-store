@@ -16,8 +16,10 @@
     "db:migrate": "pnpm --filter api prisma migrate deploy",
     "db:seed": "pnpm --filter api exec tsx prisma/seed.ts",
     "db:studio": "pnpm --filter api prisma studio",
-    "test": "pnpm --filter api test && pnpm --filter web test",
-    "test:e2e": "playwright test"
+      "test": "pnpm --filter api test && pnpm --filter web test",
+      "test:api": "pnpm --filter api test",
+      "test:web": "pnpm --filter web test",
+      "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

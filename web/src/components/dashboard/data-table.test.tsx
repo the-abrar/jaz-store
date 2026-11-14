@@ -4,8 +4,8 @@ import { DataTable } from '@/components/dashboard/data-table';
 
 describe('DataTable - empty state', () => {
   const columns = [
-    { key: 'name', header: 'Name', render: (item: { name: string }) => item.name },
-    { key: 'price', header: 'Price', render: (item: { price: number }) => item.price },
+    { key: 'name', header: 'Name', render: (item: { name: string; price: number }) => item.name },
+    { key: 'price', header: 'Price', render: (item: { name: string; price: number }) => item.price },
   ];
 
   it('shows empty state message when no data', () => {
@@ -28,7 +28,7 @@ describe('DataTable - empty state', () => {
   });
 
   it('shows loading skeletons when loading', () => {
-    render(
+    const { container } = render(
       <DataTable
         data={[]}
         columns={columns}
@@ -38,7 +38,7 @@ describe('DataTable - empty state', () => {
     );
 
     // Loading skeletons should be present
-    expect(screen.getByRole('img', { name: /skeleton/i })).toBeTruthy();
+    expect(container.querySelectorAll('.animate-pulseSoft').length).toBeGreaterThan(0);
   });
 
   it('renders rows when data exists', () => {

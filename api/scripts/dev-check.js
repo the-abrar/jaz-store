@@ -535,6 +535,7 @@ async function runAdminAccessTests(tokens) {
 }
 
 async function runSecurityTests(tokens) {
+  const authHeaders = (email) => ({ Authorization: `Bearer ${tokens[email]}` });
   // 1. Rate limit returns 429
   if (tokens['buyer1@jaz.store']) {
     const promises = [];

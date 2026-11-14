@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it, jest, beforeEach } from '@jest/globals';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 
@@ -29,7 +29,7 @@ describe('ReviewsService - review eligibility', () => {
   const service = new ReviewsService(mockPrisma, mockNotifications);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   it('rejects rating outside 1-5 range', async () => {
@@ -75,17 +75,8 @@ describe('ReviewsService - review eligibility', () => {
       fulfillmentStatus: 'DELIVERED',
     });
 
-    mockPrisma.$transaction.mockImplementation(async (cb: any) => {
-      const tx = {
-        review: {
-          create: jest.fn().mockResolvedValue({ id: 'r1' }),
-          aggregate: jest.fn().mockResolvedValue({ _avg: { rating: 5 }, _count: 1 }),
-        },
-        product: { update: jest.fn().mockResolvedValue({}) },
-        notifications: { create: jest.fn() },
-      } as any;
-      return cb(tx);
-    });
+    mockPrisma.review.aggregate.mockResolvedValue({ _avg: { rating: 5 }, _count: 1 });
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
     const result = await service.create('u1', 'p1', { rating: 5, comment: 'great' });
 
@@ -104,17 +95,8 @@ describe('ReviewsService - review eligibility', () => {
     mockPrisma.review.findUnique.mockResolvedValue(null);
     mockPrisma.orderItem.findFirst.mockResolvedValue(null);
 
-    mockPrisma.$transaction.mockImplementation(async (cb: any) => {
-      const tx = {
-        review: {
-          create: jest.fn().mockResolvedValue({ id: 'r1', isVerifiedPurchase: false }),
-          aggregate: jest.fn().mockResolvedValue({ _avg: { rating: 5 }, _count: 1 }),
-        },
-        product: { update: jest.fn().mockResolvedValue({}) },
-        notifications: { create: jest.fn() },
-      } as any;
-      return cb(tx);
-    });
+    mockPrisma.review.aggregate.mockResolvedValue({ _avg: { rating: 5 }, _count: 1 });
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
     await service.create('u1', 'p1', { rating: 5, comment: 'great' });
     // findFirst should still be called - it just returns null
@@ -140,6 +122,7 @@ describe('ReviewsService - review eligibility', () => {
     mockPrisma.review.delete.mockResolvedValue({ deleted: true });
     mockPrisma.review.aggregate.mockResolvedValue({ _avg: { rating: 4 }, _count: 2 });
     mockPrisma.product.update.mockResolvedValue({});
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
     const result = await service.delete('r1', 'u1', 'ADMIN');
 

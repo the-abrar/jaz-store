@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it, jest, beforeEach } from '@jest/globals';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { UsersService } from './users.service';
@@ -22,7 +22,7 @@ describe('UsersService - role guards', () => {
   const service = new UsersService(mockPrisma);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   it('throws BadRequestException when admin bans themselves', async () => {
@@ -45,14 +45,8 @@ describe('UsersService - role guards', () => {
     const buyer = { id: 'b1', email: 'buyer@test.com', role: Role.BUYER };
     const actor = { id: 'a1', email: 'admin@test.com', role: Role.ADMIN };
     mockPrisma.user.findUnique.mockResolvedValue(buyer);
-    mockPrisma.$transaction.mockImplementation(async (cb: any) => {
-      const tx = {
-        user: { update: jest.fn().mockResolvedValue({ ...buyer, role: Role.BUYER }) },
-        refreshToken: { updateMany: jest.fn() },
-        auditLog: { create: jest.fn() },
-      } as any;
-      return cb(tx);
-    });
+    mockPrisma.user.update.mockResolvedValue({ ...buyer, role: Role.BUYER });
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
     const result = await service.ban('b1', 'a1');
 
@@ -102,21 +96,14 @@ describe('UsersService - ban revokes refresh tokens', () => {
   const service = new UsersService(mockPrisma);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   it('revokes all refresh tokens when banning a user', async () => {
     const buyer = { id: 'b1', email: 'buyer@test.com', role: Role.BUYER };
     const actor = { id: 'a1', email: 'admin@test.com', role: Role.ADMIN };
     mockPrisma.user.findUnique.mockResolvedValue(buyer);
-    mockPrisma.$transaction.mockImplementation(async (cb: any) => {
-      const tx = {
-        user: { update: jest.fn().mockResolvedValue(buyer) },
-        refreshToken: { updateMany: jest.fn().mockResolvedValue({ count: 2 }) },
-        auditLog: { create: jest.fn() },
-      } as any;
-      return cb(tx);
-    });
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
     await service.ban('b1', 'a1');
 

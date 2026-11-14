@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it, jest, beforeEach } from '@jest/globals';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 
@@ -13,6 +13,7 @@ const mockPrisma = {
   product: {
     update: jest.fn(),
   },
+  auditLog: { create: jest.fn() },
   $transaction: jest.fn(),
 } as any;
 
@@ -32,7 +33,7 @@ describe('OrdersService - order status transitions (forward-only for sellers)', 
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   it.each([
@@ -51,15 +52,8 @@ describe('OrdersService - order status transitions (forward-only for sellers)', 
       items: [],
     };
     mockPrisma.order.findUnique.mockResolvedValue(order);
-    mockPrisma.$transaction.mockImplementation(async (cb: any) => {
-      const tx = {
-        order: { update: jest.fn().mockResolvedValue({ ...order, status: to }) },
-        orderItem: { findMany: jest.fn().mockResolvedValue([]) },
-        auditLog: { create: jest.fn() },
-        notifications: { create: jest.fn() },
-      } as any;
-      return cb(tx);
-    });
+    mockPrisma.order.update.mockResolvedValue({ ...order, status: to });
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
     await service.updateOrderStatus('o1', 'admin1', { status: to });
     expect(mockPrisma.order.update).toHaveBeenCalledWith({
@@ -107,7 +101,7 @@ describe('OrdersService - stock restore on cancel', () => {
   const service = new OrdersService(mockPrisma, mockNotifications);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
   });
 
   it('increments stock for each cancelled order item', async () => {
@@ -121,14 +115,10 @@ describe('OrdersService - stock restore on cancel', () => {
       ],
     };
     mockPrisma.order.findUnique.mockResolvedValue(order);
-    mockPrisma.$transaction.mockImplementation(async (cb: any) => {
-      const tx = {
-        product: { update: jest.fn().mockResolvedValue({}) },
-        order: { update: jest.fn().mockResolvedValue(order) },
-        orderItem: { findMany: jest.fn().mockResolvedValue(order.items) },
-      } as any;
-      return cb(tx);
-    });
+    mockPrisma.product.update.mockResolvedValue({});
+    mockPrisma.order.update.mockResolvedValue(order);
+    mockPrisma.orderItem.findMany.mockResolvedValue(order.items);
+    mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
     await service.cancel('o1', 'u1', 'BUYER');
 

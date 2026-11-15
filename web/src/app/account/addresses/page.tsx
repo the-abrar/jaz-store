@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NoIndex } from '@/components/ui/no-index';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
@@ -157,6 +158,7 @@ export default function AddressesPage() {
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
+        <NoIndex />
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <Skeleton key={i} className="rounded-card h-64 w-full" />
@@ -169,6 +171,7 @@ export default function AddressesPage() {
   if (!user) {
     return (
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6 sm:py-32 lg:px-8">
+        <NoIndex />
         <h2 className="text-text mb-2 text-2xl font-bold">Addresses</h2>
         <p className="text-muted mb-6">Sign in to manage your addresses.</p>
         <Link
@@ -183,6 +186,7 @@ export default function AddressesPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <NoIndex />
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Addresses</h1>

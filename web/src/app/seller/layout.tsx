@@ -1,6 +1,7 @@
 'use client';
 
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { NoIndex } from '@/components/ui/no-index';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth-provider';
 import { usePathname, useRouter } from 'next/navigation';
@@ -31,5 +32,10 @@ export default function SellerLayout({ children }: { children: ReactNode }) {
     return null;
   }
 
-  return <DashboardLayout userRole={user.role}>{children}</DashboardLayout>;
+  return (
+    <>
+      <NoIndex />
+      <DashboardLayout userRole={user.role}>{children}</DashboardLayout>
+    </>
+  );
 }

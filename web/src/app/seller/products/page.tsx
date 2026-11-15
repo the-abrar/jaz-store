@@ -3,14 +3,18 @@
 import { DataTable, EmptyState, FormField, StatusBadge } from '@/components/dashboard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Modal } from '@/components/ui/modal';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
 import { Archive, Edit2, Plus, Trash2 } from 'lucide-react';
+
+const Modal = dynamic(() => import('@/components/ui/modal').then((m) => m.Modal), {
+  ssr: false,
+});
 
 interface Product {
   id: string;

@@ -4,14 +4,16 @@
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NoIndex } from '@/components/ui/no-index';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { cn, formatPrice } from '@/lib/utils';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { CreditCard, ShieldCheck, Truck, CheckCircle2, Clock, X as XIcon } from 'lucide-react';
+import { CheckCircle2, Clock, CreditCard, ShieldCheck, Truck, X as XIcon } from 'lucide-react';
 
 const STATUS_ORDER: string[] = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const STATUS_LABELS: Record<string, string> = {
@@ -98,6 +100,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
   if (loading) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+        <NoIndex />
         <div className="grid grid-cols-1 gap-16 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
             <Skeleton className="rounded-card h-96 w-full" />
@@ -114,6 +117,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
   if (!user || !order) {
     return (
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-center px-4 py-24 text-center">
+        <NoIndex />
         <h2 className="text-text text-2xl font-bold">Order not found</h2>
         <Link href="/orders" className="text-accent hover:text-accent-hover text-sm font-medium">
           Back to orders
@@ -124,6 +128,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <NoIndex />
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-text text-3xl font-bold">Order #{order.orderNumber}</h1>
@@ -142,10 +147,14 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
               {order.items.map((item: any) => (
                 <div key={item.id} className="flex gap-4">
                   <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden border border-white/10 bg-white/5">
-                    <img
+                    <Image
                       src={item.image ?? '/images/ACC-CAP-012/CAP1.png'}
                       alt={item.name}
+                      width={80}
+                      height={80}
                       className="h-full w-full object-cover"
+                      loading="lazy"
+                      sizes="80px"
                     />
                   </div>
                   <div className="flex-1">
@@ -169,31 +178,31 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-text mb-0 font-semibold">Order Tracking</h3>
               {trackingNumber && (
-                <span className="text-xs font-mono text-muted bg-white/5 rounded px-2 py-0.5">
+                <span className="text-muted rounded bg-white/5 px-2 py-0.5 font-mono text-xs">
                   Tracking: {trackingNumber}
                 </span>
               )}
             </div>
             {estimatedDelivery && (
-              <p className="text-xs text-muted mb-4">
+              <p className="text-muted mb-4 text-xs">
                 Estimated delivery: {estimatedDelivery.toLocaleDateString()}
               </p>
             )}
             <div className="relative">
-              <div className="absolute top-8 bottom-8 left-2.5 w-0.5 bg-white/10" />
+              <div className="absolute bottom-8 left-2.5 top-8 w-0.5 bg-white/10" />
               {STATUS_ORDER.map((status, idx) => {
                 const history = order?.statusHistory?.find((h: any) => h.status === status);
                 const reached = Boolean(history) || STATUS_ORDER.indexOf(order?.status ?? '') > idx;
                 const active = status === order?.status;
                 const Icon = STATUS_ICONS[status];
                 return (
-                  <div key={status} className="relative flex items-center gap-3 mb-8 last:mb-0">
+                  <div key={status} className="relative mb-8 flex items-center gap-3 last:mb-0">
                     <div
                       className={cn(
-                        'relative z-10 flex h-8 w-8 items-center justify-center rounded-full shrink-0',
+                        'relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
                         reached
                           ? 'bg-accent border-accent text-white'
-                          : 'bg-white/5 border-white/10 text-muted',
+                          : 'text-muted border-white/10 bg-white/5',
                       )}
                     >
                       <Icon size={16} strokeWidth={2} />
@@ -201,7 +210,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
                     {idx < STATUS_ORDER.length - 1 && (
                       <div
                         className={cn(
-                          'absolute top-16 bottom-8 left-2.5 w-0.5',
+                          'absolute bottom-8 left-2.5 top-16 w-0.5',
                           reached ? 'bg-accent' : 'bg-white/10',
                         )}
                       />
@@ -211,13 +220,11 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
                         {STATUS_LABELS[status]}
                       </p>
                       {history && (
-                        <p className="text-[10px] text-muted">
+                        <p className="text-muted text-[10px]">
                           {new Date(history.createdAt).toLocaleString()}
                         </p>
                       )}
-                      {!reached && (
-                        <p className="text-[10px] text-muted">Pending</p>
-                      )}
+                      {!reached && <p className="text-muted text-[10px]">Pending</p>}
                     </div>
                   </div>
                 );

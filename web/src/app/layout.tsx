@@ -1,12 +1,20 @@
-import { CurrencyProvider } from '@/lib/contexts/currency-context';
 import { ToastProvider } from '@/components/ui/toast';
 import { AuthProvider } from '@/lib/auth-provider';
 import { CartProvider } from '@/lib/cart-context';
-import { AssistantChat } from '@/components/assistant/AssistantChat';
+import { CurrencyProvider } from '@/lib/contexts/currency-context';
+import dynamic from 'next/dynamic';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import '@/app/globals.css';
+import { getSiteUrl } from '@/lib/metadata';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+
+const AssistantChat = dynamic(
+  () => import('@/components/assistant/AssistantChat').then((m) => m.AssistantChat),
+  {
+    ssr: false,
+  },
+);
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -16,19 +24,19 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     template: '%s | JAz Store',
     default: 'JAz Store',
   },
-  description: 'Premmium essentials for the modern buyer.',
+  description: 'Premium essentials for the modern buyer.',
   icons: {
     icon: '/logo/logo.png',
     apple: '/logo/logo.png',
   },
   openGraph: {
     title: 'JAz Store',
-    description: 'Premmium essentials for the modern buyer.',
+    description: 'Premium essentials for the modern buyer.',
     images: ['/logo/logo.png'],
   },
 };

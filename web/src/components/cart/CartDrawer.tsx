@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/lib/cart-context';
 import { formatPrice } from '@/lib/utils';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -12,9 +13,18 @@ export function CartDrawer() {
   const { cart, isLoading, itemCount, updateItem, removeItem, clear, subtotal, shipping, total } =
     useCart();
 
+  const close = () => {
+    window.dispatchEvent(new CustomEvent('close-cart'));
+  };
+
   useEffect(() => {
     document.body.style.overflow = isLoading || cart ? 'hidden' : '';
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', handleEscape);
     return () => {
+      document.removeEventListener('keydown', handleEscape);
       document.body.style.overflow = '';
     };
   }, [isLoading, cart]);
@@ -28,9 +38,7 @@ export function CartDrawer() {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-        onClick={() => {
-          // Close handled by parent
-        }}
+        onClick={close}
       />
       <motion.div
         initial={{ x: '100%' }}
@@ -42,10 +50,7 @@ export function CartDrawer() {
         <div className="flex items-center justify-between p-6">
           <h2 className="text-text text-xl font-bold">Shopping Cart</h2>
           <button
-            onClick={() => {
-              const event = new CustomEvent('close-cart');
-              window.dispatchEvent(event);
-            }}
+            onClick={close}
             className="text-muted rounded-full p-1.5 transition-colors hover:text-white"
             aria-label="Close cart"
           >
@@ -68,10 +73,14 @@ export function CartDrawer() {
                 {cart.items.map((item) => (
                   <div key={item.id} className="flex items-center gap-4">
                     <div className="relative h-20 w-20 overflow-hidden rounded-lg border border-white/10 bg-white/5">
-                      <img
+                      <Image
                         src={item.product.images?.[0]?.url ?? '/images/ACC-CAP-012/CAP1.png'}
                         alt={item.product.name}
+                        width={80}
+                        height={80}
                         className="h-full w-full object-cover"
+                        loading="lazy"
+                        sizes="80px"
                       />
                     </div>
                     <div className="flex-1">
@@ -88,6 +97,7 @@ export function CartDrawer() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => updateItem(item.id, Math.max(1, item.quantity - 1))}
+                        aria-label="Decrease quantity"
                         className="text-muted rounded-md border border-white/10 bg-white/5 p-1.5 transition-colors hover:text-white"
                       >
                         <ChevronRight size={16} strokeWidth={2.5} rotate={180} />
@@ -95,6 +105,7 @@ export function CartDrawer() {
                       <span className="text-text text-xs">{item.quantity}</span>
                       <button
                         onClick={() => updateItem(item.id, item.quantity + 1)}
+                        aria-label="Increase quantity"
                         className="text-muted rounded-md border border-white/10 bg-white/5 p-1.5 transition-colors hover:text-white"
                       >
                         <ChevronRight size={16} strokeWidth={2.5} />

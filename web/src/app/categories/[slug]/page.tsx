@@ -3,6 +3,7 @@
 import { ProductsGrid } from '@/components/products/ProductCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -79,7 +80,15 @@ export default function CategoryPage() {
         </div>
         {category.image && (
           <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-full border bg-white/5">
-            <img src={category.image} alt={category.name} className="h-full w-full object-cover" />
+            <Image
+              src={category.image}
+              alt={category.name}
+              width={96}
+              height={96}
+              className="h-full w-full object-cover"
+              loading="lazy"
+              sizes="96px"
+            />
           </div>
         )}
       </div>

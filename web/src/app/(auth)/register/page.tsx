@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NoIndex } from '@/components/ui/no-index';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth-provider';
 import { useCart } from '@/lib/cart-context';
@@ -74,6 +75,7 @@ export default function RegisterPage() {
 
   return (
     <>
+      <NoIndex />
       <div className="mb-8 flex flex-col items-center">
         <div className="relative mb-4">
           <Image

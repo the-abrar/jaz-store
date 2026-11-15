@@ -60,6 +60,7 @@ export function GalleryImage({
   return (
     <button
       onClick={() => onSelect(src)}
+      aria-label={`Select ${alt}`}
       className={cn(
         'relative overflow-hidden rounded-lg border p-1 transition-all duration-200',
         isActive ? 'ring-accent bg-white/5 ring-2 ring-offset-1' : 'hover:border-white/10',

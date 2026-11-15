@@ -2,9 +2,11 @@
 
 import { StaggeredItem } from '@/components/animations/motion-variants';
 import { Button } from '@/components/ui/button';
+import { ProductImage } from '@/components/ui/image';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { formatPrice } from '@/lib/utils';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
@@ -78,10 +80,14 @@ export default function StorePage({ params }: { params: { slug: string } }) {
         <div className="flex items-center gap-4">
           <div className="relative">
             {store.logoUrl ? (
-              <img
+              <Image
                 src={store.logoUrl}
                 alt={store.storeName}
+                width={96}
+                height={96}
                 className="h-24 w-24 rounded-xl border border-white/10 object-cover"
+                loading="lazy"
+                sizes="96px"
               />
             ) : (
               <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-white/5">
@@ -116,10 +122,12 @@ export default function StorePage({ params }: { params: { slug: string } }) {
                 className="glass rounded-card hover:border-accent/50 hover:shadow-accent flex h-full flex-col overflow-hidden border transition-all duration-300"
               >
                 <div className="relative h-48 overflow-hidden">
-                  <img
+                  <ProductImage
                     src={product.images?.[0]?.url || '/images/ACC-CAP-012/CAP1.png'}
                     alt={product.name}
-                    className="h-full w-full object-cover"
+                    width={400}
+                    height={400}
+                    className="h-full w-full"
                   />
                 </div>
                 <div className="flex flex-grow flex-col p-4">

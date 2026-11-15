@@ -298,10 +298,14 @@ export default function HomePage() {
               >
                 <div className="relative h-40 overflow-hidden">
                   {cat.image ? (
-                    <img
+                    <Image
                       src={cat.image}
                       alt={cat.name}
+                      width={300}
+                      height={160}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                      sizes="(max-width: 768px) 100vw, 25vw"
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-white/5">

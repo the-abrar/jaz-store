@@ -2,10 +2,12 @@
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NoIndex } from '@/components/ui/no-index';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { useCart } from '@/lib/cart-context';
 import { formatPrice } from '@/lib/utils';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
@@ -168,6 +170,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <NoIndex />
       {error && (
         <div className="mb-6 rounded-md border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-400">
           {error}
@@ -343,10 +346,14 @@ export default function CheckoutPage() {
                 {cart?.items.map((item) => (
                   <div key={item.id} className="flex gap-3">
                     <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/5">
-                      <img
+                      <Image
                         src={item.product.images?.[0]?.url ?? '/images/ACC-CAP-012/CAP1.png'}
                         alt={item.product.name}
+                        width={64}
+                        height={64}
                         className="h-full w-full object-cover"
+                        loading="lazy"
+                        sizes="64px"
                       />
                     </div>
                     <div className="flex-1">

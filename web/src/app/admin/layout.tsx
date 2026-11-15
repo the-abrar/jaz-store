@@ -1,6 +1,7 @@
 'use client';
 
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { NoIndex } from '@/components/ui/no-index';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth-provider';
 import { usePathname, useRouter } from 'next/navigation';
@@ -31,5 +32,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return null;
   }
 
-  return <DashboardLayout userRole="ADMIN">{children}</DashboardLayout>;
+  return (
+    <>
+      <NoIndex />
+      <DashboardLayout userRole="ADMIN">{children}</DashboardLayout>
+    </>
+  );
 }

@@ -1,9 +1,11 @@
+@import '@fontsource-variable/plus-jakarta-sans';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
+    --font-jaz: 'Plus Jakarta Sans Variable';
     --color-background: #0a0e1a;
     --color-surface: #121829;
     --color-accent: #2f6bff;

@@ -52,3 +52,11 @@ Branch: `phase5` (local only; `main` untouched, nothing pushed).
 | Lighthouse                        | UNVERIFIED| not run yet; run `npx lighthouse http://localhost:3000 --view` (or against the deployed URL) after starting `pnpm dev`                                                                                                                                                   |
 
 Branch: `phase5-seo` (local only; `main` untouched, nothing pushed).
+
+# Finish
+
+| Task                              | Status | Evidence                                                                                                                                                                                                                                                                  |
+| --------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F0. Database drift                | DONE   | `prisma migrate status` showed `account_lockout` pending on dev DB; all 8 migrations applied cleanly on empty `jaz_store_verify`; seed counts: users 6, products 23, categories 11, orders 7, orderItems 11, refunds 2, coupons 4, sellerProfiles 3; buyer1 failedLoginAttempts=0 lockoutUntil=null; dev DB migrated additively (no reset/drop); `.env.example` + README setup say "migrate deploy, then seed". |
+| F1. Verify Phase 5 steps 1-7      | UNVERIFIED | not started yet                                                                                                                                                                                                                                                           |
+| F2. Image storage (StorageProvider) | UNVERIFIED | not started yet                                                                                                                                                                                                                                                           |

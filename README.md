@@ -1,6 +1,12 @@
 # JAz Store - Phase 4 (Seller & Admin Dashboard)
 
-## Progress Status
+## Setup
+
+1. Copy `.env.example` to `.env` (and `api/.env` equivalent) and fill in your values.
+2. Run `pnpm db:migrate` (`prisma migrate deploy`) on the target database — applies migrations additively, never resets or drops the dev database.
+3. Run `pnpm db:seed` (`tsx prisma/seed.ts`) to seed users, products, orders, coupons, and refund requests.
+4. Start the API and web dev servers, then run the verification scripts (`api/scripts/dev-check.js`, `web/scripts/check-dashboard.mjs`).
+
 
 ### DONE
 

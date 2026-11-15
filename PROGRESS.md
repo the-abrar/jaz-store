@@ -37,3 +37,18 @@ Branch: `phase4-wip` (local only; `main` untouched, nothing pushed, `C:\Users\ja
 | API test regressions              | FIXED  | 4 suites failed with TS2345 `never` on mockResolvedValue + tx-vs-outer mock mismatches (0 calls). Fixed via `(jest.fn() as any)`, `jest.resetAllMocks()`, and `$transaction` → `cb(mockPrisma)`.                                                                      |
 
 Branch: `phase5` (local only; `main` untouched, nothing pushed).
+
+# Step 9: SEO & performance (build fixes)
+
+| Task                              | Status    | Evidence                                                                                                                                                                                                                                                                  |
+| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Build: next/font/google + dynamic | DONE      | `pnpm --filter web build` exit 0; moved `ssr: false` dynamic import into client loader (`web/src/components/assistant/AssistantChatLoader.tsx`); `sitemap.xml` + `/products/[slug]` render without crashing when API is down |
+| Font self-hosted                  | DONE      | `@fontsource-variable/plus-jakarta-sans` installed in web; imported once in `web/src/app/globals.css`; `:root --font-jaz = 'Plus Jakarta Sans Variable'`; `next/font/google` removed (only usage was `layout.tsx`); `tailwind fontFamily.sans` = `['var(--font-jaz)']` |
+| sitemap.ts + generateMetadata     | DONE      | fetches wrapped in try/catch; static fallback entries / fallback metadata; 8s fetch timeout in `web/src/lib/api.ts:41-53` (AbortController)                                                                                                                               |
+| tsc --noEmit (web)                | DONE      | exit 0, 0 errors                                                                                                                                                                                                                                                          |
+| prettier --check (changed files)  | DONE      | `web/src/app/layout.tsx`, `globals.css`, `lib/api.ts`, `components/assistant/AssistantChatLoader.tsx` clean (whole-project 115-file prettier drift is pre-existing, unrelated)                                       |
+| eslint                            | DONE      | 0 errors (299 warnings only)                                                                                                                                                                                                                                              |
+| pnpm test                         | DONE      | API 6 suites / 50 passed + Web 3 files / 14 passed = **64 passed, 0 failed**                                                                                                                                                                                              |
+| Lighthouse                        | UNVERIFIED| not run yet; run `npx lighthouse http://localhost:3000 --view` (or against the deployed URL) after starting `pnpm dev`                                                                                                                                                   |
+
+Branch: `phase5-seo` (local only; `main` untouched, nothing pushed).

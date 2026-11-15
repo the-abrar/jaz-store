@@ -1,4 +1,5 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+const FETCH_TIMEOUT_MS = 8000;
 
 export interface ApiError extends Error {
   status?: number;
@@ -37,8 +38,19 @@ export async function api(input: string, init: RequestInitWithAuth = {}): Promis
     headers['Authorization'] = `Bearer ${accessToken}`;
   }
 
-  const response = await fetch(`${API_URL}${input}`, { ...init, headers });
-  return handleResponse(response);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${API_URL}${input}`, {
+      ...init,
+      headers,
+      signal: controller.signal,
+    });
+    return handleResponse(response);
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 export const apiClient = {

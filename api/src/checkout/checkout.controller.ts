@@ -1,14 +1,12 @@
-import { Body, Controller, Post, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { RateLimit } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
-import { RateLimitInterceptor } from '../common/interceptors/rate-limit.interceptor';
 import { CheckoutService } from './checkout.service';
 import { CheckoutDto, CouponValidateDto, PaymentMethod } from './dto/checkout.dto';
 
 @Controller('checkout')
 @UseGuards(JwtAuthGuard)
-@UseInterceptors(RateLimitInterceptor)
 export class CheckoutController {
   constructor(private checkout: CheckoutService) {}
 

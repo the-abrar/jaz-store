@@ -1,15 +1,13 @@
-import { Body, Controller, Get, Post, Req, Res, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { Public, RateLimit } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
-import { RateLimitInterceptor } from '../common/interceptors/rate-limit.interceptor';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { Request, Response } from 'express';
 
 @Controller('auth')
-@UseInterceptors(RateLimitInterceptor)
 export class AuthController {
   constructor(private auth: AuthService) {}
 

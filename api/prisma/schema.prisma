@@ -38,6 +38,8 @@ model User {
 
   failedLoginAttempts Int      @default(0)
   lockoutUntil        DateTime?
+  banned              Boolean  @default(false)
+  bannedAt            DateTime?
 
   @@index([email])
   @@index([role])

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -67,6 +67,9 @@ export class ReviewsService {
         fulfillmentStatus: 'DELIVERED',
       },
     });
+    if (!deliveredOrderItem) {
+      throw new ForbiddenException('You can only review products you have received');
+    }
     const isVerifiedPurchase = Boolean(deliveredOrderItem);
 
     return this.prisma.$transaction(async (tx) => {

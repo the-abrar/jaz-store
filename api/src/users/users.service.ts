@@ -60,7 +60,7 @@ export class UsersService {
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.user.update({
         where: { id },
-        data: { role: Role.BUYER },
+        data: { role: Role.BUYER, banned: true, bannedAt: new Date() },
       });
 
       // Revoke all refresh tokens
@@ -90,7 +90,7 @@ export class UsersService {
 
     return this.prisma.user.update({
       where: { id },
-      data: { role: Role.BUYER },
+      data: { role: Role.BUYER, banned: false, bannedAt: null },
     });
   }
 }

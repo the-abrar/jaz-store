@@ -91,6 +91,11 @@ export class AuthService {
       throw new UnauthorizedException('Account temporarily locked. Try again later.');
     }
 
+    // Banned users cannot log in
+    if (user.banned) {
+      throw new UnauthorizedException('Account is banned. Contact support.');
+    }
+
     const valid = await bcrypt.compare(dto.password, user.password);
     if (!valid) {
       await this.recordFailedLogin(user.id);
@@ -136,6 +141,9 @@ export class AuthService {
     });
     if (!user) {
       throw new UnauthorizedException('User not found');
+    }
+    if (user.banned) {
+      throw new UnauthorizedException('Account is banned. Contact support.');
     }
     return this.issueTokens(user, res, 200);
   }

@@ -32,6 +32,7 @@ export class OrdersService {
           include: { product: { include: { images: true } } },
         },
         statusHistory: { orderBy: { createdAt: 'desc' } },
+        refunds: true,
       },
     });
     if (!order) throw new NotFoundException('Order not found');

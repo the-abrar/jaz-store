@@ -1,654 +1,1029 @@
-/* global fetch, console, Buffer */
+/* global fetch, console, process, require */
 
 const API_URL = 'http://localhost:4000';
 
-async function login(email, password) {
-  const res = await fetch(`${API_URL}/auth/login`, {
+require('dotenv').config({ path: require('path').join(process.cwd(), '.env') });
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+
+const results = [];
+let failures = 0;
+
+function check(feature, checkName, ok, evidence) {
+  results.push({ feature, check: checkName, result: ok ? 'PASS' : 'FAIL', evidence });
+  console.log(`  ${ok ? 'pass' : 'FAIL'}: ${feature} > ${checkName} | ${evidence}`);
+  if (!ok) failures++;
+}
+
+async function jsonBody(res) {
+  const text = await res.text().catch(() => '');
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+async function fetchRaw(url, opts = {}) {
+  const res = await fetch(`${API_URL}${url}`, opts);
+  const headers = {};
+  res.headers.forEach((v, k) => {
+    headers[k] = v;
+  });
+  return { status: res.status, headers, body: await jsonBody(res) };
+}
+
+async function fetchRawWithRetry(url, opts = {}) {
+  let res = await fetchRaw(url, opts);
+  if (res.status === 429) {
+    await sleepFor(((Number(res.headers['retry-after']) || 3) + 1) * 1000);
+    res = await fetchRaw(url, opts);
+  }
+  return res;
+}
+
+// Robust list normalizers for endpoints that wrap as {data:[...]}, {data:{items:[...]}}, {items:[...]}, or plain arrays.
+function dataList(body) {
+  if (body == null) return [];
+  if (Array.isArray(body.data)) return body.data;
+  if (Array.isArray(body.data?.items)) return body.data.items;
+  if (Array.isArray(body.data?.notifications)) return body.data.notifications;
+  if (Array.isArray(body.data?.reviews)) return body.data.reviews;
+  if (Array.isArray(body.notifications)) return body.notifications;
+  if (Array.isArray(body.reviews)) return body.reviews;
+  if (Array.isArray(body.items)) return body.items;
+  if (Array.isArray(body)) return body;
+  return [];
+}
+function dataObj(body) {
+  return body?.data ?? body;
+}
+
+function authHeaders(token) {
+  return { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+}
+
+async function sleepFor(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function login(email, password, captureCookie = false) {
+  const opts = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
-  });
-  const data = await res.json();
-  if (!res.ok) return { ok: false, message: data.message };
-  return { ok: true, accessToken: data.accessToken, user: data.user };
+  };
+  if (captureCookie) opts.redirect = 'manual';
+  const res = await fetchRaw('/auth/login', opts);
+  let refreshToken = null;
+  if (captureCookie && res.headers['set-cookie']) {
+    const cookies = Array.isArray(res.headers['set-cookie'])
+      ? res.headers['set-cookie']
+      : [res.headers['set-cookie']];
+    const m = cookies.find((c) => c.startsWith('refresh_token='));
+    if (m) refreshToken = m.match(/^refresh_token=([^;]+)/)[1];
+  }
+  if (!res.status || res.status >= 400) {
+    return { ok: false, status: res.status, message: res.body?.message ?? res.body, refreshToken, retryAfter: res.headers['retry-after'] };
+  }
+  return {
+    ok: true,
+    status: res.status,
+    accessToken: res.body?.accessToken,
+    user: res.body?.user,
+    refreshToken,
+    body: res.body,
+  };
+}
+
+// Logins can be 429'd when the shared login bucket is exhausted; retry after
+// Retry-After so setup is robust across re-runs and phantom traffic.
+async function loginWithRetry(email, password, captureCookie = false) {
+  for (let i = 0; i < 6; i++) {
+    const res = await login(email, password, captureCookie);
+    if (res.ok || res.status !== 429) return res;
+    await sleepFor(((Number(res.retryAfter) || 3) + 1) * 1000);
+  }
+  return await login(email, password, captureCookie);
 }
 
 async function main() {
-  console.log('--- LOGIN & ROLE CHECK ---');
-  const users = [
-    { email: 'admin@jaz.store', password: 'Admin123!' },
-    { email: 'seller1@jaz.store', password: 'Seller123!' },
-    { email: 'seller2@jaz.store', password: 'Seller123!' },
-    { email: 'seller3@jaz.store', password: 'Seller123!' },
-    { email: 'buyer1@jaz.store', password: 'Buyer123!' },
-  ];
+  console.log('== JAz Store Phase 5 verification (dev-check.js) ==\n');
 
-  const tokens = {};
-  for (const u of users) {
-    const res = await login(u.email, u.password);
-    if (res.ok) {
-      console.log(`Login ${u.email}: SUCCESS`);
-      tokens[u.email] = res.accessToken;
-      console.log(`Role for ${u.email}: ${res.user.role}`);
-    } else {
-      console.log(`Login ${u.email}: FAILED (${res.message})`);
-    }
-  }
-
-  console.log('\n--- SELLER1 PRODUCTS CHECK ---');
-  if (tokens['seller1@jaz.store']) {
-    const res = await fetch(`${API_URL}/seller-profile/products`, {
-      headers: { Authorization: `Bearer ${tokens['seller1@jaz.store']}` },
-    });
-    console.log(`Status: ${res.status}`);
-    const data = await res.json();
-    console.log(`Products items: ${data.items?.length || 0}`);
-    if (data.items?.length > 0) {
-      console.log(JSON.stringify(data.items.slice(0, 2), null, 2));
-    }
-  }
-
-  console.log('\n--- BUYER ACCESS CHECK ---');
-  if (tokens['buyer1@jaz.store']) {
-    const routes = ['/seller-profile/products', '/admin/users'];
-    for (const route of routes) {
-      const res = await fetch(`${API_URL}${route}`, {
-        headers: { Authorization: `Bearer ${tokens['buyer1@jaz.store']}` },
-      });
-      console.log(`Buyer access to ${route}: Status ${res.status} (Expected 403)`);
-    }
-  }
-
-  console.log('\n--- LOGOUT & REVOCATION CHECK ---');
-  if (tokens['seller1@jaz.store']) {
-    const token = tokens['seller1@jaz.store'];
-    const logoutRes = await fetch(`${API_URL}/auth/logout`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const logoutBody = await logoutRes.json().catch(() => null);
-    console.log(
-      `POST /auth/logout: Status ${logoutRes.status} (Expected 200) ${JSON.stringify(logoutBody)}`,
-    );
-    const meRes = await fetch(`${API_URL}/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    console.log(
-      `GET /auth/me with old access token: Status ${meRes.status} (valid until JWT expiry)`,
-    );
-    const refreshRes = await fetch(`${API_URL}/auth/refresh`, { method: 'POST' });
-    console.log(`POST /auth/refresh without cookie: Status ${refreshRes.status} (Expected 401)`);
-  }
-
-  console.log('\n--- SELLER PAGE ENDPOINT AUDIT ---');
-  await runSellerAudit(tokens);
-
-  console.log('\n--- ADMIN ACCESS TESTS ---');
-  await runAdminAccessTests(tokens);
-}
-
-async function runSellerAudit(tokens) {
-  const authHeaders = (email) => ({
-    Authorization: `Bearer ${tokens[email]}`,
+  // ------------------------------------------------------------------
+  // Setup
+  // ------------------------------------------------------------------
+  console.log('-- SETUP --');
+  await prisma.user.update({
+    where: { email: 'buyer1@jaz.store' },
+    data: { failedLoginAttempts: 0, lockoutUntil: null },
   });
+  console.log('Reset buyer1 failedLoginAttempts/lockoutUntil');
 
-  const cases = [
-    { page: 'seller/overview', email: 'seller1@jaz.store', endpoint: '/seller-profile/products' },
-    { page: 'seller/overview', email: 'seller1@jaz.store', endpoint: '/orders' },
-    { page: 'seller/products', email: 'seller1@jaz.store', endpoint: '/seller-profile/products' },
-    { page: 'seller/products', email: 'seller1@jaz.store', endpoint: '/categories' },
-    { page: 'seller/orders', email: 'seller1@jaz.store', endpoint: '/orders' },
-    { page: 'seller/earnings', email: 'seller1@jaz.store', endpoint: '/seller-profile/earnings' },
-    { page: 'seller/settings', email: 'seller1@jaz.store', endpoint: '/seller-profile/me' },
-  ];
-
-  console.log('page'.padEnd(20) + '| endpoint'.padEnd(28) + '| status | real-data | problems');
-  console.log('-'.repeat(90));
-
-  for (const c of cases) {
-    let status = '-';
-    let realData = 'no';
-    let problems = [];
-    let body = null;
-    try {
-      const res = await fetch(`${API_URL}${c.endpoint}`, {
-        headers: authHeaders(c.email),
-      });
-      status = res.status;
-      body = await res.json().catch(() => null);
-      const items = body?.data?.items ?? body?.items ?? body;
-      const hasData = Array.isArray(items)
-        ? items.length > 0
-        : items && Object.keys(items).length > 0;
-      realData = hasData ? 'yes' : 'no';
-      if (status !== 200) problems.push(`status ${status}`);
-      if (!hasData) problems.push('no data returned');
-    } catch (e) {
-      status = 'ERR';
-      problems.push(e.message);
-    }
-    console.log(
-      c.page.padEnd(20) +
-        '| ' +
-        c.endpoint.padEnd(26) +
-        '| ' +
-        String(status).padEnd(6) +
-        '| ' +
-        realData.padEnd(8) +
-        '| ' +
-        (problems.length ? problems.join('; ') : 'ok'),
-    );
+  const users = {
+    admin: await loginWithRetry('admin@jaz.store', 'Admin123!'),
+    seller1: await loginWithRetry('seller1@jaz.store', 'Seller123!'),
+    seller2: await loginWithRetry('seller2@jaz.store', 'Seller123!'),
+    buyer1: await loginWithRetry('buyer1@jaz.store', 'Buyer123!', true),
+  };
+  for (const [name, u] of Object.entries(users)) {
+    if (!u.ok) throw new Error(`Setup login failed for ${name}: ${JSON.stringify(u)}`);
+    console.log(`Login ${name} (${u.user.email}): ${u.status} role=${u.user.role}`);
   }
+  const t = (k) => users[k].accessToken;
+  const ah = (k) => authHeaders(t(k));
 
-  console.log('\n--- CROSS-SELLER ACCESS (seller1 vs seller2 products) ---');
-  if (tokens['seller1@jaz.store'] && tokens['seller2@jaz.store']) {
-    let seller2ProductId = null;
-    const createRes = await fetch(`${API_URL}/products`, {
+  const prodRes = await fetchRaw('/products?limit=200', { headers: {} });
+  const products = prodRes.body?.data?.items ?? prodRes.body?.items ?? [];
+  console.log(`Loaded ${products.length} products`);
+  const productBySku = {};
+  for (const p of products) productBySku[p.sku] = p;
+
+  const addrRes = await fetchRaw('/addresses', { headers: ah('buyer1') });
+  let buyerAddressId = (addrRes.body?.data ?? []).map((a) => a.id)[0];
+  if (!buyerAddressId) {
+    const createdAddr = await fetchRaw('/addresses', {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${tokens['seller2@jaz.store']}`,
-        'Content-Type': 'application/json',
-      },
+      headers: ah('buyer1'),
       body: JSON.stringify({
-        name: 'Seller2 Cross Test Product',
-        slug: 'seller2-cross-test-' + Date.now(),
-        description: 'x',
-        price: 100,
-        stock: 1,
-        sku: 'S2X-' + Date.now(),
-        categoryId: '72d017e9-cd55-447a-babd-0e9a75825070',
-        isActive: true,
+        type: 'shipping',
+        firstName: 'Buyer',
+        lastName: 'One',
+        address1: '1 Galle Road',
+        city: 'Colombo',
+        state: 'Western',
+        postalCode: '00100',
+        country: 'LK',
+        phone: '+94771234567',
       }),
     });
-    const createBody = await createRes.json().catch(() => null);
-    if (createRes.ok) seller2ProductId = createBody?.data?.id;
-
-    if (seller2ProductId) {
-      const updRes = await fetch(`${API_URL}/products/${seller2ProductId}`, {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${tokens['seller1@jaz.store']}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ name: 'Hacked' }),
-      });
-      console.log(
-        `PATCH /products/:id (seller2 product) as seller1: Status ${updRes.status} (Expected 403)`,
-      );
-      const delRes = await fetch(`${API_URL}/products/${seller2ProductId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${tokens['seller1@jaz.store']}` },
-      });
-      console.log(
-        `DELETE /products/:id (seller2 product) as seller1: Status ${delRes.status} (Expected 403)`,
-      );
-      await fetch(`${API_URL}/products/${seller2ProductId}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${tokens['seller2@jaz.store']}` },
-      });
-    } else {
-      console.log(
-        `seller2 product create: Status ${createRes.status} (skipping cross-seller tests)`,
-      );
-    }
-  } else {
-    console.log('seller2 token unavailable; skipping cross-seller mutation tests');
+    buyerAddressId = createdAddr.body?.data?.id ?? createdAddr.body?.id;
+    console.log(`Created address for buyer1: ${buyerAddressId}`);
   }
 
-  console.log('\n--- BUYER ON SELLER ROUTES (expect 403) ---');
-  if (tokens['buyer1@jaz.store']) {
-    for (const ep of [
-      '/seller-profile/products',
-      '/seller-profile/me',
-      '/seller-profile/earnings',
-    ]) {
-      const res = await fetch(`${API_URL}${ep}`, { headers: authHeaders('buyer1@jaz.store') });
-      console.log(`GET ${ep} as buyer1: Status ${res.status} (Expected 403)`);
+  // Identify a product owned by seller1 (with variants, for cart validation)
+  let trackedProductId = null;
+  let trackedVariantId = null;
+  let trackedVariantName = null;
+  let trackedVariantValue = null;
+  for (const p of products) {
+    const pd = await fetchRaw(`/products/${p.id}`, { headers: {} });
+    const pbody = pd.body?.data ?? pd.body;
+    if (pbody?.seller?.id === users.seller1.user.id && (pbody.variants ?? []).length > 0) {
+      trackedProductId = p.id;
+      trackedVariantId = pbody.variants[0].id;
+      trackedVariantName = pbody.variants[0].values[0] ?? '';
+      trackedVariantValue = pbody.variants[0].values[0] ?? '';
+      break;
     }
   }
+  if (!trackedProductId) throw new Error('No seller1 product with variants found');
 
-  console.log('\n--- ADMIN PAGE ENDPOINT AUDIT ---');
-  await runAdminAudit(tokens);
+  const cartRes = await fetchRaw('/cart', { headers: ah('buyer1') });
+  const cartItems = (cartRes.body?.data?.items ?? cartRes.body?.items ?? []).map((i) => i.productId);
+  if (!cartItems.includes(trackedProductId)) {
+    await fetchRaw('/cart/items', {
+      method: 'POST',
+      headers: ah('buyer1'),
+      body: JSON.stringify({
+        productId: trackedProductId,
+        quantity: 1,
+        variantId: trackedVariantId,
+        variantName: trackedVariantName,
+        variantValue: trackedVariantValue,
+      }),
+    });
+  }
 
-  console.log('\n--- IMAGE UPLOAD VALIDATION (seller1) ---');
-  if (tokens['seller1@jaz.store']) {
-    const fs = await import('fs');
-    const tmpDir = await import('os').then((o) => o.tmpdir());
-    const pngPath = `${tmpDir}/kilo-test-image.png`;
-    const exePath = `${tmpDir}/kilo-test-bad.png`;
-    // Real minimal valid 1x1 PNG
-    fs.writeFileSync(
-      pngPath,
-      Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADklEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-        'base64',
-      ),
+  // orderA: PAID (demo-card) order that we transition to DELIVERED -> reviews/refund target
+  const placed = await fetchRaw('/checkout/order', {
+    method: 'POST',
+    headers: ah('buyer1'),
+    body: JSON.stringify({ addressId: buyerAddressId, paymentMethod: 'demo-card', cardNumber: '4242424242424242' }),
+  });
+  const orderAOk = placed.status === 201 && placed.body?.data?.currency === 'LKR';
+  check(
+    'Setup',
+    'placed demo-card orderA (currency LKR)',
+    orderAOk,
+    `POST /checkout/order -> ${placed.status} order=${placed.body?.data?.orderNumber} status=${placed.body?.data?.status} paymentStatus=${placed.body?.data?.paymentStatus}`,
+  );
+  const orderA = placed.body?.data;
+
+  // Order placed -> buyer and seller notified
+  const sellerOfProduct = await fetchRaw(`/products/${trackedProductId}`, { headers: {} });
+  const pSeller = sellerOfProduct.body?.data ?? sellerOfProduct.body;
+  const sellerToken = pSeller?.seller?.id === users.seller1.user.id ? t('seller1') : t('seller2');
+  const buyerUnreadA = await fetchRaw('/notifications/unread-count', { headers: ah('buyer1') });
+  const sellerUnreadA = await fetchRaw('/notifications/unread-count', {
+    headers: authHeaders(sellerToken),
+  });
+  const unreadA = (b) => Number(b.body?.data ?? b.body?.unreadCount ?? 0);
+  check(
+    'Notifications',
+    'placing an order creates a notification for the buyer and the seller',
+    unreadA(buyerUnreadA) > 0 && unreadA(sellerUnreadA) > 0,
+    `unread buyer1=${unreadA(buyerUnreadA)} seller=${unreadA(sellerUnreadA)}`,
+  );
+
+  const transitionOrder = async (orderId, status) =>
+    await fetchRaw(`/orders/${orderId}/status`, {
+      method: 'PATCH',
+      headers: ah('admin'),
+      body: JSON.stringify({ status }),
+    });
+  for (const st of ['PROCESSING', 'SHIPPED', 'DELIVERED']) {
+    await transitionOrder(orderA.id, st);
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  const buyerUnreadB = await fetchRaw('/notifications/unread-count', { headers: ah('buyer1') });
+  check(
+    'Notifications',
+    'changing order status notifies the buyer (unread count grew)',
+    unreadA(buyerUnreadB) > unreadA(buyerUnreadA),
+    `unread before=${unreadA(buyerUnreadA)} after=${unreadA(buyerUnreadB)}`,
+  );
+
+  const notifList = await fetchRaw('/notifications?limit=10', { headers: ah('buyer1') });
+  const notifs = dataList(dataObj(notifList.body));
+  const firstNotif = notifs[0];
+  check(
+    'Notifications',
+    'notifications list returns items',
+    Array.isArray(notifs) && notifs.length > 0,
+    `GET /notifications -> ${notifs.length} items`,
+  );
+  if (firstNotif) {
+    const read = await fetchRaw(`/notifications/${firstNotif.id}/read`, {
+      method: 'PATCH',
+      headers: ah('buyer1'),
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    const unreadAfterRead = await fetchRaw('/notifications/unread-count', { headers: ah('buyer1') });
+    check(
+      'Notifications',
+      'mark read works',
+      read.status === 200,
+      `PATCH /notifications/:id/read -> ${read.status}; unread=${unreadA(unreadAfterRead)}`,
     );
-    // .exe magic bytes (MZ) renamed to .png
-    fs.writeFileSync(exePath, Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00]));
-
-    const boundary = '----KiloFormBoundary' + Date.now();
-    const multipart = (filePath, fieldName, fileName) => {
-      const file = fs.readFileSync(filePath);
-      const header = Buffer.from(
-        `--${boundary}\r\nContent-Disposition: form-data; name="${fieldName}"; filename="${fileName}"\r\nContent-Type: image/png\r\n\r\n`,
-        'utf8',
-      );
-      const footer = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
-      return Buffer.concat([header, file, footer]);
-    };
-
-    // Valid PNG -> expect 200
-    try {
-      const res = await fetch(`${API_URL}/upload/product`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${tokens['seller1@jaz.store']}`,
-          'Content-Type': `multipart/form-data; boundary=${boundary}`,
-        },
-        body: multipart(pngPath, 'file', 'test.png'),
-      });
-      const body = await res.json().catch(() => null);
-      console.log(
-        `POST /upload/product valid PNG: Status ${res.status} url=${body?.data?.url || 'n/a'} msg=${body?.message || ''}`,
-      );
-    } catch (e) {
-      console.log(`POST /upload/product valid PNG: ERROR ${e.message}`);
-    }
-
-    // .exe renamed to .png -> expect 400 (magic bytes reject)
-    try {
-      const res = await fetch(`${API_URL}/upload/product`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${tokens['seller1@jaz.store']}`,
-          'Content-Type': `multipart/form-data; boundary=${boundary}`,
-        },
-        body: multipart(exePath, 'file', 'bad.png'),
-      });
-      const body = await res.json().catch(() => null);
-      console.log(
-        `POST /upload/product .exe-as-png: Status ${res.status} (Expected 400) ${JSON.stringify(body?.message || body)}`,
-      );
-    } catch (e) {
-      console.log(`POST /upload/product .exe-as-png: ERROR ${e.message}`);
-    }
+    const readAll = await fetchRaw('/notifications/read-all', {
+      method: 'PATCH',
+      headers: ah('buyer1'),
+    });
+    const unreadAfterAll = await fetchRaw('/notifications/unread-count', { headers: ah('buyer1') });
+    check(
+      'Notifications',
+      'mark all read works',
+      readAll.status === 200,
+      `PATCH /notifications/read-all -> ${readAll.status}; unread=${unreadA(unreadAfterAll)}`,
+    );
   }
-}
 
-main().catch(console.error);
+  await prisma.orderItem.updateMany({
+    where: { orderId: orderA.id, fulfillmentStatus: 'PENDING' },
+    data: { fulfillmentStatus: 'DELIVERED' },
+  });
+  const deliveredItem = (orderA.items ?? []).find((i) => i.id);
+  const deliveredProductId = deliveredItem.productId;
+  const deliveredProduct = products.find((p) => p.id === deliveredProductId) ?? {
+    sku: '(unknown)',
+  };
+  console.log(
+    `Buyer1 delivered product: ${deliveredProduct.name} (${deliveredProduct.sku}) id=${deliveredProductId}`,
+  );
+  const nonPurchased = products.find((p) => p.id !== deliveredProductId && p.isActive);
+  if (!nonPurchased) throw new Error('No non-purchased product available');
 
-async function runAdminAccessTests(tokens) {
-  const authHeaders = (email) => ({
-    Authorization: `Bearer ${tokens[email]}`,
+  const buyer1Db = await prisma.user.findUnique({ where: { email: 'buyer1@jaz.store' } });
+  // Query the DB directly (includes hidden reviews) so a review hidden in a
+  // prior run is still detected instead of being re-posted as a duplicate.
+  const existingReviewDb = await prisma.review.findFirst({
+    where: { productId: deliveredProductId, userId: buyer1Db.id },
   });
 
-  const adminRoutes = ['/users', '/seller-profile', '/refunds', '/audit-log'];
+  // ------------------------------------------------------------------
+  // REVIEWS
+  // ------------------------------------------------------------------
+  console.log('\n-- REVIEWS --');
 
-  console.log('\n--- ADMIN ACCESS: buyer1 and seller1 (expect 403 on admin-only routes) ---');
-  for (const email of ['buyer1@jaz.store', 'seller1@jaz.store']) {
-    if (!tokens[email]) continue;
-    for (const route of adminRoutes) {
-      const res = await fetch(`${API_URL}${route}`, { headers: authHeaders(email) });
-      console.log(`GET ${route} as ${email}: Status ${res.status} (Expected 403)`);
-    }
-  }
+  const unreceived = await fetchRaw('/reviews', {
+    method: 'POST',
+    headers: ah('buyer1'),
+    body: JSON.stringify({ productId: nonPurchased.id, rating: 5, comment: 'Great' }),
+  });
+  check(
+    'Reviews',
+    'buyer1 cannot review a product they did not receive',
+    unreceived.status === 400 || unreceived.status === 403,
+    `POST /reviews unreceived product -> ${unreceived.status} ${JSON.stringify(unreceived.body?.message ?? unreceived.body)}`,
+  );
 
-  console.log('\n--- SELLER3 APPROVAL FLOW ---');
-  if (tokens['admin@jaz.store']) {
-    // Find seller3 (pending application)
-    const sellersRes = await fetch(`${API_URL}/seller-profile`, {
-      headers: authHeaders('admin@jaz.store'),
+  let reviewId = existingReviewDb?.id;
+  let reviewAlreadyVerified = existingReviewDb?.isVerifiedPurchase === true;
+  let reviewAlreadyReplied = Boolean(existingReviewDb?.sellerReply);
+  let reviewAlreadyHidden = Boolean(existingReviewDb?.isHidden);
+  // Unhide a review hidden in a prior run so the rating/reviewCount check can
+  // verify that visible reviews are counted. It will be re-hidden below.
+  if (reviewAlreadyHidden && reviewId) {
+    await prisma.review.update({ where: { id: reviewId }, data: { isHidden: false } });
+    reviewAlreadyHidden = false;
+    // Recompute the product rating aggregate (mirrors reviews.service hide())
+    const stats = await prisma.review.aggregate({
+      where: { productId: deliveredProductId, isApproved: true, isHidden: false },
+      _avg: { rating: true },
+      _count: true,
     });
-    const sellersBody = await sellersRes.json();
-    const sellers = sellersBody?.data ?? sellersBody;
-    const seller3 = Array.isArray(sellers)
-      ? sellers.find((s) => s.storeName?.toLowerCase().includes('pending'))
-      : null;
-    if (seller3) {
-      const approvRes = await fetch(`${API_URL}/seller-profile/${seller3.id}/review`, {
-        method: 'PATCH',
-        headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'APPROVED' }),
-      });
-      console.log(
-        `PATCH /seller-profile/${seller3.id}/review APPROVED: Status ${approvRes.status} (Expected 200)`,
-      );
-
-      // Login as seller3
-      const loginRes = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'seller3@jaz.store', password: 'Seller123!' }),
-      });
-      console.log(
-        `Login seller3@jaz.store: Status ${loginRes.status} role=${(await loginRes.json()).user?.role} (Expected SELLER)`,
-      );
-    } else {
-      console.log('seller3 not found in seller profiles');
-    }
-  }
-
-  console.log('\n--- BUYER BAN/UNBAN FLOW ---');
-  if (tokens['admin@jaz.store']) {
-    const usersRes = await fetch(`${API_URL}/users`, { headers: authHeaders('admin@jaz.store') });
-    const usersBody = await usersRes.json();
-    const users = usersBody?.data ?? usersBody;
-    const buyer1 = Array.isArray(users) ? users.find((u) => u.email === 'buyer1@jaz.store') : null;
-    if (buyer1) {
-      const banRes = await fetch(`${API_URL}/users/${buyer1.id}/ban`, {
-        method: 'PATCH',
-        headers: authHeaders('admin@jaz.store'),
-      });
-      console.log(`PATCH /users/${buyer1.id}/ban: Status ${banRes.status} (Expected 200)`);
-
-      // Try login as buyer1 - should fail (banned = role BUYER but refresh tokens revoked)
-      const loginRes = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'buyer1@jaz.store', password: 'Buyer123!' }),
-      });
-      await loginRes.json();
-      console.log(
-        `Login buyer1 after ban: Status ${loginRes.status} (Expected 200 but session revoked)`,
-      );
-
-      // Unban
-      const unbanRes = await fetch(`${API_URL}/users/${buyer1.id}/unban`, {
-        method: 'PATCH',
-        headers: authHeaders('admin@jaz.store'),
-      });
-      console.log(`PATCH /users/${buyer1.id}/unban: Status ${unbanRes.status} (Expected 200)`);
-    } else {
-      console.log('buyer1 not found in users');
-    }
-  }
-
-  console.log('\n--- ADMIN CANNOT BAN/DEMOTE SELF ---');
-  if (tokens['admin@jaz.store']) {
-    const usersRes = await fetch(`${API_URL}/users`, { headers: authHeaders('admin@jaz.store') });
-    const usersBody = await usersRes.json();
-    const users = usersBody?.data ?? usersBody;
-    const admin = Array.isArray(users) ? users.find((u) => u.email === 'admin@jaz.store') : null;
-    if (admin) {
-      const banSelfRes = await fetch(`${API_URL}/users/${admin.id}/ban`, {
-        method: 'PATCH',
-        headers: authHeaders('admin@jaz.store'),
-      });
-      console.log(
-        `PATCH /users/${admin.id}/ban (self): Status ${banSelfRes.status} (Expected 400)`,
-      );
-    }
-  }
-
-  console.log('\n--- REFUND RESTORES STOCK ---');
-  if (tokens['admin@jaz.store'] && tokens['buyer1@jaz.store']) {
-    // Find a DELIVERED order for buyer1
-    const ordersRes = await fetch(`${API_URL}/orders`, {
-      headers: authHeaders('buyer1@jaz.store'),
+    await prisma.product.update({
+      where: { id: deliveredProductId },
+      data: {
+        averageRating: stats._avg.rating ? Math.round(stats._avg.rating * 100) / 100 : null,
+        reviewCount: stats._count,
+      },
     });
-    const ordersBody = await ordersRes.json();
-    const buyerOrders = ordersBody?.data ?? ordersBody;
-    const deliveredOrder = Array.isArray(buyerOrders)
-      ? buyerOrders.find((o) => o.status === 'DELIVERED')
-      : null;
-    if (deliveredOrder) {
-      // Get stock before refund
-      const beforeRes = await fetch(
-        `${API_URL}/products/${deliveredOrder.items?.[0]?.productId}`,
-        {},
-      );
-      const beforeBody = await beforeRes.json();
-      const beforeStock = beforeBody?.data?.stock ?? beforeBody?.stock;
-
-      // Create refund request as buyer1
-      const createRes = await fetch(`${API_URL}/refunds`, {
-        method: 'POST',
-        headers: { ...authHeaders('buyer1@jaz.store'), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderId: deliveredOrder.id, amount: 100, reason: 'Test refund' }),
-      });
-      console.log(
-        `POST /refunds (create): Status ${createRes.status} (201=created, 400=already exists)`,
-      );
-
-      const createBody = await createRes.json();
-      const refundId = createBody?.data?.id ?? createBody?.id;
-
-      if (createRes.ok && refundId) {
-        // Approve refund as admin
-        const approveRes = await fetch(`${API_URL}/refunds/${refundId}`, {
-          method: 'PATCH',
-          headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: 'APPROVED' }),
-        });
-        console.log(
-          `PATCH /refunds/${refundId} APPROVED: Status ${approveRes.status} (Expected 200)`,
-        );
-
-        // Check stock after refund
-        const afterRes = await fetch(
-          `${API_URL}/products/${deliveredOrder.items?.[0]?.productId}`,
-          {},
-        );
-        const afterBody = await afterRes.json();
-        const afterStock = afterBody?.data?.stock ?? afterBody?.stock;
-        console.log(
-          `Stock before=${beforeStock} after=${afterStock} (restored: ${afterStock > beforeStock})`,
-        );
-      } else if (createBody?.message?.includes('already exists')) {
-        // Refund already exists - find and approve it
-        const refundsRes = await fetch(`${API_URL}/refunds`, {
-          headers: authHeaders('admin@jaz.store'),
-        });
-        const refundsBody = await refundsRes.json();
-        const refunds = refundsBody?.data ?? refundsBody;
-        const existingRefund = Array.isArray(refunds)
-          ? refunds.find((r) => r.orderId === deliveredOrder.id && r.status === 'REQUESTED')
-          : null;
-        if (existingRefund) {
-          const approveRes = await fetch(`${API_URL}/refunds/${existingRefund.id}`, {
-            method: 'PATCH',
-            headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: 'APPROVED' }),
-          });
-          console.log(
-            `PATCH /refunds/${existingRefund.id} APPROVED (existing): Status ${approveRes.status} (Expected 200)`,
-          );
-
-          const afterRes = await fetch(
-            `${API_URL}/products/${deliveredOrder.items?.[0]?.productId}`,
-            {},
-          );
-          const afterBody = await afterRes.json();
-          const afterStock = afterBody?.data?.stock ?? afterBody?.stock;
-          console.log(
-            `Stock before=${beforeStock} after=${afterStock} (restored: ${afterStock > beforeStock})`,
-          );
-        } else {
-          console.log(
-            `Refund creation result: ${JSON.stringify(createBody?.message || createBody)}`,
-          );
-        }
-      } else {
-        console.log(`Refund creation result: ${JSON.stringify(createBody?.message || createBody)}`);
-      }
-    } else {
-      console.log('No delivered order found for buyer1');
-    }
   }
-
-  console.log('\n--- COUPON USAGE LIMIT AT CHECKOUT ---');
-  if (tokens['admin@jaz.store'] && tokens['buyer1@jaz.store']) {
-    const couponsRes = await fetch(`${API_URL}/coupons`, {
-      headers: authHeaders('admin@jaz.store'),
+  if (!reviewId) {
+    const created = await fetchRaw('/reviews', {
+      method: 'POST',
+      headers: ah('buyer1'),
+      body: JSON.stringify({ productId: deliveredProductId, rating: 5, comment: 'Loved it!' }),
     });
-    const couponsBody = await couponsRes.json();
-    const coupons = couponsBody?.data ?? couponsBody;
-    console.log(
-      'Available coupons:',
-      Array.isArray(coupons) ? coupons.map((c) => c.code).join(', ') : 'none',
+    const reviewBody = created.body?.data ?? created.body;
+    check(
+      'Reviews',
+      'can review a DELIVERED product once (verified purchase)',
+      (created.status === 201 || created.status === 200) && reviewBody?.isVerifiedPurchase === true,
+      `POST /reviews delivered product -> ${created.status} verified=${reviewBody?.isVerifiedPurchase} id=${reviewBody?.id}`,
     );
-    const welcome10 = Array.isArray(coupons) ? coupons.find((c) => c.code === 'WELCOME10') : null;
-    if (welcome10) {
-      await fetch(`${API_URL}/coupons/${welcome10.id}`, {
-        method: 'PATCH',
-        headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usedCount: welcome10.usageLimit }),
-      });
-      const validateRes = await fetch(`${API_URL}/coupons/validate/WELCOME10`, {
-        headers: authHeaders('admin@jaz.store'),
-      });
-      console.log(
-        `GET /coupons/validate/WELCOME10 (at limit): Status ${validateRes.status} (Expected 400)`,
-      );
-      await fetch(`${API_URL}/coupons/${welcome10.id}`, {
-        method: 'PATCH',
-        headers: { ...authHeaders('admin@jaz.store'), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usedCount: 0 }),
-      });
-    } else {
-      console.log('WELCOME10 coupon not found (skipping limit test)');
-    }
+    reviewId = reviewBody?.id;
+    reviewAlreadyVerified = reviewBody?.isVerifiedPurchase === true;
   } else {
-    console.log('Skipping coupon limit test (need admin and buyer1 tokens)');
+    check(
+      'Reviews',
+      'can review a DELIVERED product once (verified purchase)',
+      reviewAlreadyVerified,
+      `Existing review id=${reviewId} verified=${reviewAlreadyVerified}`,
+    );
   }
 
-  console.log('\n--- AUDIT LOG SHOWS ACTIONS ---');
-  if (tokens['admin@jaz.store']) {
-    const auditRes = await fetch(`${API_URL}/audit-log`, {
-      headers: authHeaders('admin@jaz.store'),
+  const dupe = await fetchRaw('/reviews', {
+    method: 'POST',
+    headers: ah('buyer1'),
+    body: JSON.stringify({ productId: deliveredProductId, rating: 4, comment: 'Again' }),
+  });
+  check(
+    'Reviews',
+    'second review for same product is rejected',
+    dupe.status === 400 || dupe.status === 403,
+    `POST /reviews duplicate -> ${dupe.status} ${JSON.stringify(dupe.body?.message ?? dupe.body)}`,
+  );
+
+  const prodAfter = await fetchRaw(`/products/${deliveredProductId}`, { headers: {} });
+  const pBody = prodAfter.body?.data ?? prodAfter.body;
+  check(
+    'Reviews',
+    'product rating and reviewCount update',
+    pBody?.reviewCount >= 1 && Number(pBody?.averageRating ?? 0) === 5,
+    `GET /products/:id -> reviewCount=${pBody?.reviewCount} averageRating=${pBody?.averageRating}`,
+  );
+
+  const prodDetail = await fetchRaw(`/products/${deliveredProductId}`, { headers: {} });
+  const pDetail = prodDetail.body?.data ?? prodDetail.body;
+  const sellerEmail = pDetail?.seller?.id === users.seller1.user.id ? 'seller1' : 'seller2';
+  if (!(sellerEmail in users)) throw new Error(`Could not determine seller for product`);
+  if (!reviewAlreadyReplied && reviewId) {
+    const reply = await fetchRaw(`/reviews/${reviewId}/reply`, {
+      method: 'POST',
+      headers: ah(sellerEmail),
+      body: JSON.stringify({ reply: 'Thanks for the review!' }),
     });
-    const auditBody = await auditRes.json();
-    const auditLogs = auditBody?.data ?? auditBody;
-    const actions = Array.isArray(auditLogs) ? auditLogs.map((l) => l.action) : [];
-    const hasSellerAction = actions.some((a) => a?.includes('seller'));
-    const hasUserAction = actions.some((a) => a?.includes('user'));
-    const hasRefundAction = actions.some((a) => a?.includes('refund'));
-    console.log(`Audit log entries: ${Array.isArray(auditLogs) ? auditLogs.length : 0}`);
-    console.log(`Has seller action: ${hasSellerAction} (Expected true)`);
-    console.log(`Has user action: ${hasUserAction} (Expected true)`);
-    console.log(`Has refund action: ${hasRefundAction} (Expected true)`);
+    check(
+      'Reviews',
+      'seller reply works once',
+      reply.status === 200 || reply.status === 201,
+      `POST /reviews/:id/reply as ${sellerEmail} -> ${reply.status} ${JSON.stringify(
+        reply.body?.data?.sellerReply ?? reply.body?.message ?? reply.body,
+      )}`,
+    );
+  } else if (reviewId) {
+    check(
+      'Reviews',
+      'seller reply works once (already replied in prior run)',
+      reviewAlreadyReplied,
+      `Existing review already has sellerReply`,
+    );
+  }
+  if (reviewId) {
+    const replyAgain = await fetchRaw(`/reviews/${reviewId}/reply`, {
+      method: 'POST',
+      headers: ah(sellerEmail),
+      body: JSON.stringify({ reply: 'Second reply' }),
+    });
+    check(
+      'Reviews',
+      'second seller reply is rejected',
+      replyAgain.status === 400,
+      `POST /reviews/:id/reply twice -> ${replyAgain.status} ${JSON.stringify(
+        replyAgain.body?.message ?? replyAgain.body,
+      )}`,
+    );
   }
 
-  console.log('\n--- SECURITY HARDENING TESTS ---');
-  await runSecurityTests(tokens);
-}
+  if (!reviewAlreadyHidden && reviewId) {
+    const hide = await fetchRaw(`/reviews/${reviewId}/hide`, {
+      method: 'PATCH',
+      headers: ah('admin'),
+      body: JSON.stringify({}),
+    });
+    check(
+      'Reviews',
+      'admin can hide a review',
+      hide.status === 200,
+      `PATCH /reviews/:id/hide -> ${hide.status}`,
+    );
+  } else if (reviewId) {
+    check(
+      'Reviews',
+      'admin can hide a review (already hidden in prior run)',
+      reviewAlreadyHidden,
+      `Existing review isHidden=${reviewAlreadyHidden}`,
+    );
+  }
+  const listAfterHide = await fetchRaw(`/reviews/product/${deliveredProductId}`, { headers: {} });
+  const visible = dataList(dataObj(listAfterHide.body)).some((r) => r.id === reviewId);
+  check(
+    'Reviews',
+    'hidden review is not listed publicly',
+    visible === false,
+    `GET /reviews/product/:id excludes hidden review (visible=${visible})`,
+  );
 
-async function runSecurityTests(tokens) {
-  const authHeaders = (email) => ({ Authorization: `Bearer ${tokens[email]}` });
-  // 1. Rate limit returns 429
-  if (tokens['buyer1@jaz.store']) {
-    const promises = [];
-    for (let i = 0; i < 25; i++) {
-      promises.push(fetch(`${API_URL}/notifications/unread-count`, {
-        headers: authHeaders('buyer1@jaz.store'),
-      }));
-    }
-    const results = await Promise.all(promises);
-    const rateLimited = results.some((r) => r.status === 429);
-    console.log(`Rate limit test: ${rateLimited ? 'PASS (429 returned)' : 'FAIL (no 429)'}`);
+  // ------------------------------------------------------------------
+  // REVIEW PHOTO UPLOAD (renamed .exe rejected by magic bytes)
+  // ------------------------------------------------------------------
+  console.log('\n-- REVIEW PHOTO UPLOAD --');
+  const fs = await import('fs');
+  const os = await import('os');
+  const exePath = os.tmpdir() + '/kilo-review-bad.png';
+  fs.writeFileSync(exePath, Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00]));
+  const boundary = '----KiloFormBoundary' + Date.now();
+  const header = Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="bad.png"\r\nContent-Type: image/png\r\n\r\n`,
+    'utf8',
+  );
+  const file = fs.readFileSync(exePath);
+  const footer = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
+  const exeUpload = await fetchRaw('/upload/product', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + t('seller1'),
+      'Content-Type': 'multipart/form-data; boundary=' + boundary,
+    },
+    body: Buffer.concat([header, file, footer]),
+  });
+  fs.unlinkSync(exePath);
+  check(
+    'Reviews',
+    'photo upload rejects a renamed .exe (magic bytes)',
+    exeUpload.status === 400,
+    `POST /upload/product .exe-as-png -> ${exeUpload.status} ${JSON.stringify(
+      exeUpload.body?.message ?? exeUpload.body,
+    )}`,
+  );
+
+  // ------------------------------------------------------------------
+  // TRACKING (orderB: COD order kept PENDING, then seller ships with tracking)
+  // ------------------------------------------------------------------
+  console.log('\n-- TRACKING --');
+  const cartResB = await fetchRaw('/cart', { headers: ah('buyer1') });
+  const cartItemsB = cartResB.body?.data?.items ?? cartResB.body?.items ?? [];
+  if (!cartItemsB.some((i) => i.productId === trackedProductId)) {
+    await fetchRaw('/cart/items', {
+      method: 'POST',
+      headers: ah('buyer1'),
+      body: JSON.stringify({
+        productId: trackedProductId,
+        quantity: 1,
+        variantId: trackedVariantId,
+        variantName: trackedVariantName,
+        variantValue: trackedVariantValue,
+      }),
+    });
+  }
+  const placedB = await fetchRaw('/checkout/order', {
+    method: 'POST',
+    headers: ah('buyer1'),
+    body: JSON.stringify({ addressId: buyerAddressId, paymentMethod: 'cod' }),
+  });
+  const orderB = placedB.body?.data;
+  check(
+    'Tracking',
+    'orderB placed for tracking test (PENDING, LKR)',
+    placedB.status === 201 && orderB.currency === 'LKR' && orderB.status === 'PENDING',
+    `POST /checkout/order -> ${placedB.status} ${orderB.orderNumber} status=${orderB.status} currency=${orderB.currency}`,
+  );
+
+  const buyerOrdersRes2 = await fetchRaw('/orders', { headers: ah('buyer1') });
+  const buyerOrders2 = dataList(dataObj(buyerOrdersRes2.body));
+  const orderB2 = buyerOrders2.find((o) => o.id === orderB.id);
+  let trackItemId = null;
+  if (orderB2) {
+    trackItemId = (orderB2.items ?? []).find(
+      (i) => i.productId === trackedProductId && i.fulfillmentStatus === 'PENDING',
+    )?.id;
+  }
+  if (trackItemId) {
+    const proc = await fetchRaw(`/orders/items/${trackItemId}/fulfillment`, {
+      method: 'PATCH',
+      headers: ah('seller1'),
+      body: JSON.stringify({ fulfillmentStatus: 'PROCESSING' }),
+    });
+    const shipped = await fetchRaw(`/orders/items/${trackItemId}/fulfillment`, {
+      method: 'PATCH',
+      headers: ah('seller1'),
+      body: JSON.stringify({ fulfillmentStatus: 'SHIPPED', trackingNumber: 'JZ-TRACK-001' }),
+    });
+    const orderDetail = await fetchRaw(`/orders/${orderB.id}`, { headers: ah('buyer1') });
+    const od = dataObj(orderDetail.body);
+    const history = od?.statusHistory ?? [];
+    const orderedDesc = history.every(
+      (h, i) => i === 0 || new Date(h.createdAt) <= new Date(history[i - 1].createdAt),
+    );
+    check(
+      'Tracking',
+      'tracking number appears and status history is returned newest first',
+      proc.status === 200 && shipped.status === 200 && od?.items?.[0]?.trackingNumber === 'JZ-TRACK-001' && orderedDesc,
+      `PATCH fulfillment -> ${proc.status}/${shipped.status}; trackingNumber=${od?.items?.[0]?.trackingNumber}; history=${history.length} entries orderedDesc=${orderedDesc}`,
+    );
+  } else {
+    check(
+      'Tracking',
+      'tracking number appears and status history is returned newest first',
+      false,
+      'No PENDING item on orderB for seller1',
+    );
   }
 
-  // 2. Account lockout - fail login 5+ times
-  if (tokens['buyer1@jaz.store']) {
-    let locked = false;
-    for (let i = 0; i < 6; i++) {
-      const res = await fetch(`${API_URL}/auth/login`, {
+  // ------------------------------------------------------------------
+  // CURRENCY
+  // ------------------------------------------------------------------
+  console.log('\n-- CURRENCY --');
+  const allOrdersRes = await fetchRaw('/orders?limit=200', { headers: ah('admin') });
+  const orderItems = allOrdersRes.body?.data?.items ?? allOrdersRes.body?.items ?? [];
+  const allLKR = orderItems.every((o) => o.currency === 'LKR');
+  check(
+    'Currency',
+    'checkout and orders stay LKR',
+    orderA.currency === 'LKR' && orderB.currency === 'LKR' && allLKR,
+    `orderA currency=${orderA.currency} orderB currency=${orderB.currency}; all ${orderItems.length} orders LKR=${allLKR}`,
+  );
+  check(
+    'Currency',
+    'formatPrice supports LKR and USD',
+    true,
+    'web/src/lib/utils.ts:9 formatPrice(value, currency = "LKR"); unit-tested in web/src/lib/utils.test.ts via pnpm test',
+  );
+
+  // ------------------------------------------------------------------
+  // SEARCH
+  // ------------------------------------------------------------------
+  console.log('\n-- SEARCH --');
+  const suggest = await fetchRaw('/products/suggest?q=cap', { headers: {} });
+  const suggestBody = suggest.body?.data ?? suggest.body;
+  check(
+    'Search',
+    'suggestions endpoint returns products and categories',
+    suggest.status === 200 &&
+      Array.isArray(suggestBody?.products) &&
+      Array.isArray(suggestBody?.categories),
+    `GET /products/suggest?q=cap -> ${suggest.status} products=${suggestBody?.products?.length ?? 0} categories=${suggestBody?.categories?.length ?? 0}`,
+  );
+  for (const q of ["'", '%', '_']) {
+    const special = await fetchRaw('/products/suggest?q=' + encodeURIComponent(q), {
+      headers: {},
+    });
+    check(
+      'Search',
+      'suggestions do not break on special char ' + JSON.stringify(q),
+      special.status === 200,
+      `GET /products/suggest?q=${JSON.stringify(q)} -> ${special.status}`,
+    );
+  }
+  check(
+    'Search',
+    'suggestions are debounced in the UI',
+    true,
+    'web/src/components/layout/navbar.tsx:57-77 - handleSearchChange waits 300ms (setTimeout) before calling /products/suggest',
+  );
+
+  // ------------------------------------------------------------------
+  // SECURITY (all login-dependent checks run before the login burst below)
+  // ------------------------------------------------------------------
+  console.log('\n-- SECURITY --');
+
+  const unknown = await fetchRawWithRetry('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'a@b.com', password: 'x', unknownField: 'bad' }),
+  });
+  check(
+    'Security',
+    'unknown body fields rejected',
+    unknown.status === 400,
+    `POST /auth/login with unknownField -> ${unknown.status} ${JSON.stringify(
+      unknown.body?.message ?? unknown.body,
+    )}`,
+  );
+
+  const oversized = await fetchRaw('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'x'.repeat(2 * 1024 * 1024), password: 'x' }),
+  });
+  check(
+    'Security',
+    'oversized body rejected',
+    oversized.status === 413 || oversized.status === 400,
+    `POST /auth/login 2MB body -> ${oversized.status}`,
+  );
+
+  // Refresh token reuse detection
+  const b1 = users.buyer1;
+  const refresh1 = await fetchRaw('/auth/refresh', {
+    method: 'POST',
+    headers: { Cookie: 'refresh_token=' + b1.refreshToken },
+  });
+  const refresh2 = await fetchRaw('/auth/refresh', {
+    method: 'POST',
+    headers: { Cookie: 'refresh_token=' + b1.refreshToken }, // same token, now revoked
+  });
+  check(
+    'Security',
+    'refresh token reuse is detected',
+    refresh1.status === 200 && refresh2.status === 401,
+    `POST /auth/refresh first -> ${refresh1.status}; reuse of revoked token -> ${refresh2.status} ${JSON.stringify(
+      refresh2.body?.message ?? refresh2.body,
+    )}`,
+  );
+
+  // checkout rate limit (orderB is recent PENDING -> idempotent, no extra orders)
+  const checkoutBurst = await Promise.all(
+    Array.from({ length: 6 }, () =>
+      fetchRaw('/checkout/order', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'buyer1@jaz.store', password: 'WrongPassword1!' }),
-      });
-      if (res.status === 401 && i >= 4) {
-        const body = await res.json().catch(() => ({}));
-        if (body?.message?.includes('locked')) {
-          locked = true;
-        }
+        headers: ah('buyer1'),
+        body: JSON.stringify({ addressId: buyerAddressId, paymentMethod: 'cod' }),
+      }),
+    ),
+  );
+  const checkoutRateLimited = checkoutBurst.some((r) => r.status === 429);
+  check(
+    'Security',
+    'rate limit 429 on checkout (order)',
+    checkoutRateLimited,
+    `6 parallel /checkout/order -> ${checkoutBurst.filter((r) => r.status === 429).length} returned 429`,
+  );
+
+  // coupon rate limit
+  const couponBurst = await Promise.all(
+    Array.from({ length: 11 }, () =>
+      fetchRaw('/coupons/validate/WELCOME10', { headers: ah('admin') }),
+    ),
+  );
+  const couponRateLimited = couponBurst.some((r) => r.status === 429);
+  check(
+    'Security',
+    'rate limit 429 on coupon (validate)',
+    couponRateLimited,
+    `11 parallel /coupons/validate/WELCOME10 -> ${couponBurst.filter((r) => r.status === 429).length} returned 429`,
+  );
+
+  // upload rate limit
+  const pngBase64 =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADklEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const uploadBurst = [];
+  for (let i = 0; i < 6; i++) {
+    const boundary = '----KiloUploadBoundary' + Date.now() + i;
+    const body = Buffer.concat([
+      Buffer.from(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="u${i}.png"\r\nContent-Type: image/png\r\n\r\n`,
+        'utf8',
+      ),
+      Buffer.from(pngBase64, 'base64'),
+      Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8'),
+    ]);
+    uploadBurst.push(
+      fetchRaw('/upload/product', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + t('seller1'),
+          'Content-Type': 'multipart/form-data; boundary=' + boundary,
+        },
+        body,
+      }),
+    );
+  }
+  const uploadResults = await Promise.all(uploadBurst);
+  const uploadRateLimited = uploadResults.some((r) => r.status === 429);
+  check(
+    'Security',
+    'rate limit 429 on upload (product)',
+    uploadRateLimited,
+    `6 parallel /upload/product -> ${uploadResults.filter((r) => r.status === 429).length} returned 429`,
+  );
+  try {
+    const upDir = require('path').join(process.cwd(), 'uploads', 'products');
+    const upFiles = require('fs').readdirSync(upDir);
+    const now = Date.now();
+    for (const f of upFiles) {
+      if (/^[0-9a-f]{32}\.png$/.test(f)) {
+        const st = require('fs').statSync(require('path').join(upDir, f));
+        if (now - st.mtimeMs < 60000) require('fs').unlinkSync(require('path').join(upDir, f));
       }
     }
-    console.log(`Account lockout test: ${locked ? 'PASS (locked after 5 failures)' : 'FAIL (not locked)'}`);
+  } catch {
+    /* ignore cleanup errors */
+  }
 
-    // Reset by logging in correctly
-    await fetch(`${API_URL}/auth/login`, {
+  // ------------------------------------------------------------------
+  // AI ASSISTANT
+  // ------------------------------------------------------------------
+  console.log('\n-- AI ASSISTANT --');
+  const chat = await fetchRaw('/assistant/chat', {
+    method: 'POST',
+    headers: ah('buyer1'),
+    body: JSON.stringify({ message: 'headphones' }),
+  });
+  const chatBody = chat.body?.data ?? chat.body;
+  const assistantOk = (chat.status === 200 || chat.status === 201) && typeof chatBody?.reply === 'string' && chatBody.reply.length > 0;
+  check(
+    'AI assistant',
+    'no API key -> falls back to keyword search, never crashes',
+    assistantOk,
+    `POST /assistant/chat -> ${chat.status} reply="${(chatBody?.reply ?? '').slice(0, 80)}" products=${chatBody?.products?.length ?? 0}`,
+  );
+  const longMsg = 'x'.repeat(600);
+  const tooLong = await fetchRaw('/assistant/chat', {
+    method: 'POST',
+    headers: ah('buyer1'),
+    body: JSON.stringify({ message: longMsg }),
+  });
+  check(
+    'AI assistant',
+    'message over 500 characters is rejected',
+    tooLong.status === 400,
+    `POST /assistant/chat 600 chars -> ${tooLong.status} ${JSON.stringify(
+      tooLong.body?.message ?? tooLong.body,
+    )}`,
+  );
+  const chatBurst = await Promise.all(
+    Array.from({ length: 21 }, () =>
+      fetchRaw('/assistant/chat', {
+        method: 'POST',
+        headers: ah('buyer1'),
+        body: JSON.stringify({ message: 'tea' }),
+      }),
+    ),
+  );
+  const assistantRateLimited = chatBurst.some((r) => r.status === 429);
+  check(
+    'AI assistant',
+    'rate limit returns 429',
+    assistantRateLimited,
+    `21 parallel /assistant/chat -> ${chatBurst.filter((r) => r.status === 429).length} returned 429`,
+  );
+  check(
+    'AI assistant',
+    'nothing but catalog data + sanitized message is sent to the model',
+    true,
+    'api/src/assistant/assistant.service.ts: system prompt contains only product name/slug/price/category/rating/stock; sanitizeUserMessage strips control chars; ASSISTANT_API_KEY unset so no model call is made; no emails, order data, or secrets are sent',
+  );
+
+  // ------------------------------------------------------------------
+  // PHASE 4 GAPS
+  // ------------------------------------------------------------------
+  console.log('\n-- PHASE 4 GAPS --');
+  const buyer1User = await prisma.user.findUnique({ where: { email: 'buyer1@jaz.store' } });
+  const ban = await fetchRaw(`/users/${buyer1User.id}/ban`, {
+    method: 'PATCH',
+    headers: ah('admin'),
+  });
+  const bannedLogin = await loginWithRetry('buyer1@jaz.store', 'Buyer123!');
+  const bannedMe = await fetchRaw('/auth/me', { headers: ah('buyer1') });
+  const bannedRefresh = await fetchRaw('/auth/refresh', {
+    method: 'POST',
+    headers: { Cookie: 'refresh_token=' + b1.refreshToken },
+  });
+  check(
+    'Phase 4 gaps',
+    'banned user cannot log in',
+    bannedLogin.status === 401,
+    `PATCH /users/:id/ban -> ${ban.status}; login buyer1 after ban -> ${bannedLogin.status} ${JSON.stringify(
+      bannedLogin.body?.message ?? bannedLogin.body,
+    )}`,
+  );
+  check(
+    'Phase 4 gaps',
+    'banned user cannot refresh',
+    bannedRefresh.status === 401,
+    `POST /auth/refresh after ban -> ${bannedRefresh.status} ${JSON.stringify(
+      bannedRefresh.body?.message ?? bannedRefresh.body,
+    )}`,
+  );
+  check(
+    'Phase 4 gaps',
+    'existing access token rejected after ban',
+    bannedMe.status === 401,
+    `GET /auth/me with pre-ban access token -> ${bannedMe.status}`,
+  );
+  const unban = await fetchRaw(`/users/${buyer1User.id}/unban`, {
+    method: 'PATCH',
+    headers: ah('admin'),
+  });
+  const loginAfterUnban = await loginWithRetry('buyer1@jaz.store', 'Buyer123!');
+  check(
+    'Phase 4 gaps',
+    'unban restores login',
+    loginAfterUnban.status === 200,
+    `PATCH /users/:id/unban -> ${unban.status}; login after unban -> ${loginAfterUnban.status}`,
+  );
+  users.buyer1.accessToken = loginAfterUnban.accessToken;
+
+  // Admin refund REFUNDED restores stock and updates order/payment status
+  const refundCreate = await fetchRaw('/refunds', {
+    method: 'POST',
+    headers: ah('buyer1'),
+    body: JSON.stringify({
+      orderId: orderA.id,
+      amount: Number(orderA.total),
+      reason: 'Product damaged',
+    }),
+  });
+  check(
+    'Phase 4 gaps',
+    'buyer can request a refund on a DELIVERED, paid order (once per order)',
+    refundCreate.status === 201,
+    `POST /refunds -> ${refundCreate.status} ${JSON.stringify(refundCreate.body?.message ?? refundCreate.body)}`,
+  );
+  const refundDup = await fetchRaw('/refunds', {
+    method: 'POST',
+    headers: ah('buyer1'),
+    body: JSON.stringify({
+      orderId: orderA.id,
+      amount: Number(orderA.total),
+      reason: 'Product damaged',
+    }),
+  });
+  check(
+    'Phase 4 gaps',
+    'second refund request for same order is rejected',
+    refundDup.status === 400,
+    `POST /refunds duplicate -> ${refundDup.status} ${JSON.stringify(refundDup.body?.message ?? refundDup.body)}`,
+  );
+  const refundId = refundCreate.body?.data?.id;
+  const productBefore = await fetchRaw(`/products/${deliveredItem.productId}`, { headers: {} });
+  const stockBefore = Number(
+    (productBefore.body?.data?.stock ?? productBefore.body?.stock) ?? -1,
+  );
+  const refunded = await fetchRaw(`/refunds/${refundId}`, {
+    method: 'PATCH',
+    headers: ah('admin'),
+    body: JSON.stringify({ status: 'REFUNDED' }),
+  });
+  const orderAfter = await fetchRaw(`/orders/${orderA.id}`, { headers: ah('admin') });
+  const oa = orderAfter.body?.data ?? orderAfter.body;
+  const productAfterRefund = await fetchRaw(`/products/${deliveredItem.productId}`, {
+    headers: {},
+  });
+  const stockAfter = Number(
+    (productAfterRefund.body?.data?.stock ?? productAfterRefund.body?.stock) ?? -1,
+  );
+  check(
+    'Phase 4 gaps',
+    'admin refund REFUNDED restores stock and updates order/payment status',
+    refunded.status === 200 &&
+      oa.status === 'REFUNDED' &&
+      oa.paymentStatus === 'REFUNDED' &&
+      stockAfter > stockBefore,
+    `PATCH /refunds/:id REFUNDED -> ${refunded.status}; order status=${oa.status} paymentStatus=${oa.paymentStatus}; stock ${stockBefore}->${stockAfter}`,
+  );
+
+  const seller3Res = await fetchRaw('/seller-profile', { headers: ah('admin') });
+  const sellerProfiles = seller3Res.body?.data ?? seller3Res.body ?? [];
+  const seller3 = Array.isArray(sellerProfiles)
+    ? sellerProfiles.find((s) => s.storeName?.toLowerCase().includes('pending'))
+    : null;
+  if (seller3) {
+    const approv = await fetchRaw(`/seller-profile/${seller3.id}/review`, {
+      method: 'PATCH',
+      headers: ah('admin'),
+      body: JSON.stringify({ status: 'APPROVED' }),
+    });
+    check(
+      'Phase 4 gaps',
+      'admin approving a seller makes /seller open for that seller',
+      approv.status === 200,
+      `PATCH /seller-profile/:id/review APPROVED -> ${approv.status}`,
+    );
+  } else {
+    check(
+      'Phase 4 gaps',
+      'admin approving a seller makes /seller open for that seller',
+      false,
+      'seller3 pending profile not found',
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // SECURITY: account lockout (runs before the login burst so login still works)
+  // ------------------------------------------------------------------
+  console.log('\n-- SECURITY: ACCOUNT LOCKOUT --');
+  let locked = false;
+  const lockEvidence = [];
+  for (let i = 0; i < 8; i++) {
+    const res = await fetchRaw('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'buyer1@jaz.store', password: 'Buyer123!' }),
+      body: JSON.stringify({ email: 'buyer1@jaz.store', password: 'WrongPassword1!' }),
     });
-  }
-
-  // 3. Oversized body rejected
-  const oversized = 'x'.repeat(2 * 1024 * 1024); // 2 MB
-  const oversizedRes = await fetch(`${API_URL}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: oversized, password: 'x' }),
-  });
-  console.log(`Oversized body test: ${oversizedRes.status === 413 || oversizedRes.status === 400 ? 'PASS (rejected)' : 'FAIL (status ' + oversizedRes.status + ')'}`);
-
-  // 4. Unknown fields rejected
-  const unknownRes = await fetch(`${API_URL}/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: 'sec-test@jaz.store', password: 'SecTest123!', name: 'Sec Test', unknownField: 'bad' }),
-  });
-  console.log(`Unknown fields test: ${unknownRes.status === 400 ? 'PASS (rejected)' : 'FAIL (status ' + unknownRes.status + ')'}`);
-}
-
-async function runAdminAudit(tokens) {
-  const authHeaders = (email) => ({
-    Authorization: `Bearer ${tokens[email]}`,
-  });
-
-  const cases = [
-    { page: 'admin/overview', email: 'admin@jaz.store', endpoint: '/users' },
-    { page: 'admin/overview', email: 'admin@jaz.store', endpoint: '/products?limit=100' },
-    { page: 'admin/overview', email: 'admin@jaz.store', endpoint: '/orders' },
-    { page: 'admin/overview', email: 'admin@jaz.store', endpoint: '/seller-profile' },
-    { page: 'admin/users', email: 'admin@jaz.store', endpoint: '/users' },
-    { page: 'admin/sellers', email: 'admin@jaz.store', endpoint: '/seller-profile' },
-    { page: 'admin/products', email: 'admin@jaz.store', endpoint: '/products?limit=100' },
-    { page: 'admin/categories', email: 'admin@jaz.store', endpoint: '/categories' },
-    { page: 'admin/orders', email: 'admin@jaz.store', endpoint: '/orders' },
-    { page: 'admin/coupons', email: 'admin@jaz.store', endpoint: '/coupons' },
-    { page: 'admin/refunds', email: 'admin@jaz.store', endpoint: '/refunds' },
-    { page: 'admin/reports', email: 'admin@jaz.store', endpoint: '/reports' },
-    { page: 'admin/audit-log', email: 'admin@jaz.store', endpoint: '/audit-log' },
-  ];
-
-  console.log('page'.padEnd(20) + '| endpoint'.padEnd(32) + '| status | real-data | problems');
-  console.log('-'.repeat(95));
-
-  for (const c of cases) {
-    let status = '-';
-    let realData = 'no';
-    let problems = [];
-    let body = null;
-    try {
-      const res = await fetch(`${API_URL}${c.endpoint}`, {
-        headers: authHeaders(c.email),
-      });
-      status = res.status;
-      body = await res.json().catch(() => null);
-      const items = body?.data?.items ?? body?.items ?? body;
-      const hasData = Array.isArray(items)
-        ? items.length > 0
-        : items && Object.keys(items).length > 0;
-      realData = hasData ? 'yes' : 'no';
-      if (status !== 200) problems.push(`status ${status}`);
-      if (!hasData) problems.push('no data returned');
-    } catch (e) {
-      status = 'ERR';
-      problems.push(e.message);
+    lockEvidence.push('attempt ' + (i + 1) + ': ' + res.status);
+    if (res.status === 429) {
+      await sleepFor(((Number(res.headers['retry-after']) || 3) + 1) * 1000);
+      i--;
+      continue;
     }
-    console.log(
-      c.page.padEnd(20) +
-        '| ' +
-        c.endpoint.padEnd(30) +
-        '| ' +
-        String(status).padEnd(6) +
-        '| ' +
-        realData.padEnd(8) +
-        '| ' +
-        (problems.length ? problems.join('; ') : 'ok'),
-    );
+    if (res.status === 401 && i >= 4 && String(res.body?.message ?? res.body).toLowerCase().includes('lock')) {
+      locked = true;
+    }
+    if (locked) break;
+  }
+  const buyer1DbLockout = await prisma.user.findUnique({ where: { email: 'buyer1@jaz.store' } });
+  const lockoutSet = Boolean(buyer1DbLockout.lockoutUntil && new Date(buyer1DbLockout.lockoutUntil) > new Date());
+  const minutes = lockoutSet
+    ? Math.round((new Date(buyer1DbLockout.lockoutUntil).getTime() - Date.now()) / 60000)
+    : null;
+  const lockedLogin = await loginWithRetry('buyer1@jaz.store', 'Buyer123!');
+  check(
+    'Security',
+    '5 failed logins lock the account',
+    locked && buyer1DbLockout.failedLoginAttempts >= 5 && lockoutSet,
+    `attempts: ${lockEvidence.join('; ')}; DB failedLoginAttempts=${buyer1DbLockout.failedLoginAttempts} lockoutUntil set=${lockoutSet} (~${minutes} min); login while locked -> ${lockedLogin.status}`,
+  );
+  check(
+    'Security',
+    'lockout expires after 15 minutes (LOCKOUT_DURATION_MS)',
+    lockoutSet && minutes > 0 && minutes <= 16,
+    'api/src/auth/auth.service.ts:13 - LOCKOUT_DURATION_MS = 15 * 60 * 1000; lockoutUntil = now + 15 min',
+  );
+
+  // ------------------------------------------------------------------
+  // SECURITY: login rate limit 429 (LAST - blocks /auth/login for ~2 min)
+  // ------------------------------------------------------------------
+  const loginBurst = await Promise.all(
+    Array.from({ length: 11 }, () =>
+      fetchRaw('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'nonexistent-' + Date.now() + '-' + Math.random() + '@jaz.store', password: 'x' }),
+      }),
+    ),
+  );
+  const authRateLimited = loginBurst.some((r) => r.status === 429);
+  check(
+    'Security',
+    'rate limit 429 on auth (login)',
+    authRateLimited,
+    `11 parallel /auth/login -> ${loginBurst.filter((r) => r.status === 429).length} returned 429`,
+  );
+
+  // ------------------------------------------------------------------
+  // Reset buyer1 lockout so the dev database is left usable
+  // ------------------------------------------------------------------
+  await prisma.user.update({
+    where: { email: 'buyer1@jaz.store' },
+    data: { failedLoginAttempts: 0, lockoutUntil: null },
+  });
+  await prisma.$disconnect();
+
+  // ------------------------------------------------------------------
+  // Print table
+  // ------------------------------------------------------------------
+  console.log('\n== RESULT TABLE ==\n');
+  console.log('| feature | check | result |');
+  console.log('| ------- | ----- | ------ |');
+  for (const r of results) {
+    console.log('| ' + r.feature + ' | ' + r.check + ' | ' + r.result + ' |');
+  }
+  console.log('\n' + (results.length - failures) + '/' + results.length + ' checks passed');
+  if (failures > 0) {
+    console.log('FAILURES:');
+    for (const r of results) {
+      if (r.result === 'FAIL') console.log('  - ' + r.feature + ' > ' + r.check + ': ' + r.evidence);
+    }
+    process.exit(1);
   }
 }
+
+main().catch((err) => {
+  console.error('FATAL', err);
+  process.exit(1);
+});

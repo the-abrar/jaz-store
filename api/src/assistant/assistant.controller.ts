@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, UseGuards, UseInterceptors } from '@nestjs/common';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 import { RateLimit } from '../common/decorators';
@@ -23,7 +23,7 @@ export class AssistantController {
       return { reply: 'Please ask a question about our products.', products: [] };
     }
     if (body.message.length > 500) {
-      return { reply: 'Message too long. Please keep it under 500 characters.', products: [] };
+      throw new BadRequestException('Message too long. Please keep it under 500 characters.');
     }
     return this.assistant.chat(user?.sub, body.message);
   }

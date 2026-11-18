@@ -115,7 +115,7 @@ export class RefundService {
         },
       });
 
-      if (dto.status === RefundStatus.APPROVED) {
+      if (dto.status === RefundStatus.APPROVED || dto.status === RefundStatus.REFUNDED) {
         // Restore stock for order items
         const orderItems = await tx.orderItem.findMany({
           where: { orderId: refund.orderId },

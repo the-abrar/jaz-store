@@ -49,6 +49,8 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
   const estimatedDelivery = order?.statusHistory?.[0]?.createdAt
     ? new Date(new Date(order.statusHistory[0].createdAt).getTime() + 5 * 24 * 60 * 60 * 1000)
     : null;
+  const hasRefund = order?.refunds?.length > 0;
+  const canRequestRefund = order.status === 'DELIVERED' && !hasRefund;
 
   useEffect(() => {
     document.title = 'Order Details | JAz Store';
@@ -319,31 +321,33 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
             </div>
           )}
 
-          <div className="mt-4">
-            <h4 className="text-muted mb-2 text-sm font-medium">Request a Refund</h4>
-            <div className="space-y-3">
-              <Input
-                label="Amount (LKR)"
-                type="number"
-                value={refundAmount}
-                onChange={(e) => setRefundAmount(e.target.value)}
-                placeholder="0.00"
-              />
-              <Input
-                label="Reason"
-                value={refundReason}
-                onChange={(e) => setRefundReason(e.target.value)}
-                placeholder="e.g. Product damaged"
-              />
-              <Button
-                onClick={requestRefund}
-                disabled={refundSubmitting}
-                className="bg-accent hover:bg-accent-hover w-auto"
-              >
-                {refundSubmitting ? 'Requesting...' : 'Request Refund'}
-              </Button>
+          {canRequestRefund && (
+            <div className="mt-4">
+              <h4 className="text-muted mb-2 text-sm font-medium">Request a Refund</h4>
+              <div className="space-y-3">
+                <Input
+                  label="Amount (LKR)"
+                  type="number"
+                  value={refundAmount}
+                  onChange={(e) => setRefundAmount(e.target.value)}
+                  placeholder="0.00"
+                />
+                <Input
+                  label="Reason"
+                  value={refundReason}
+                  onChange={(e) => setRefundReason(e.target.value)}
+                  placeholder="e.g. Product damaged"
+                />
+                <Button
+                  onClick={requestRefund}
+                  disabled={refundSubmitting}
+                  className="bg-accent hover:bg-accent-hover w-auto"
+                >
+                  {refundSubmitting ? 'Requesting...' : 'Request Refund'}
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it, jest, beforeEach } from '@jest/globals';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 
 const mockPrisma = {
@@ -89,7 +89,7 @@ describe('ReviewsService - review eligibility', () => {
     });
   });
 
-  it('sets isVerifiedPurchase false when no DELIVERED order item exists', async () => {
+  it('throws ForbiddenException when user has no DELIVERED paid order item', async () => {
     const product = { id: 'p1', sellerId: 's1', name: 'Test Product' };
     mockPrisma.product.findUnique.mockResolvedValue(product);
     mockPrisma.review.findUnique.mockResolvedValue(null);
@@ -98,7 +98,9 @@ describe('ReviewsService - review eligibility', () => {
     mockPrisma.review.aggregate.mockResolvedValue({ _avg: { rating: 5 }, _count: 1 });
     mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
-    await service.create('u1', 'p1', { rating: 5, comment: 'great' });
+    await expect(
+      service.create('u1', 'p1', { rating: 5, comment: 'great' }),
+    ).rejects.toThrow(ForbiddenException);
     // findFirst should still be called - it just returns null
     expect(mockPrisma.orderItem.findFirst).toHaveBeenCalled();
   });

@@ -33,6 +33,15 @@
 
 - **T11: Final Clean-up**: Final TypeScript checks, prettier, eslint, Playwright verification across 1440px and 390px widths.
 
+### Image Storage (F2)
+
+Uploads are behind a `StorageProvider` interface (`api/src/upload/storage-provider.ts`) with two implementations:
+
+- **`local`** (default): writes to `uploads/products/` on disk. Good for development.
+- **`cloudinary`**: uploads to Cloudinary via unsigned env credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`). Good for Railway/Render where disk is ephemeral.
+
+Select with `STORAGE_PROVIDER` env var (unset = `local`). All upload types — product images, review photos, seller logos, and user avatars — go through `UploadService` which delegates to the active provider. Validation (MIME + magic bytes, 5 MB cap, random filenames) runs before any upload. Unit tests: `api/src/upload/storage.test.ts` (16 tests, mocked providers).
+
 ### NEXT STEPS
 
 1. Verify T1-T4 with dev-check.js and test-layout.js

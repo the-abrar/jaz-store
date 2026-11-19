@@ -28,10 +28,57 @@ export class UploadController {
     return result;
   }
 
+  @Post('review')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadReviewImage(@UploadedFile() file: Express.Multer.File, @User() user: any) {
+    const result = await this.upload.uploadFile(file);
+    return result;
+  }
+
+  @Post('logo')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.SELLER, Role.ADMIN)
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadSellerLogo(@UploadedFile() file: Express.Multer.File, @User() user: any) {
+    const result = await this.upload.uploadFile(file);
+    return result;
+  }
+
+  @Post('avatar')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadUserAvatar(@UploadedFile() file: Express.Multer.File, @User() user: any) {
+    const result = await this.upload.uploadFile(file);
+    return result;
+  }
+
   @Delete('product/:filename')
   @UseGuards(JwtAuthGuard)
   @Roles(Role.SELLER, Role.ADMIN)
   async deleteProductImage(@Param('filename') filename: string) {
+    await this.upload.deleteFile(filename);
+    return { message: 'Image deleted' };
+  }
+
+  @Delete('review/:filename')
+  @UseGuards(JwtAuthGuard)
+  async deleteReviewImage(@Param('filename') filename: string) {
+    await this.upload.deleteFile(filename);
+    return { message: 'Image deleted' };
+  }
+
+  @Delete('logo/:filename')
+  @UseGuards(JwtAuthGuard)
+  @Roles(Role.SELLER, Role.ADMIN)
+  async deleteSellerLogo(@Param('filename') filename: string) {
+    await this.upload.deleteFile(filename);
+    return { message: 'Image deleted' };
+  }
+
+  @Delete('avatar/:filename')
+  @UseGuards(JwtAuthGuard)
+  async deleteUserAvatar(@Param('filename') filename: string) {
     await this.upload.deleteFile(filename);
     return { message: 'Image deleted' };
   }

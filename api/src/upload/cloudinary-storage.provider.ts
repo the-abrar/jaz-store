@@ -1,8 +1,8 @@
 import * as crypto from 'crypto';
-import { v2 as cloudinary } from 'cloudinary';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Express } from 'express';
 import { StorageProvider } from './storage-provider';
+import { v2 as cloudinary } from 'cloudinary';
+import { Express } from 'express';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -60,11 +60,14 @@ export class CloudinaryStorageProvider implements StorageProvider {
     const ext = (file.originalname?.match(/\.([^.]+)$/)?.[1] ?? '').toLowerCase();
     const randomName = `jaz_store_${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
 
-    const result = await cloudinary.uploader.upload(`data:${file.mimetype};base64,${file.buffer.toString('base64')}`, {
-      public_id: randomName,
-      resource_type: 'image',
-      format: ext,
-    });
+    const result = await cloudinary.uploader.upload(
+      `data:${file.mimetype};base64,${file.buffer.toString('base64')}`,
+      {
+        public_id: randomName,
+        resource_type: 'image',
+        format: ext,
+      },
+    );
 
     return {
       url: result.secure_url,

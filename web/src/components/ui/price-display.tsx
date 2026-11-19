@@ -1,7 +1,7 @@
 'use client';
 
-import { cn, formatPrice } from '@/lib/utils';
 import { useCurrency } from '@/lib/contexts/currency-context';
+import { cn, formatPrice } from '@/lib/utils';
 
 interface PriceDisplayProps {
   amount: number | string;
@@ -17,7 +17,7 @@ export function PriceDisplay({ amount, showUsd = true, className }: PriceDisplay
     return (
       <span className={cn('text-text font-medium', className)}>
         {usd}
-        <span className="text-[10px] text-muted ml-1">({lkr})</span>
+        <span className="text-muted ml-1 text-[10px]">({lkr})</span>
       </span>
     );
   }

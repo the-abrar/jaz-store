@@ -1,11 +1,15 @@
-import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { DataTable } from '@/components/dashboard/data-table';
+import { describe, expect, it } from 'vitest';
 
 describe('DataTable - empty state', () => {
   const columns = [
     { key: 'name', header: 'Name', render: (item: { name: string; price: number }) => item.name },
-    { key: 'price', header: 'Price', render: (item: { name: string; price: number }) => item.price },
+    {
+      key: 'price',
+      header: 'Price',
+      render: (item: { name: string; price: number }) => item.price,
+    },
   ];
 
   it('shows empty state message when no data', () => {
@@ -29,12 +33,7 @@ describe('DataTable - empty state', () => {
 
   it('shows loading skeletons when loading', () => {
     const { container } = render(
-      <DataTable
-        data={[]}
-        columns={columns}
-        keyExtractor={(item) => item.name}
-        loading
-      />,
+      <DataTable data={[]} columns={columns} keyExtractor={(item) => item.name} loading />,
     );
 
     // Loading skeletons should be present
@@ -46,9 +45,7 @@ describe('DataTable - empty state', () => {
       { name: 'Product A', price: 100 },
       { name: 'Product B', price: 200 },
     ];
-    render(
-      <DataTable data={data} columns={columns} keyExtractor={(item) => item.name} />,
-    );
+    render(<DataTable data={data} columns={columns} keyExtractor={(item) => item.name} />);
 
     expect(screen.getByText('Product A')).toBeInTheDocument();
     expect(screen.getByText('Product B')).toBeInTheDocument();

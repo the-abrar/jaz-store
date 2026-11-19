@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { AddressesModule } from './addresses/addresses.module';
+import { AssistantModule } from './assistant/assistant.module';
 import { AuditLogModule } from './audit-log/audit-log.module';
 import { AuthModule } from './auth/auth.module';
 import { CartModule } from './cart/cart.module';
@@ -11,11 +12,10 @@ import { TransformInterceptor } from './common/interceptors/transform.intercepto
 import { PrismaModule } from './common/prisma/prisma.module';
 import { ConfigModule } from './config/env.module';
 import { CouponsModule } from './coupons/coupons.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentModule } from './payment/payment.module';
 import { ProductsModule } from './products/products.module';
-import { AssistantModule } from './assistant/assistant.module';
-import { NotificationsModule } from './notifications/notifications.module';
 import { RefundModule } from './refunds/refund.module';
 import { ReportsModule } from './reports/reports.module';
 import { ReviewsModule } from './reviews/reviews.module';

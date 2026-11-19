@@ -33,3 +33,12 @@ pnpm-debug.log*
 # Prisma
 prisma/*.migration.lock
 web/screenshot_*.png
+
+# Uploads (local storage provider) and screenshots/reports
+uploads/
+screenshots/
+docs/screens/*.png
+playwright-report/
+test-results/
+lighthouse-reports/
+*.html

@@ -1,13 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { CartDrawer } from '@/components/cart/CartDrawer';
+import { useCart } from '@/lib/cart-context';
 import { CartItemType } from '@/lib/utils';
+import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/cart-context', () => ({
   useCart: vi.fn(),
 }));
-
-import { useCart } from '@/lib/cart-context';
 
 const mockProduct = {
   id: 'p1',

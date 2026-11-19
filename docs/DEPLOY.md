@@ -13,6 +13,7 @@
 ## API + PostgreSQL — Railway (or Render)
 
 ### Railway
+
 1. Add a PostgreSQL database service; note the `DATABASE_URL` it provisions.
 2. Add the API service from this repo (root directory `api`, or the repo root with the api Dockerfile).
 3. Set environment variables on the API service (see table below).
@@ -21,6 +22,7 @@
 6. Seed demo data once: `npx tsx prisma/seed.ts` (idempotent — safe to repeat). Run it manually after the first deploy; do not hook it into every release.
 
 ### Render
+
 1. Create a PostgreSQL database and a Web Service from the repo.
 2. Build command: `pnpm install && pnpm --filter api prisma generate && pnpm --filter api build`
 3. Start command: `pnpm --filter api start` (or `node dist/main`)
@@ -29,27 +31,27 @@
 
 ### Environment variables (production)
 
-| Variable | Value | Notes |
-| -------- | ----- | ----- |
-| NODE_ENV | production | |
-| PORT | 4000 | |
-| HOST | 0.0.0.0 | |
-| DATABASE_URL | from Railway/Render Postgres | append `?schema=public` |
-| JWT_ACCESS_SECRET | random, ≥32 chars | generate per deploy |
-| JWT_REFRESH_SECRET | random, ≥32 chars | generate per deploy |
-| JWT_ACCESS_EXPIRES_IN | 15m | |
-| JWT_REFRESH_EXPIRES_IN | 7d | |
-| BCRYPT_SALT_ROUNDS | 12 | |
-| CORS_ORIGIN | `https://jaz-store.vercel.app` | must match web origin exactly |
-| WEB_URL | `https://jaz-store.vercel.app` | |
-| API_URL | `https://<api>.up.railway.app` | |
-| COOKIE_SAME_SITE | none | required for cross-site cookies |
-| COOKIE_SECURE | true | HTTPS only |
-| COOKIE_DOMAIN | | empty |
-| STORAGE_PROVIDER | cloudinary | disk is ephemeral on Railway/Render |
-| CLOUDINARY_CLOUD_NAME | your cloud name | |
-| CLOUDINARY_API_KEY | your key | secret |
-| CLOUDINARY_API_SECRET | your secret | secret |
+| Variable               | Value                          | Notes                               |
+| ---------------------- | ------------------------------ | ----------------------------------- |
+| NODE_ENV               | production                     |                                     |
+| PORT                   | 4000                           |                                     |
+| HOST                   | 0.0.0.0                        |                                     |
+| DATABASE_URL           | from Railway/Render Postgres   | append `?schema=public`             |
+| JWT_ACCESS_SECRET      | random, ≥32 chars              | generate per deploy                 |
+| JWT_REFRESH_SECRET     | random, ≥32 chars              | generate per deploy                 |
+| JWT_ACCESS_EXPIRES_IN  | 15m                            |                                     |
+| JWT_REFRESH_EXPIRES_IN | 7d                             |                                     |
+| BCRYPT_SALT_ROUNDS     | 12                             |                                     |
+| CORS_ORIGIN            | `https://jaz-store.vercel.app` | must match web origin exactly       |
+| WEB_URL                | `https://jaz-store.vercel.app` |                                     |
+| API_URL                | `https://<api>.up.railway.app` |                                     |
+| COOKIE_SAME_SITE       | none                           | required for cross-site cookies     |
+| COOKIE_SECURE          | true                           | HTTPS only                          |
+| COOKIE_DOMAIN          |                                | empty                               |
+| STORAGE_PROVIDER       | cloudinary                     | disk is ephemeral on Railway/Render |
+| CLOUDINARY_CLOUD_NAME  | your cloud name                |                                     |
+| CLOUDINARY_API_KEY     | your key                       | secret                              |
+| CLOUDINARY_API_SECRET  | your secret                    | secret                              |
 
 ## CORS and cookies for production
 

@@ -1,7 +1,7 @@
-import { describe, expect, it, jest, beforeEach } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { RefundService } from './refund.service';
 import { RefundStatus } from './dto/refund.dto';
+import { RefundService } from './refund.service';
 
 const mockPrisma = {
   order: {
@@ -62,19 +62,30 @@ describe('RefundsService - refund flow restores stock', () => {
       user: { id: 'u1', email: 'b@test.com', name: 'Buyer' },
     });
 
-    const result = await service.create('u1', { orderId: 'o1', amount: 50, reason: 'Product damaged' });
+    const result = await service.create('u1', {
+      orderId: 'o1',
+      amount: 50,
+      reason: 'Product damaged',
+    });
 
     expect(result.status).toBe(RefundStatus.REQUESTED);
     expect(result.amount).toBe(50);
   });
 
   it('throws BadRequestException when order is not DELIVERED', async () => {
-    const order = { id: 'o1', userId: 'u1', status: 'PENDING', paymentStatus: 'PAID', total: 100, items: [] };
+    const order = {
+      id: 'o1',
+      userId: 'u1',
+      status: 'PENDING',
+      paymentStatus: 'PAID',
+      total: 100,
+      items: [],
+    };
     mockPrisma.order.findUnique.mockResolvedValue(order);
 
-    await expect(
-      service.create('u1', { orderId: 'o1', amount: 50, reason: 'x' }),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.create('u1', { orderId: 'o1', amount: 50, reason: 'x' })).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('throws NotFoundException when order does not exist', async () => {
@@ -86,7 +97,14 @@ describe('RefundsService - refund flow restores stock', () => {
   });
 
   it('prevents cross-user access (buyer refunding another buyer order)', async () => {
-    const order = { id: 'o1', userId: 'other-user', status: 'DELIVERED', paymentStatus: 'PAID', total: 100, items: [] };
+    const order = {
+      id: 'o1',
+      userId: 'other-user',
+      status: 'DELIVERED',
+      paymentStatus: 'PAID',
+      total: 100,
+      items: [],
+    };
     mockPrisma.order.findUnique.mockResolvedValue(order);
 
     await expect(
@@ -109,7 +127,11 @@ describe('RefundsService - refund flow restores stock', () => {
 
     mockPrisma.refund.findUnique.mockResolvedValue({ ...refund, order: { orderNumber: 'o1' } });
     mockPrisma.orderItem.findMany.mockResolvedValue(orderItems);
-    mockPrisma.refund.update.mockResolvedValue({ ...refund, order: { orderNumber: 'o1' }, status: RefundStatus.APPROVED });
+    mockPrisma.refund.update.mockResolvedValue({
+      ...refund,
+      order: { orderNumber: 'o1' },
+      status: RefundStatus.APPROVED,
+    });
     mockPrisma.product.update.mockResolvedValue({});
     mockPrisma.order.update.mockResolvedValue({});
     mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
@@ -133,8 +155,8 @@ describe('RefundsService - refund flow restores stock', () => {
     const refund = { id: 'r1', status: RefundStatus.APPROVED };
     mockPrisma.refund.findUnique.mockResolvedValue({ ...refund, order: { orderNumber: 'o1' } });
 
-    await expect(
-      service.review('r1', { status: RefundStatus.REJECTED }, 'admin1'),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.review('r1', { status: RefundStatus.REJECTED }, 'admin1')).rejects.toThrow(
+      BadRequestException,
+    );
   });
 });

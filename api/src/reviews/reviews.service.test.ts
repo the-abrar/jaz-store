@@ -1,4 +1,4 @@
-import { describe, expect, it, jest, beforeEach } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 
@@ -35,21 +35,21 @@ describe('ReviewsService - review eligibility', () => {
   it('rejects rating outside 1-5 range', async () => {
     mockPrisma.product.findUnique.mockResolvedValue({ id: 'p1', sellerId: 's1' });
 
-    await expect(
-      service.create('u1', 'p1', { rating: 0, comment: 'bad' }),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.create('u1', 'p1', { rating: 0, comment: 'bad' })).rejects.toThrow(
+      BadRequestException,
+    );
 
-    await expect(
-      service.create('u1', 'p1', { rating: 6, comment: 'bad' }),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.create('u1', 'p1', { rating: 6, comment: 'bad' })).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('throws NotFoundException when product does not exist', async () => {
     mockPrisma.product.findUnique.mockResolvedValue(null);
 
-    await expect(
-      service.create('u1', 'missing', { rating: 5, comment: 'great' }),
-    ).rejects.toThrow(NotFoundException);
+    await expect(service.create('u1', 'missing', { rating: 5, comment: 'great' })).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('rejects duplicate review for same product by same user', async () => {
@@ -60,9 +60,9 @@ describe('ReviewsService - review eligibility', () => {
       productId: 'p1',
     });
 
-    await expect(
-      service.create('u1', 'p1', { rating: 5, comment: 'again' }),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.create('u1', 'p1', { rating: 5, comment: 'again' })).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('sets isVerifiedPurchase true when user has DELIVERED paid order item', async () => {
@@ -98,9 +98,9 @@ describe('ReviewsService - review eligibility', () => {
     mockPrisma.review.aggregate.mockResolvedValue({ _avg: { rating: 5 }, _count: 1 });
     mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(mockPrisma));
 
-    await expect(
-      service.create('u1', 'p1', { rating: 5, comment: 'great' }),
-    ).rejects.toThrow(ForbiddenException);
+    await expect(service.create('u1', 'p1', { rating: 5, comment: 'great' })).rejects.toThrow(
+      ForbiddenException,
+    );
     // findFirst should still be called - it just returns null
     expect(mockPrisma.orderItem.findFirst).toHaveBeenCalled();
   });

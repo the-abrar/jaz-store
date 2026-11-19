@@ -1,4 +1,4 @@
-import { describe, expect, it, jest, beforeEach } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 
@@ -138,9 +138,7 @@ describe('OrdersService - stock restore on cancel', () => {
     const order = { id: 'o1', status: 'DELIVERED', userId: 'u1', items: [] };
     mockPrisma.order.findUnique.mockResolvedValue(order);
 
-    await expect(service.cancel('o1', 'u1', 'BUYER')).rejects.toThrow(
-      BadRequestException,
-    );
+    await expect(service.cancel('o1', 'u1', 'BUYER')).rejects.toThrow(BadRequestException);
   });
 
   it('prevents cross-user access (buyer accessing another buyer order)', async () => {

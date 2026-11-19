@@ -18,23 +18,24 @@ Placeholder — deploy the API + Postgres (Railway/Render) and the web app (Verc
 
 Placeholder screens live in `docs/screens/`. Capture these exact files at 1440px desktop and 390px mobile:
 
-| File | Page |
-| ---- | ---- |
-| `docs/screens/home.png` | Home (`/`) |
-| `docs/screens/products.png` | Product listing (`/products`) |
-| `docs/screens/product.png` | Product detail (`/products/[slug]`) |
-| `docs/screens/cart.png` | Cart (`/cart`) |
-| `docs/screens/checkout.png` | Checkout (`/checkout`) |
-| `docs/screens/orders.png` | My orders (`/orders`) |
+| File                                | Page                                  |
+| ----------------------------------- | ------------------------------------- |
+| `docs/screens/home.png`             | Home (`/`)                            |
+| `docs/screens/products.png`         | Product listing (`/products`)         |
+| `docs/screens/product.png`          | Product detail (`/products/[slug]`)   |
+| `docs/screens/cart.png`             | Cart (`/cart`)                        |
+| `docs/screens/checkout.png`         | Checkout (`/checkout`)                |
+| `docs/screens/orders.png`           | My orders (`/orders`)                 |
 | `docs/screens/seller-dashboard.png` | Seller dashboard (`/seller/overview`) |
-| `docs/screens/admin-dashboard.png` | Admin dashboard (`/admin/overview`) |
-| `docs/screens/mobile.png` | Home on 390px width |
+| `docs/screens/admin-dashboard.png`  | Admin dashboard (`/admin/overview`)   |
+| `docs/screens/mobile.png`           | Home on 390px width                   |
 
 Add a `.gitkeep` to `docs/screens/` so the empty folder is tracked; screenshots themselves are gitignored (`*.png` under `docs/screens/` is intentional — replace `.gitkeep` with real captures before release).
 
 ## Features by role
 
 **Buyer**
+
 - Browse/search products with filters (category, price, stock, sort)
 - Product variants, bulk offers, reviews (with images, helpful votes, seller reply)
 - Guest cart persisted in localStorage, merges on login/register
@@ -42,12 +43,14 @@ Add a `.gitkeep` to `docs/screens/` so the empty folder is tracked; screenshots 
 - Wishlist, notifications, AI assistant (keyword fallback, rate limited)
 
 **Seller**
+
 - Apply for seller account (pending → approved/rejected/suspended by admin)
 - Manage own products (create, edit, upload images, variants, bulk offers)
 - View own orders, update fulfillment status + tracking number
 - Earnings, store settings, reply to reviews
 
 **Admin**
+
 - Platform overview (GMV, users, orders, active/pending sellers)
 - Users: list, change role, ban/unban (cannot ban self)
 - Sellers: approve/reject/suspend applications
@@ -156,37 +159,37 @@ Demo accounts (see "Demo accounts" below) are created by the seed.
 
 ### Root `.env`
 
-| Variable | Example | Notes |
-| -------- | ------- | ----- |
-| API_PORT | 4000 | API port |
-| API_URL | http://localhost:4000 | API base URL |
-| NEXT_PUBLIC_API_URL | http://localhost:4000 | Browser-visible API URL |
-| NEXT_PUBLIC_APP_URL | http://localhost:3000 | Browser-visible app URL |
-| DATABASE_URL | postgresql://postgres:password@localhost:5432/jaz_store | Dev database |
-| STORAGE_PROVIDER | local | `local` (default) or `cloudinary` |
-| CLOUDINARY_CLOUD_NAME | your_cloud_name | Cloudinary — only if STORAGE_PROVIDER=cloudinary |
-| CLOUDINARY_API_KEY | your_api_key | Cloudinary secret — never commit |
-| CLOUDINARY_API_SECRET | your_api_secret | Cloudinary secret — never commit |
+| Variable              | Example                                                 | Notes                                            |
+| --------------------- | ------------------------------------------------------- | ------------------------------------------------ |
+| API_PORT              | 4000                                                    | API port                                         |
+| API_URL               | http://localhost:4000                                   | API base URL                                     |
+| NEXT_PUBLIC_API_URL   | http://localhost:4000                                   | Browser-visible API URL                          |
+| NEXT_PUBLIC_APP_URL   | http://localhost:3000                                   | Browser-visible app URL                          |
+| DATABASE_URL          | postgresql://postgres:password@localhost:5432/jaz_store | Dev database                                     |
+| STORAGE_PROVIDER      | local                                                   | `local` (default) or `cloudinary`                |
+| CLOUDINARY_CLOUD_NAME | your_cloud_name                                         | Cloudinary — only if STORAGE_PROVIDER=cloudinary |
+| CLOUDINARY_API_KEY    | your_api_key                                            | Cloudinary secret — never commit                 |
+| CLOUDINARY_API_SECRET | your_api_secret                                         | Cloudinary secret — never commit                 |
 
 ### api/.env
 
-| Variable | Example | Notes |
-| -------- | ------- | ----- |
-| PORT | 4000 | API port |
-| HOST | 0.0.0.0 | Bind address |
-| NODE_ENV | development | development / test / production |
-| API_URL | http://localhost:4000 | |
-| WEB_URL | http://localhost:3000 | |
-| CORS_ORIGIN | http://localhost:3000 | Allowed web origin |
-| DATABASE_URL | postgresql://postgres:password@localhost:5432/jaz_store?schema=public | |
-| JWT_ACCESS_SECRET | change-me-access-secret-min-32-chars | ≥32 chars, random |
-| JWT_REFRESH_SECRET | change-me-refresh-secret-min-32-chars | ≥32 chars, random |
-| JWT_ACCESS_EXPIRES_IN | 15m | |
-| JWT_REFRESH_EXPIRES_IN | 7d | |
-| BCRYPT_SALT_ROUNDS | 12 | 4 in test |
-| COOKIE_SAME_SITE | lax | production: none (with Secure) |
-| COOKIE_SECURE | false | production: true |
-| COOKIE_DOMAIN | | empty in dev |
+| Variable               | Example                                                               | Notes                           |
+| ---------------------- | --------------------------------------------------------------------- | ------------------------------- |
+| PORT                   | 4000                                                                  | API port                        |
+| HOST                   | 0.0.0.0                                                               | Bind address                    |
+| NODE_ENV               | development                                                           | development / test / production |
+| API_URL                | http://localhost:4000                                                 |                                 |
+| WEB_URL                | http://localhost:3000                                                 |                                 |
+| CORS_ORIGIN            | http://localhost:3000                                                 | Allowed web origin              |
+| DATABASE_URL           | postgresql://postgres:password@localhost:5432/jaz_store?schema=public |                                 |
+| JWT_ACCESS_SECRET      | change-me-access-secret-min-32-chars                                  | ≥32 chars, random               |
+| JWT_REFRESH_SECRET     | change-me-refresh-secret-min-32-chars                                 | ≥32 chars, random               |
+| JWT_ACCESS_EXPIRES_IN  | 15m                                                                   |                                 |
+| JWT_REFRESH_EXPIRES_IN | 7d                                                                    |                                 |
+| BCRYPT_SALT_ROUNDS     | 12                                                                    | 4 in test                       |
+| COOKIE_SAME_SITE       | lax                                                                   | production: none (with Secure)  |
+| COOKIE_SECURE          | false                                                                 | production: true                |
+| COOKIE_DOMAIN          |                                                                       | empty in dev                    |
 
 ### api/.env.test
 
@@ -194,10 +197,10 @@ Same as api/.env plus `TEST_DATABASE_URL` pointing at the test database and `NOD
 
 ### web/.env (create from web/.env.example)
 
-| Variable | Example | Notes |
-| -------- | ------- | ----- |
+| Variable            | Example               | Notes                         |
+| ------------------- | --------------------- | ----------------------------- |
 | NEXT_PUBLIC_API_URL | http://localhost:4000 | Must be public (NEXT_PUBLIC_) |
-| NEXT_PUBLIC_APP_URL | http://localhost:3000 | Must be public |
+| NEXT_PUBLIC_APP_URL | http://localhost:3000 | Must be public                |
 
 All secrets go only in `.env` / `api/.env`, never committed. See `.env.example` files for commented documentation.
 
@@ -205,16 +208,17 @@ All secrets go only in `.env` / `api/.env`, never committed. See `.env.example` 
 
 Created by `pnpm db:seed`. All labelled DEMO ONLY.
 
-| Role | Email | Password |
-| ---- | ----- | -------- |
-| Admin | admin@jaz.store | Admin123! |
-| Seller 1 | seller1@jaz.store | Seller123! |
-| Seller 2 | seller2@jaz.store | Seller123! |
+| Role               | Email             | Password   |
+| ------------------ | ----------------- | ---------- |
+| Admin              | admin@jaz.store   | Admin123!  |
+| Seller 1           | seller1@jaz.store | Seller123! |
+| Seller 2           | seller2@jaz.store | Seller123! |
 | Seller 3 (pending) | seller3@jaz.store | Seller123! |
-| Buyer 1 | buyer1@jaz.store | Buyer123! |
-| Buyer 2 | buyer2@jaz.store | Buyer123! |
+| Buyer 1            | buyer1@jaz.store  | Buyer123!  |
+| Buyer 2            | buyer2@jaz.store  | Buyer123!  |
 
 Demo card numbers (checkout testing, demo card provider):
+
 - `4242 4242 4242 4242` → success
 - `4000 0000 0000 0002` → decline
 
@@ -232,6 +236,7 @@ Current: `pnpm test` → 80 passed, 0 failed (API 66 + Web 14).
 Base URL: `http://localhost:4000`. Routes (from the controllers):
 
 **Auth** (`auth.controller.ts`)
+
 - `POST /auth/register` (public, rate limit 10/60s)
 - `POST /auth/login` (public, rate limit 10/60s)
 - `POST /auth/logout`
@@ -239,6 +244,7 @@ Base URL: `http://localhost:4000`. Routes (from the controllers):
 - `GET /auth/me` (guarded)
 
 **Catalog**
+
 - `GET /products/suggest` (public)
 - `GET /products` (public; query: seller, category, search, featured, inStock, min/maxPrice, sort, page, limit)
 - `GET /products/slug/:slug` (public)
@@ -254,6 +260,7 @@ Base URL: `http://localhost:4000`. Routes (from the controllers):
 - `DELETE /categories/:id` (admin)
 
 **Commerce**
+
 - `GET /orders` (guarded)
 - `GET /orders/:id` (guarded)
 - `DELETE /orders/:id` (guarded — cancel)
@@ -269,6 +276,7 @@ Base URL: `http://localhost:4000`. Routes (from the controllers):
 - `POST /checkout/order` (guarded, rate limited — COD / demo card)
 
 **Seller**
+
 - `POST /seller-profile/apply` (seller/admin)
 - `GET /seller-profile/me` (seller/admin)
 - `GET /seller-profile/can-sell` (seller/admin)
@@ -280,31 +288,39 @@ Base URL: `http://localhost:4000`. Routes (from the controllers):
 - `PATCH /seller-profile/:id/review` (admin — approve/reject/suspend)
 
 **Users (admin only)**
+
 - `GET /users/me`, `PATCH /users/me`
 - `GET /users`, `GET /users/:id`
 - `PATCH /users/:id/role`, `PATCH /users/:id/ban`, `PATCH /users/:id/unban`
 
 **Wishlist** (guarded)
+
 - `GET /wishlist`, `POST /wishlist/items/:productId`, `DELETE /wishlist/items/:productId`, `GET /wishlist/check/:productId`
 
 **Uploads** (guarded)
+
 - `POST /upload/product`, `/upload/logo` (seller/admin); `/upload/review`, `/upload/avatar` (guarded)
 - `DELETE /upload/product/:filename`, `/upload/logo/:filename` (seller/admin); `/upload/review/:filename`, `/upload/avatar/:filename` (guarded)
 
 **Reviews**
+
 - `GET /reviews/product/:productId`
 - `POST /reviews` (guarded), `POST /reviews/:id/reply` (seller), `PATCH /reviews/:id/hide` (admin), `POST /reviews/:id/helpful` (guarded), `DELETE /reviews/:id` (guarded)
 
 **Refunds**
+
 - `POST /refunds` (guarded), `GET /refunds` (admin), `PATCH /refunds/:id` (admin)
 
 **Notifications** (guarded)
+
 - `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all`
 
 **Reports** (admin)
+
 - `GET /reports?dateFrom=&dateTo=`
 
 **AI assistant**
+
 - `POST /assistant/chat` (guarded, rate limit 20/3600s, max 500 chars)
 
 ## Security notes

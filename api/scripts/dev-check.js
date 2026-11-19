@@ -1,4 +1,4 @@
-/* global fetch, console, process, require */
+/* global fetch, console, process, require, setTimeout, Buffer */
 
 const API_URL = 'http://localhost:4000';
 
@@ -84,7 +84,13 @@ async function login(email, password, captureCookie = false) {
     if (m) refreshToken = m.match(/^refresh_token=([^;]+)/)[1];
   }
   if (!res.status || res.status >= 400) {
-    return { ok: false, status: res.status, message: res.body?.message ?? res.body, refreshToken, retryAfter: res.headers['retry-after'] };
+    return {
+      ok: false,
+      status: res.status,
+      message: res.body?.message ?? res.body,
+      refreshToken,
+      retryAfter: res.headers['retry-after'],
+    };
   }
   return {
     ok: true,
@@ -180,7 +186,9 @@ async function main() {
   if (!trackedProductId) throw new Error('No seller1 product with variants found');
 
   const cartRes = await fetchRaw('/cart', { headers: ah('buyer1') });
-  const cartItems = (cartRes.body?.data?.items ?? cartRes.body?.items ?? []).map((i) => i.productId);
+  const cartItems = (cartRes.body?.data?.items ?? cartRes.body?.items ?? []).map(
+    (i) => i.productId,
+  );
   if (!cartItems.includes(trackedProductId)) {
     await fetchRaw('/cart/items', {
       method: 'POST',
@@ -199,7 +207,11 @@ async function main() {
   const placed = await fetchRaw('/checkout/order', {
     method: 'POST',
     headers: ah('buyer1'),
-    body: JSON.stringify({ addressId: buyerAddressId, paymentMethod: 'demo-card', cardNumber: '4242424242424242' }),
+    body: JSON.stringify({
+      addressId: buyerAddressId,
+      paymentMethod: 'demo-card',
+      cardNumber: '4242424242424242',
+    }),
   });
   const orderAOk = placed.status === 201 && placed.body?.data?.currency === 'LKR';
   check(
@@ -259,7 +271,9 @@ async function main() {
       headers: ah('buyer1'),
     });
     await new Promise((r) => setTimeout(r, 300));
-    const unreadAfterRead = await fetchRaw('/notifications/unread-count', { headers: ah('buyer1') });
+    const unreadAfterRead = await fetchRaw('/notifications/unread-count', {
+      headers: ah('buyer1'),
+    });
     check(
       'Notifications',
       'mark read works',
@@ -551,7 +565,10 @@ async function main() {
     check(
       'Tracking',
       'tracking number appears and status history is returned newest first',
-      proc.status === 200 && shipped.status === 200 && od?.items?.[0]?.trackingNumber === 'JZ-TRACK-001' && orderedDesc,
+      proc.status === 200 &&
+        shipped.status === 200 &&
+        od?.items?.[0]?.trackingNumber === 'JZ-TRACK-001' &&
+        orderedDesc,
       `PATCH fulfillment -> ${proc.status}/${shipped.status}; trackingNumber=${od?.items?.[0]?.trackingNumber}; history=${history.length} entries orderedDesc=${orderedDesc}`,
     );
   } else {
@@ -754,7 +771,10 @@ async function main() {
     body: JSON.stringify({ message: 'headphones' }),
   });
   const chatBody = chat.body?.data ?? chat.body;
-  const assistantOk = (chat.status === 200 || chat.status === 201) && typeof chatBody?.reply === 'string' && chatBody.reply.length > 0;
+  const assistantOk =
+    (chat.status === 200 || chat.status === 201) &&
+    typeof chatBody?.reply === 'string' &&
+    chatBody.reply.length > 0;
   check(
     'AI assistant',
     'no API key -> falls back to keyword search, never crashes',
@@ -881,9 +901,7 @@ async function main() {
   );
   const refundId = refundCreate.body?.data?.id;
   const productBefore = await fetchRaw(`/products/${deliveredItem.productId}`, { headers: {} });
-  const stockBefore = Number(
-    (productBefore.body?.data?.stock ?? productBefore.body?.stock) ?? -1,
-  );
+  const stockBefore = Number(productBefore.body?.data?.stock ?? productBefore.body?.stock ?? -1);
   const refunded = await fetchRaw(`/refunds/${refundId}`, {
     method: 'PATCH',
     headers: ah('admin'),
@@ -895,7 +913,7 @@ async function main() {
     headers: {},
   });
   const stockAfter = Number(
-    (productAfterRefund.body?.data?.stock ?? productAfterRefund.body?.stock) ?? -1,
+    productAfterRefund.body?.data?.stock ?? productAfterRefund.body?.stock ?? -1,
   );
   check(
     'Phase 4 gaps',
@@ -951,13 +969,21 @@ async function main() {
       i--;
       continue;
     }
-    if (res.status === 401 && i >= 4 && String(res.body?.message ?? res.body).toLowerCase().includes('lock')) {
+    if (
+      res.status === 401 &&
+      i >= 4 &&
+      String(res.body?.message ?? res.body)
+        .toLowerCase()
+        .includes('lock')
+    ) {
       locked = true;
     }
     if (locked) break;
   }
   const buyer1DbLockout = await prisma.user.findUnique({ where: { email: 'buyer1@jaz.store' } });
-  const lockoutSet = Boolean(buyer1DbLockout.lockoutUntil && new Date(buyer1DbLockout.lockoutUntil) > new Date());
+  const lockoutSet = Boolean(
+    buyer1DbLockout.lockoutUntil && new Date(buyer1DbLockout.lockoutUntil) > new Date(),
+  );
   const minutes = lockoutSet
     ? Math.round((new Date(buyer1DbLockout.lockoutUntil).getTime() - Date.now()) / 60000)
     : null;
@@ -983,7 +1009,10 @@ async function main() {
       fetchRaw('/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'nonexistent-' + Date.now() + '-' + Math.random() + '@jaz.store', password: 'x' }),
+        body: JSON.stringify({
+          email: 'nonexistent-' + Date.now() + '-' + Math.random() + '@jaz.store',
+          password: 'x',
+        }),
       }),
     ),
   );
@@ -1017,7 +1046,8 @@ async function main() {
   if (failures > 0) {
     console.log('FAILURES:');
     for (const r of results) {
-      if (r.result === 'FAIL') console.log('  - ' + r.feature + ' > ' + r.check + ': ' + r.evidence);
+      if (r.result === 'FAIL')
+        console.log('  - ' + r.feature + ' > ' + r.check + ': ' + r.evidence);
     }
     process.exit(1);
   }

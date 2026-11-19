@@ -1,4 +1,4 @@
-import { beforeAll, afterAll, beforeEach } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach } from '@jest/globals';
 import { PrismaService } from '../src/common/prisma/prisma.service';
 
 const prisma = new PrismaService();
@@ -29,4 +29,3 @@ beforeEach(async () => {
   await prisma.user.deleteMany();
   await prisma.category.deleteMany();
 });
-

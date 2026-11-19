@@ -7,11 +7,11 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: jaz_store
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - jaz_store_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d jaz_store"]
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d jaz_store']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -31,22 +31,28 @@ services:
       API_URL: http://localhost:4000
       WEB_URL: http://localhost:3000
       CORS_ORIGIN: http://localhost:3000
-      DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/jaz_store?schema=public"
+      DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/jaz_store?schema=public'
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
       JWT_ACCESS_EXPIRES_IN: 15m
       JWT_REFRESH_EXPIRES_IN: 7d
       BCRYPT_SALT_ROUNDS: 12
       COOKIE_SAME_SITE: none
-      COOKIE_SECURE: "true"
-      COOKIE_DOMAIN: ""
+      COOKIE_SECURE: 'true'
+      COOKIE_DOMAIN: ''
       STORAGE_PROVIDER: local
     ports:
-      - "4000:4000"
+      - '4000:4000'
     volumes:
       - jaz_store_uploads:/app/uploads
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:4000/auth/me', (r) => { process.exit(r.statusCode === 401 || r.statusCode === 200 ? 0 : 1) })"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://localhost:4000/auth/me', (r) => { process.exit(r.statusCode === 401 || r.statusCode === 200 ? 0 : 1) })",
+        ]
       interval: 15s
       timeout: 5s
       retries: 10
@@ -65,9 +71,15 @@ services:
       NEXT_PUBLIC_API_URL: http://localhost:4000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
     ports:
-      - "3000:3000"
+      - '3000:3000'
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "require('http').get('http://localhost:3000', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })",
+        ]
       interval: 15s
       timeout: 5s
       retries: 10

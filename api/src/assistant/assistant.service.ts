@@ -138,12 +138,13 @@ function sanitizeUserMessage(message: string): string {
 }
 
 function buildSystemPrompt(products: ProductSearchResult[]): string {
-  const productList = products
-    .map(
-      (p) =>
-        `- ${p.name} (${p.slug}): Rs. ${p.price.toFixed(2)}, category: ${p.category ?? 'N/A'}, rating: ${p.rating?.toFixed(1) ?? 'N/A'}, stock: ${p.stock}`,
-    )
-    .join('\n') || 'No matching products found.';
+  const productList =
+    products
+      .map(
+        (p) =>
+          `- ${p.name} (${p.slug}): Rs. ${p.price.toFixed(2)}, category: ${p.category ?? 'N/A'}, rating: ${p.rating?.toFixed(1) ?? 'N/A'}, stock: ${p.stock}`,
+      )
+      .join('\n') || 'No matching products found.';
 
   return `You are a helpful shopping assistant for JAz Store. Answer questions about our store catalog only.
 

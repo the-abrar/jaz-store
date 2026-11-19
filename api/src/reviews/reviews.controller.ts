@@ -9,10 +9,10 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Role } from '@prisma/client';
+import { Roles } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
-import { Roles } from '../common/decorators';
-import { Role } from '@prisma/client';
 import { ReviewsService } from './reviews.service';
 
 interface ReviewImageInput {
@@ -41,7 +41,14 @@ export class ReviewsController {
   @UseGuards(JwtAuthGuard)
   async create(
     @User() user: any,
-    @Body() body: { productId: string; rating: number; title?: string; comment?: string; images?: ReviewImageInput[] },
+    @Body()
+    body: {
+      productId: string;
+      rating: number;
+      title?: string;
+      comment?: string;
+      images?: ReviewImageInput[];
+    },
   ) {
     return this.reviews.create(user.sub, body.productId, body);
   }
@@ -49,11 +56,7 @@ export class ReviewsController {
   @Post(':id/reply')
   @UseGuards(JwtAuthGuard)
   @Roles(Role.SELLER)
-  async reply(
-    @User() user: any,
-    @Param('id') reviewId: string,
-    @Body() body: { reply: string },
-  ) {
+  async reply(@User() user: any, @Param('id') reviewId: string, @Body() body: { reply: string }) {
     return this.reviews.reply(reviewId, user.sub, body.reply);
   }
 

@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Express } from 'express';
 import { CloudinaryStorageProvider } from './cloudinary-storage.provider';
 import { LocalStorageProvider } from './local-storage.provider';
 import { StorageProvider } from './storage-provider';
+import { Express } from 'express';
 
 @Injectable()
 export class UploadService {

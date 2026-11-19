@@ -5,9 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CodPaymentProvider, DemoCardPaymentProvider } from '../payment/providers';
 import { calculateShipping } from '../shipping/shipping';
-import { NotificationsService } from '../notifications/notifications.service';
 import { CheckoutDto, CouponValidateDto, PaymentMethod } from './dto/checkout.dto';
 
 const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000; // 5 minutes

@@ -1,8 +1,10 @@
-import { describe, expect, it, jest, beforeEach } from '@jest/globals';
-import { Express } from 'express';
-import { LocalStorageProvider } from './local-storage.provider';
+import fs from 'fs';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { CloudinaryStorageProvider } from './cloudinary-storage.provider';
+import { LocalStorageProvider } from './local-storage.provider';
 import { UploadService } from './upload.service';
+import cloudinaryMock from 'cloudinary';
+import { Express } from 'express';
 
 jest.mock('fs', () => ({
   existsSync: jest.fn(() => false),
@@ -20,9 +22,6 @@ jest.mock('cloudinary', () => ({
     config: jest.fn(),
   },
 }));
-
-const fs = require('fs');
-const cloudinaryMock = require('cloudinary');
 
 function makeFile(overrides: Partial<Express.Multer.File> = {}): Express.Multer.File {
   return {
@@ -117,7 +116,9 @@ describe('CloudinaryStorageProvider', () => {
     const result = await provider.uploadFile(file);
 
     expect(cloudinaryMock.v2.uploader.upload).toHaveBeenCalled();
-    expect(result.url).toBe('https://res.cloudinary.com/test-cloud/image/upload/v123/jaz_store_abc.png');
+    expect(result.url).toBe(
+      'https://res.cloudinary.com/test-cloud/image/upload/v123/jaz_store_abc.png',
+    );
     expect(result.filename).toBe('jaz_store_abc');
   });
 

@@ -4,8 +4,10 @@
 
 import { CartDrawer } from '@/components/cart/CartDrawer';
 import { Button } from '@/components/ui/button';
+import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { useCart } from '@/lib/cart-context';
+import { useCurrency } from '@/lib/contexts/currency-context';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -18,13 +20,11 @@ import {
   Heart,
   Loader2,
   Menu,
-  ShoppingBag,
   Search,
+  ShoppingBag,
   User as UserIcon,
   X,
 } from 'lucide-react';
-import { apiClient } from '@/lib/api';
-import { useCurrency } from '@/lib/contexts/currency-context';
 
 const navLinks = [
   { name: 'Home', href: '/' },
@@ -52,7 +52,10 @@ export function Navbar() {
 
   // Search suggestions
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchSuggestions, setSearchSuggestions] = useState<{ products: any[]; categories: any[] }>({ products: [], categories: [] });
+  const [searchSuggestions, setSearchSuggestions] = useState<{
+    products: any[];
+    categories: any[];
+  }>({ products: [], categories: [] });
   const [searchOpen, setSearchOpen] = useState(false);
   const searchDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -104,7 +107,9 @@ export function Navbar() {
   const markRead = async (id: string) => {
     try {
       await apiClient.patch(`/notifications/${id}/read`);
-      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)));
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, readAt: new Date().toISOString() } : n)),
+      );
       setUnreadCount((c) => Math.max(0, c - 1));
     } catch {
       /* ignore */
@@ -148,31 +153,35 @@ export function Navbar() {
 
         {!isAuthPage && (
           <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
-            <div className="relative flex-1 max-w-md">
+            <div className="relative max-w-md flex-1">
               <input
                 type="text"
                 placeholder="Search products..."
                 value={searchQuery}
                 onChange={handleSearchChange}
                 onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
-                className="w-full rounded-md border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white focus:border-accent focus:ring-accent placeholder:text-muted"
+                className="focus:border-accent focus:ring-accent placeholder:text-muted w-full rounded-md border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white"
               />
-              <Search size={16} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+              <Search
+                size={16}
+                strokeWidth={2}
+                className="text-muted absolute left-3 top-1/2 -translate-y-1/2"
+              />
               {searchOpen && searchSuggestions.products.length > 0 && (
                 <motion.div
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
-                  className="absolute z-50 mt-1 w-full rounded-md border border-white/10 bg-background shadow-card"
+                  className="bg-background shadow-card absolute z-50 mt-1 w-full rounded-md border border-white/10"
                 >
                   <div className="px-3 py-2">
-                    <p className="text-[10px] text-muted uppercase tracking-wider">Products</p>
+                    <p className="text-muted text-[10px] uppercase tracking-wider">Products</p>
                     {searchSuggestions.products.map((p) => (
                       <Link
                         key={p.id}
                         href={`/products/${p.slug}`}
                         onClick={() => setSearchOpen(false)}
-                        className="block px-3 py-2 text-sm text-text transition-colors hover:bg-white/5"
+                        className="text-text block px-3 py-2 text-sm transition-colors hover:bg-white/5"
                       >
                         {p.name}
                       </Link>
@@ -249,95 +258,105 @@ export function Navbar() {
                   </Link>
                 </>
               )}
-                  {!isAuthPage && user && (
-                    <div className="relative">
-                      <button
-                        onClick={() => setNotificationsOpen((o) => !o)}
-                        className="text-muted relative p-2 transition-colors hover:bg-white/5 hover:text-white"
-                        aria-label="Notifications"
-                      >
-                        <Bell size={18} strokeWidth={2} />
-                        {unreadCount > 0 && (
-                          <span className="bg-red-500 absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full px-[2px]">
-                            <span className="text-text text-[10px] font-bold leading-none">
-                              {unreadCount > 9 ? '9+' : unreadCount}
-                            </span>
-                          </span>
-                        )}
-                      </button>
-                      {notificationsOpen && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -8 }}
-                          className="glass shadow-card absolute right-0 top-16 w-64 overflow-hidden rounded-lg border border-white/10 z-50"
-                          onClick={(e) => e.stopPropagation()}
+              {!isAuthPage && user && (
+                <div className="relative">
+                  <button
+                    onClick={() => setNotificationsOpen((o) => !o)}
+                    className="text-muted relative p-2 transition-colors hover:bg-white/5 hover:text-white"
+                    aria-label="Notifications"
+                  >
+                    <Bell size={18} strokeWidth={2} />
+                    {unreadCount > 0 && (
+                      <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 px-[2px]">
+                        <span className="text-text text-[10px] font-bold leading-none">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                  {notificationsOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      className="glass shadow-card absolute right-0 top-16 z-50 w-64 overflow-hidden rounded-lg border border-white/10"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="border-b border-white/10 p-3">
+                        <p className="text-text text-xs font-semibold uppercase tracking-wider">
+                          Notifications
+                        </p>
+                        <button
+                          onClick={() => {
+                            apiClient.patch('/notifications/read-all');
+                            setUnreadCount(0);
+                            setNotifications((prev) =>
+                              prev.map((n) => ({ ...n, readAt: new Date().toISOString() })),
+                            );
+                            setNotificationsOpen(false);
+                          }}
+                          className="text-accent hover:text-accent-hover text-xs"
                         >
-                          <div className="p-3 border-b border-white/10">
-                            <p className="text-xs font-semibold text-text uppercase tracking-wider">Notifications</p>
+                          Mark all as read
+                        </button>
+                      </div>
+                      <div className="max-h-96 overflow-y-auto p-2">
+                        {notifications.length === 0 ? (
+                          <p className="text-muted py-4 text-center text-xs">No notifications</p>
+                        ) : (
+                          notifications.map((n) => (
                             <button
+                              key={n.id}
                               onClick={() => {
-                                apiClient.patch('/notifications/read-all');
-                                setUnreadCount(0);
-                                setNotifications((prev) => prev.map((n) => ({ ...n, readAt: new Date().toISOString() })));
+                                markRead(n.id);
                                 setNotificationsOpen(false);
+                                if (n.link) router.push(n.link);
                               }}
-                              className="text-accent text-xs hover:text-accent-hover"
+                              className={`w-full p-3 text-left transition-colors hover:bg-white/5 ${!n.readAt ? 'bg-white/5' : ''}`}
                             >
-                              Mark all as read
+                              <div className="flex items-start gap-2">
+                                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/5">
+                                  <span className="text-muted text-[10px]">
+                                    {n.type.charAt(0).toUpperCase()}
+                                  </span>
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-text truncate text-xs font-medium">
+                                    {n.title}
+                                  </p>
+                                  <p className="text-muted truncate text-[10px]">{n.body ?? ''}</p>
+                                </div>
+                              </div>
+                              {!n.readAt && (
+                                <span className="bg-accent h-2 w-2 shrink-0 rounded-full" />
+                              )}
                             </button>
-                          </div>
-                          <div className="p-2 max-h-96 overflow-y-auto">
-                            {notifications.length === 0 ? (
-                              <p className="text-xs text-muted text-center py-4">No notifications</p>
-                            ) : (
-                              notifications.map((n) => (
-                                <button
-                                  key={n.id}
-                                  onClick={() => {
-                                    markRead(n.id);
-                                    setNotificationsOpen(false);
-                                    if (n.link) router.push(n.link);
-                                  }}
-                                  className={`w-full p-3 text-left transition-colors hover:bg-white/5 ${!n.readAt ? 'bg-white/5' : ''}`}
-                                >
-                                  <div className="flex items-start gap-2">
-                                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-white/5 shrink-0">
-                                      <span className="text-[10px] text-muted">{n.type.charAt(0).toUpperCase()}</span>
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-xs text-text font-medium truncate">{n.title}</p>
-                                      <p className="text-[10px] text-muted truncate">{n.body ?? ''}</p>
-                                    </div>
-                                  </div>
-                                  {!n.readAt && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
-                                </button>
-                              ))
-                            )}
-                            <div className="pt-2 border-t border-white/10">
-                              <Link
-                                href="/notifications"
-                                className="block w-full px-3 py-2.5 text-accent text-sm text-center transition-colors hover:bg-white/5"
-                              >
-                                View all notifications
-                              </Link>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </div>
+                          ))
+                        )}
+                        <div className="border-t border-white/10 pt-2">
+                          <Link
+                            href="/notifications"
+                            className="text-accent block w-full px-3 py-2.5 text-center text-sm transition-colors hover:bg-white/5"
+                          >
+                            View all notifications
+                          </Link>
+                        </div>
+                      </div>
+                    </motion.div>
                   )}
-                  {!isAuthPage && (
-                      <button
-                        onClick={() => setCurrency(currency === 'LKR' ? 'USD' : 'LKR')}
-                        className="text-muted relative p-2 transition-colors hover:bg-white/5 hover:text-white"
-                        aria-label="Currency switcher"
-                      >
-                        {currency === 'LKR' ? 'Rs.' : 'approx $'}
-                      </button>
-                  )}
-                </>
+                </div>
               )}
+              {!isAuthPage && (
+                <button
+                  onClick={() => setCurrency(currency === 'LKR' ? 'USD' : 'LKR')}
+                  className="text-muted relative p-2 transition-colors hover:bg-white/5 hover:text-white"
+                  aria-label="Currency switcher"
+                >
+                  {currency === 'LKR' ? 'Rs.' : 'approx $'}
+                </button>
+              )}
+            </>
+          )}
           <button
             className="text-muted rounded-md p-2 transition-colors hover:bg-white/5 hover:text-white md:hidden"
             onClick={() => setOpen((o) => !o)}

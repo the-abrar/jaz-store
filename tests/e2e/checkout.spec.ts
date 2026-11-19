@@ -1,6 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-test('buyer1 can login, add a product with variant, checkout with Cash on Delivery, and see the new order', async ({ page }) => {
+test('buyer1 can login, add a product with variant, checkout with Cash on Delivery, and see the new order', async ({
+  page,
+}) => {
   // 1. Login as buyer1
   await page.goto('/login');
   await page.fill('input[type="email"]', 'buyer1@jaz.store');
@@ -30,12 +32,18 @@ test('buyer1 can login, add a product with variant, checkout with Cash on Delive
   await page.click('text=Proceed to Checkout');
   await page.waitForURL('**/checkout');
 
-  const codOption = page.locator('input[type="radio"]').filter({ hasText: /COD|Cash on Delivery/i });
+  const codOption = page
+    .locator('input[type="radio"]')
+    .filter({ hasText: /COD|Cash on Delivery/i });
   if ((await codOption.count()) > 0) {
     await codOption.first().check();
   }
 
-  const placeOrderBtn = page.locator('button:has-text("Place Order"), button:has-text("Confirm Order"), button:has-text("Pay")').first();
+  const placeOrderBtn = page
+    .locator(
+      'button:has-text("Place Order"), button:has-text("Confirm Order"), button:has-text("Pay")',
+    )
+    .first();
   await expect(placeOrderBtn).toBeVisible();
   await placeOrderBtn.click();
 

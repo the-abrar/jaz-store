@@ -2,8 +2,8 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Express } from 'express';
 import { StorageProvider } from './storage-provider';
+import { Express } from 'express';
 
 const UPLOAD_DIR = path.join(process.cwd(), 'uploads', 'products');
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB

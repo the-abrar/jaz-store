@@ -1,4 +1,9 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -17,7 +22,11 @@ export class ReviewsService {
 
   async listByProduct(
     productId: string,
-    { page = 1, limit = 10, sort = 'newest' }: { page?: number; limit?: number; sort?: string } = {},
+    {
+      page = 1,
+      limit = 10,
+      sort = 'newest',
+    }: { page?: number; limit?: number; sort?: string } = {},
   ) {
     const take = Math.min(Math.max(limit, 1), 50);
     const skip = (Math.max(page, 1) - 1) * take;

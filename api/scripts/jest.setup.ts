@@ -1,5 +1,5 @@
-import { config as dotenvConfig } from 'dotenv';
 import { resolve } from 'path';
+import { config as dotenvConfig } from 'dotenv';
 
 // Load .env.test (gitignored local file) so tests never touch the dev database.
 dotenvConfig({ path: resolve(__dirname, '../.env.test'), override: true });

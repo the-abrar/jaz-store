@@ -1,7 +1,14 @@
-import { BadRequestException, Body, Controller, Post, UseGuards, UseInterceptors } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Post,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { RateLimit } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
-import { RateLimit } from '../common/decorators';
 import { RateLimitInterceptor } from '../common/interceptors/rate-limit.interceptor';
 import { AssistantService } from './assistant.service';
 import type { AssistantResponse } from './assistant.service';

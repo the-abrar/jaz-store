@@ -25,7 +25,11 @@ function getLimiter(points: number, durationSeconds: number, route: string): Rat
   const key = `${points}:${durationSeconds}:${route}`;
   let limiter = limiterCache.get(key);
   if (!limiter) {
-    limiter = new RateLimiterMemory({ points, duration: durationSeconds, blockDuration: durationSeconds * 2 });
+    limiter = new RateLimiterMemory({
+      points,
+      duration: durationSeconds,
+      blockDuration: durationSeconds * 2,
+    });
     limiterCache.set(key, limiter);
   }
   return limiter;

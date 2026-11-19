@@ -1,5 +1,5 @@
-import { describe, expect, it, beforeEach } from 'vitest';
 import { formatPrice } from '@/lib/utils';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 describe('formatPrice - LKR', () => {
   it('formats whole numbers with two decimal places', () => {

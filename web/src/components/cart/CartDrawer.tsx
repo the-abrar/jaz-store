@@ -9,11 +9,12 @@ import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, ShoppingBag, X } from 'lucide-react';
 
-export function CartDrawer() {
+export function CartDrawer({ onClose }: { onClose?: () => void } = {}) {
   const { cart, isLoading, itemCount, updateItem, removeItem, clear, subtotal, shipping, total } =
     useCart();
 
   const close = () => {
+    onClose?.();
     window.dispatchEvent(new CustomEvent('close-cart'));
   };
 

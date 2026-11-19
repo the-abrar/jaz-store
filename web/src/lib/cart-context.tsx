@@ -91,19 +91,75 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const emptyProduct = {
+    id: '',
+    name: 'Product',
+    slug: '',
+    price: 0,
+    stock: 0,
+    sku: '',
+    images: [],
+    variants: [],
+    bulkOffers: [],
+  };
+
+  const buildGuestCart = useCallback(async () => {
+    try {
+      const items = getGuestCart();
+      let products: any[] = [];
+      try {
+        const res = await apiClient.get('/products?limit=100');
+        const data = res?.data?.items ?? res?.items ?? res ?? [];
+        products = Array.isArray(data) ? data : [];
+      } catch {
+        products = [];
+      }
+      const byId = new Map(products.map((p) => [p.id, p]));
+      const cartItems = items.map((item) => {
+        const product = byId.get(item.productId) ?? emptyProduct;
+        return {
+          id: `guest-${item.productId}-${item.variantId ?? '-'}`,
+          productId: item.productId,
+          variantId: item.variantId ?? null,
+          variantName: item.variantName ?? null,
+          variantValue: item.variantValue ?? null,
+          quantity: item.quantity,
+          product: product as any,
+        };
+      });
+      setCart({ id: 'guest', items: cartItems });
+    } catch {
+      setCart({ id: 'guest', items: [] });
+    }
+  }, []);
+
   const fetchCart = useCallback(async () => {
     try {
-      const data = await apiClient.get('/cart');
-      setCart(data);
+      if (accessToken) {
+        const data = await apiClient.get('/cart');
+        setCart(data);
+      } else {
+        await buildGuestCart();
+      }
     } catch {
       setCart(null);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [accessToken, buildGuestCart]);
 
   useEffect(() => {
     fetchCart();
+  }, [fetchCart]);
+
+  useEffect(() => {
+    const onCartCleared = () => {
+      fetchCart();
+    };
+    window.addEventListener('cart-cleared', onCartCleared);
+    return () => {
+      window.removeEventListener('cart-cleared', onCartCleared);
+    };
   }, [fetchCart]);
 
   const isAuthenticated = Boolean(accessToken);
@@ -134,6 +190,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           existing.push({ productId, quantity, variantId, variantName, variantValue });
         }
         setGuestCart(existing);
+        await buildGuestCart();
         return;
       }
       await apiClient.post('/cart/items', {
@@ -157,6 +214,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           item.quantity = quantity;
           setGuestCart(existing);
         }
+        await buildGuestCart();
         return;
       }
       await apiClient.patch(`/cart/items/${itemId}`, { quantity });
@@ -170,6 +228,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (!isAuthenticated) {
         const existing = getGuestCart().filter((i) => i.productId !== itemId);
         setGuestCart(existing);
+        await buildGuestCart();
         return;
       }
       await apiClient.delete(`/cart/items/${itemId}`);
@@ -181,6 +240,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(async () => {
     if (!isAuthenticated) {
       clearGuestCart();
+      await buildGuestCart();
       return;
     }
     await apiClient.delete('/cart');

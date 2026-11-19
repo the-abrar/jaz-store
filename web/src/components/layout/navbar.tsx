@@ -438,7 +438,7 @@ export function Navbar() {
           </motion.nav>
         )}
 
-        {cartOpen && <CartDrawer />}
+        {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}
 
         {accountOpen && user && (
           <motion.div

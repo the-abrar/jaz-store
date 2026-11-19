@@ -1,5 +1,6 @@
 'use client';
 
+import { CartDrawer } from '@/components/cart/CartDrawer';
 import { ProductCard } from '@/components/products/ProductCard';
 import { ProductJSONLD } from '@/components/products/ProductJSONLD';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,8 @@ import { Input } from '@/components/ui/input';
 import { PriceDisplay } from '@/components/ui/price-display';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
-import { apiClient } from '@/lib/api';
+import { API_URL, apiClient } from '@/lib/api';
+import { useCart } from '@/lib/cart-context';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -95,10 +97,12 @@ interface ProductPageClientProps {
 
 export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
   const { add } = useToast();
+  const { addItem } = useCart();
   const [product, setProduct] = useState<Product | null>(initialProduct);
   const [currentImage, setCurrentImage] = useState<string>(initialProduct?.images?.[0]?.url ?? '');
   const [selectedVariant, setSelectedVariant] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
+  const [cartOpen, setCartOpen] = useState(false);
   const [loading, setLoading] = useState(!initialProduct);
   const [zoomed, setZoomed] = useState(false);
 
@@ -471,14 +475,34 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
                     className="w-20 rounded-md border border-white/10 bg-white/5 px-3 py-2.5 text-center text-white"
                   />
                   <Button
-                    onClick={() => {
-                      add({
-                        title: bulkUnitDisplay
-                          ? `Added ${effectiveQty}x to cart at ${bulkUnitDisplay} each`
-                          : `Added to cart`,
-                        description: product.name,
-                        variant: 'success',
-                      });
+                    onClick={async () => {
+                      try {
+                        await addItem(
+                          product.id,
+                          effectiveQty,
+                          undefined,
+                          product.variants.length > 0
+                            ? Object.keys(selectedVariant).join(', ')
+                            : undefined,
+                          product.variants.length > 0
+                            ? Object.values(selectedVariant).join(', ')
+                            : undefined,
+                        );
+                        add({
+                          title: bulkUnitDisplay
+                            ? `Added ${effectiveQty}x to cart at ${bulkUnitDisplay} each`
+                            : `Added to cart`,
+                          description: product.name,
+                          variant: 'success',
+                        });
+                        setCartOpen(true);
+                      } catch (err: any) {
+                        add({
+                          title: 'Add to cart failed',
+                          description: err.message,
+                          variant: 'error',
+                        });
+                      }
                     }}
                     disabled={
                       product.stock === 0 ||
@@ -842,10 +866,10 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
                         for (let i = 0; i < reviewImages.length; i++) {
                           const formData = new FormData();
                           formData.append('file', reviewImages[i]);
-                          const res = await fetch(
-                            `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/upload/product`,
-                            { method: 'POST', body: formData },
-                          );
+                          const res = await fetch(`${API_URL}/upload/product`, {
+                            method: 'POST',
+                            body: formData,
+                          });
                           if (res.ok) {
                             const data = await res.json();
                             uploadedUrls.push({
@@ -900,6 +924,8 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
           </div>
         </div>
       </div>
+
+      {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}
     </>
   );
 }

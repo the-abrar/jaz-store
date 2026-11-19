@@ -152,7 +152,7 @@ export default function CheckoutPage() {
         <p className="text-muted mb-6">You need to be signed in to place an order.</p>
         <div className="flex gap-3">
           <Link
-            href="/login"
+            href="/login?returnUrl=/checkout"
             className="bg-accent hover:bg-accent-hover rounded-md px-8 py-3 text-sm font-medium text-white transition-colors"
           >
             Sign in

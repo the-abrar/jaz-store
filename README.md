@@ -365,6 +365,19 @@ Base URL: `http://localhost:4000`. Routes (from the controllers):
 - CSV export for reports
 - Lighthouse: Performance ≥90, Accessibility ≥95
 
+## Deployment
+
+See `docs/DEPLOY.md` for copy-paste deploy steps covering:
+
+- Cloudinary account (cloud name, API key, API secret; `STORAGE_PROVIDER=cloudinary`)
+- Railway (new project, PostgreSQL plugin, API service from the GitHub repo, exact build/start commands, variable table, running `migrate:deploy` and `seed:demo` once with `ALLOW_DEMO_SEED=true` then removing it)
+- Vercel (import repo, root directory `web`, variables `API_URL` and the others)
+- Order of operations (database → API → web → set `CORS_ORIGINS` to the Vercel URL and redeploy the API)
+- Smoke-test checklist (health, register, login, product list, add to cart, checkout COD, seller upload, admin dashboard)
+- Troubleshooting (CORS error, cookie not set, migration failed, 502, images not showing, free tier sleeping)
+
+No secrets are stored in the docs — only variable names and where each value comes from.
+
 ## License
 
 MIT. See `LICENSE`.

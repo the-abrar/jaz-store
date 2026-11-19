@@ -4,7 +4,7 @@ import { AuthProvider } from '@/lib/auth-provider';
 import { CartProvider } from '@/lib/cart-context';
 import { CurrencyProvider } from '@/lib/contexts/currency-context';
 import '@/app/globals.css';
-import { getSiteUrl } from '@/lib/metadata';
+import { getSiteUrl, isStaging } from '@/lib/metadata';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
@@ -24,6 +24,7 @@ export const metadata: Metadata = {
     description: 'Premium essentials for the modern buyer.',
     images: ['/logo/logo.png'],
   },
+  ...(isStaging() ? { noindex: true } : {}),
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

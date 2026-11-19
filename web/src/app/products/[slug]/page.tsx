@@ -1,6 +1,6 @@
 import { ProductPageClient } from '@/components/products/ProductPageClient';
 import { apiClient } from '@/lib/api';
-import { baseMetadata } from '@/lib/metadata';
+import { baseMetadata, isStaging } from '@/lib/metadata';
 import { Metadata } from 'next';
 
 interface ProductPageProps {
@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     description,
     openGraphImage: firstImage,
     canonical,
+    noindex: isStaging(),
   });
 }
 

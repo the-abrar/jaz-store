@@ -1,78 +1,136 @@
 # Deployment
 
-## Web — Vercel
+## Order of operations (important)
 
-1. Import the `web` folder as the project root directory (Root Directory: `web`).
-2. Framework preset: Next.js (detected automatically).
-3. Build command: `pnpm build` (or `next build`); Output: `.next` (standalone).
-4. Add environment variables in Vercel project settings:
-   - `NEXT_PUBLIC_API_URL` = `https://<api>.up.railway.app` (or your Render API URL)
-   - `NEXT_PUBLIC_APP_URL` = `https://jaz-store.vercel.app`
-5. Deploy. Vercel runs `next build` on every push to the default branch.
+1. **Database first** — provision PostgreSQL (Railway plugin or Render DB).
+2. **API second** — deploy the API service, run `migrate:deploy` and `seed:demo` once with `ALLOW_DEMO_SEED=true`, then remove `ALLOW_DEMO_SEED`.
+3. **Web third** — deploy the Next.js app to Vercel with `API_URL` pointing at the API.
+4. **CORS last** — set `CORS_ORIGINS` on the API to the Vercel URL and redeploy the API so the refresh-token cookie flows through the proxy.
 
-## API + PostgreSQL — Railway (or Render)
+---
 
-### Railway
+## Cloudinary account (image storage)
 
-1. Add a PostgreSQL database service; note the `DATABASE_URL` it provisions.
-2. Add the API service from this repo (root directory `api`, or the repo root with the api Dockerfile).
-3. Set environment variables on the API service (see table below).
-4. Set the start command: `node dist/main` (after `nest build`) — or use the Dockerfile `CMD`.
-5. On release, run `npx prisma migrate deploy` so migrations apply additively (never reset/drop).
-6. Seed demo data once: `npx tsx prisma/seed.ts` (idempotent — safe to repeat). Run it manually after the first deploy; do not hook it into every release.
+Set `STORAGE_PROVIDER=cloudinary` on the API service so uploads go to Cloudinary instead of ephemeral disk.
 
-### Render
+1. Create a Cloudinary account at cloudinary.com.
+2. From the Cloudinary dashboard, copy:
+   - Cloud Name → `CLOUDINARY_CLOUD_NAME`
+   - API Key → `CLOUDINARY_API_KEY`
+   - API Secret → `CLOUDINARY_API_SECRET`
+3. Set these three variables on the API service (never commit them).
+4. Set `STORAGE_PROVIDER=cloudinary` on the API service.
 
-1. Create a PostgreSQL database and a Web Service from the repo.
-2. Build command: `pnpm install && pnpm --filter api prisma generate && pnpm --filter api build`
-3. Start command: `pnpm --filter api start` (or `node dist/main`)
-4. Set env vars below; add `DATABASE_URL` from the Render DB.
-5. In Render, use a Release Command for `npx prisma migrate deploy`, then seed once manually.
+---
 
-### Environment variables (production)
+## Railway (API + PostgreSQL)
 
-| Variable               | Value                          | Notes                               |
-| ---------------------- | ------------------------------ | ----------------------------------- |
-| NODE_ENV               | production                     |                                     |
-| PORT                   | 4000                           |                                     |
-| HOST                   | 0.0.0.0                        |                                     |
-| DATABASE_URL           | from Railway/Render Postgres   | append `?schema=public`             |
-| JWT_ACCESS_SECRET      | random, ≥32 chars              | generate per deploy                 |
-| JWT_REFRESH_SECRET     | random, ≥32 chars              | generate per deploy                 |
-| JWT_ACCESS_EXPIRES_IN  | 15m                            |                                     |
-| JWT_REFRESH_EXPIRES_IN | 7d                             |                                     |
-| BCRYPT_SALT_ROUNDS     | 12                             |                                     |
-| CORS_ORIGIN            | `https://jaz-store.vercel.app` | must match web origin exactly       |
-| WEB_URL                | `https://jaz-store.vercel.app` |                                     |
-| API_URL                | `https://<api>.up.railway.app` |                                     |
-| COOKIE_SAME_SITE       | none                           | required for cross-site cookies     |
-| COOKIE_SECURE          | true                           | HTTPS only                          |
-| COOKIE_DOMAIN          |                                | empty                               |
-| STORAGE_PROVIDER       | cloudinary                     | disk is ephemeral on Railway/Render |
-| CLOUDINARY_CLOUD_NAME  | your cloud name                |                                     |
-| CLOUDINARY_API_KEY     | your key                       | secret                              |
-| CLOUDINARY_API_SECRET  | your secret                    | secret                              |
+1. Create a new Railway project.
+2. Add a PostgreSQL plugin/service; Railway provisions `DATABASE_URL`.
+3. Add the API service from this GitHub repo.
+4. Root directory for the API service: `api` (or repo root if using the api Dockerfile).
+5. Build command: `pnpm install --frozen-lockfile && pnpm --filter api build`
+6. Start command: `pnpm --filter api start:prod` (runs `prisma migrate deploy && node dist/main.js`)
+7. Healthcheck path: `/health`
+
+### Railway API environment variables
+
+| Variable                 | Where the value comes from                                                  |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `NODE_ENV`               | `production`                                                                |
+| `PORT`                   | `4000` (Railway injects `$PORT`; default 4000)                              |
+| `HOST`                   | `0.0.0.0`                                                                   |
+| `DATABASE_URL`           | From the Railway PostgreSQL plugin; append `?schema=public`                 |
+| `API_URL`                | Your Railway API public URL, e.g. `https://<service>.up.railway.app`        |
+| `WEB_URL`                | Your Vercel web URL, e.g. `https://jaz-store.vercel.app`                    |
+| `CORS_ORIGINS`           | Your Vercel URL, e.g. `https://jaz-store.vercel.app` (set after web deploy) |
+| `JWT_ACCESS_SECRET`      | Random string, ≥32 characters (generate per deploy)                         |
+| `JWT_REFRESH_SECRET`     | Random string, ≥32 characters (generate per deploy)                         |
+| `JWT_ACCESS_EXPIRES_IN`  | `15m`                                                                       |
+| `JWT_REFRESH_EXPIRES_IN` | `7d`                                                                        |
+| `BCRYPT_SALT_ROUNDS`     | `12`                                                                        |
+| `COOKIE_SAME_SITE`       | `lax` (works via same-origin /backend proxy)                                |
+| `COOKIE_SECURE`          | `true` (HTTPS in production)                                                |
+| `COOKIE_DOMAIN`          | empty                                                                       |
+| `STORAGE_PROVIDER`       | `cloudinary`                                                                |
+| `CLOUDINARY_CLOUD_NAME`  | From your Cloudinary dashboard                                              |
+| `CLOUDINARY_API_KEY`     | From your Cloudinary dashboard (secret)                                     |
+| `CLOUDINARY_API_SECRET`  | From your Cloudinary dashboard (secret)                                     |
+| `ALLOW_DEMO_SEED`        | Set to `true` once for the first deploy to seed demo accounts, then remove  |
+
+### Railway seed (run once)
+
+After the first API deploy, run `pnpm --filter api exec tsx scripts/seed-demo.ts` with `ALLOW_DEMO_SEED=true` set. This is idempotent (skip-if-exists). Remove `ALLOW_DEMO_SEED` after seeding.
+
+---
+
+## Vercel (web)
+
+1. Import the repo on Vercel.
+2. Root Directory: `web`.
+3. Framework preset: Next.js (detected automatically).
+4. Build command: `pnpm install --frozen-lockfile && pnpm run build`
+5. Output Directory: `.next`
+
+### Vercel web environment variables
+
+| Variable               | Where the value comes from                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_API_MODE` | `proxy` (sends HttpOnly refresh cookie as same-origin via /backend)                                          |
+| `NEXT_PUBLIC_API_URL`  | `http://localhost:4000` (only used in local dev; unused in production when proxy mode is on)                 |
+| `NEXT_PUBLIC_APP_URL`  | Your Vercel URL, e.g. `https://jaz-store.vercel.app`                                                         |
+| `NEXT_PUBLIC_SITE_ENV` | `production` for live; `staging` for preview/staging (enables robots noindex)                                |
+| `API_URL`              | Your Railway API URL, e.g. `https://<service>.up.railway.app` (server-side, used by next.config.ts rewrites) |
+
+---
 
 ## CORS and cookies for production
 
-- `CORS_ORIGIN` must be exactly the Vercel origin (no trailing slash).
-- Cookies: `secure=true`, `sameSite=none` so the browser sends them cross-site to the API.
-- Refresh token is HttpOnly; access token is HttpOnly; both rotated on refresh with reuse detection.
+- `CORS_ORIGINS` on the API must be exactly the Vercel origin (no trailing slash), comma-separated if multiple.
+- After deploying web to Vercel, set `CORS_ORIGINS` on the API to the Vercel URL and redeploy the API.
+- Cookies: `secure=true` in production; `sameSite=lax` works because the web calls the API through the same-origin `/backend` proxy.
+- Refresh token is HttpOnly; access token is returned in the JSON body and stored in `localStorage` by the client.
 
-## Cloudinary setup
-
-Set `STORAGE_PROVIDER=cloudinary` plus `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` on the API service. Uploads (products, reviews, logos, avatars) then go to Cloudinary instead of ephemeral disk.
+---
 
 ## Post-deploy smoke test checklist
 
-- [ ] `GET https://<api>/products` returns 200
-- [ ] `POST https://<api>/auth/login` with buyer1 sets cookies and returns 200
-- [ ] `GET https://<api>/auth/me` returns the buyer user
-- [ ] Web home page loads and product list renders
+- [ ] `GET https://<api>/health` returns 200 `{"status":"ok"}`
+- [ ] `POST https://<api>/auth/login` with buyer1 sets `refresh_token` cookie (HttpOnly, SameSite=Lax, Path=/)
+- [ ] `GET https://<api>/auth/me` with the access token returns the buyer user
+- [ ] Web home page loads and product list renders (SSR)
 - [ ] Add to cart → checkout → COD order creates and redirects to /orders
 - [ ] Admin login → `/admin` loads; seller approval page lists seller3 as pending
 - [ ] Image upload (seller) returns a URL; with Cloudinary the URL is on cloudinary.com
 
-## Note: free tiers sleep
+---
 
-Railway/Render free (or trial) instances spin down after inactivity; the first request after sleep can take 30–60 s. This is expected, not a bug. Vercel hobby functions also cold-start.
+## Troubleshooting
+
+| Problem                   | Likely cause                                                                                 | Fix                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| CORS error                | `CORS_ORIGINS` doesn't include the Vercel origin                                             | Set `CORS_ORIGINS=https://jaz-store.vercel.app` on the API and redeploy                  |
+| Cookie not set            | `NEXT_PUBLIC_API_MODE` not set to `proxy`, or calling API directly instead of via `/backend` | Set `NEXT_PUBLIC_API_MODE=proxy` on Vercel; ensure the browser calls `/backend/auth/...` |
+| Migration failed          | `DATABASE_URL` wrong or migrations not applied                                               | Run `pnpm --filter api exec prisma migrate deploy` on the API service                    |
+| 502                       | API service not healthy or start command wrong                                               | Check Railway deploy logs; start command must be `pnpm --filter api start:prod`          |
+| Images not showing        | `STORAGE_PROVIDER` not set or Cloudinary vars missing                                        | Set `STORAGE_PROVIDER=cloudinary` + `CLOUDINARY_*` on the API                            |
+| Free tier sleeping        | Railway/Render free instances spin down after inactivity                                     | First request after sleep takes 30–60 s; expected, not a bug                             |
+| Stack trace in production | `NODE_ENV` not set to `production`                                                           | Set `NODE_ENV=production` on the API                                                     |
+
+---
+
+## Environment variable summary (no values)
+
+### Railway — API service
+
+- `NODE_ENV`, `PORT`, `HOST`, `DATABASE_URL`, `API_URL`, `WEB_URL`, `CORS_ORIGINS`
+- `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN`
+- `BCRYPT_SALT_ROUNDS`
+- `COOKIE_SAME_SITE`, `COOKIE_SECURE`, `COOKIE_DOMAIN`
+- `STORAGE_PROVIDER`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+- `ALLOW_DEMO_SEED` (set to `true` once for initial seed, then remove)
+
+### Vercel — web project
+
+- `NEXT_PUBLIC_API_MODE`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_ENV`
+- `API_URL`

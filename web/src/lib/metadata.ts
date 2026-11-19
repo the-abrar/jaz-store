@@ -6,6 +6,10 @@ export function getSiteUrl(): string {
   );
 }
 
+export function isStaging(): boolean {
+  return process.env.NEXT_PUBLIC_SITE_ENV === 'staging';
+}
+
 export function baseMetadata(options: {
   title?: string;
   description?: string;

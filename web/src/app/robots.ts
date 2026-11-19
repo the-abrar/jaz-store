@@ -1,4 +1,4 @@
-import { getSiteUrl } from '@/lib/metadata';
+import { getSiteUrl, isStaging } from '@/lib/metadata';
 import { MetadataRoute } from 'next';
 
 const DISALLOWED = [
@@ -19,7 +19,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: DISALLOWED,
+        disallow: isStaging() ? ['/'] : DISALLOWED,
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

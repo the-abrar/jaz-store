@@ -767,7 +767,7 @@ async function main() {
   console.log('\n-- AI ASSISTANT --');
   const chat = await fetchRaw('/assistant/chat', {
     method: 'POST',
-    headers: ah('buyer1'),
+    headers: ah('seller2'),
     body: JSON.stringify({ message: 'headphones' }),
   });
   const chatBody = chat.body?.data ?? chat.body;
@@ -784,7 +784,7 @@ async function main() {
   const longMsg = 'x'.repeat(600);
   const tooLong = await fetchRaw('/assistant/chat', {
     method: 'POST',
-    headers: ah('buyer1'),
+    headers: ah('seller2'),
     body: JSON.stringify({ message: longMsg }),
   });
   check(
@@ -810,6 +810,28 @@ async function main() {
     'rate limit returns 429',
     assistantRateLimited,
     `21 parallel /assistant/chat -> ${chatBurst.filter((r) => r.status === 429).length} returned 429`,
+  );
+
+  // Assistant answers N sequential messages, each within 10 seconds.
+  const assistantSeq = [];
+  for (let i = 0; i < 3; i++) {
+    const t0 = Date.now();
+    const c = await fetchRaw('/assistant/chat', {
+      method: 'POST',
+      headers: ah('seller2'),
+      body: JSON.stringify({ message: 'tea' }),
+    });
+    assistantSeq.push({ status: c.status, ms: Date.now() - t0 });
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  const assistantSeqOk = assistantSeq.every(
+    (c) => (c.status === 200 || c.status === 201) && c.ms < 10000,
+  );
+  check(
+    'AI assistant',
+    '3 sequential answers each within 10 seconds',
+    assistantSeqOk,
+    assistantSeq.map((c, i) => `#${i + 1} ${c.status} ${c.ms}ms`).join(', '),
   );
   check(
     'AI assistant',

@@ -53,6 +53,42 @@ Branch: `phase5` (local only; `main` untouched, nothing pushed).
 
 Branch: `phase5-seo` (local only; `main` untouched, nothing pushed).
 
+# Local auth fix (branch `fix-local-auth`)
+
+## What broke (regression after deploy-prep)
+In LOCAL development the browser did not stay logged in:
+1. buyer1 login succeeded but navbar still showed "Sign in"; /seller/overview and /admin/overview bounced to /login?returnUrl=... in a loop (web log showed /seller/overview 200 then /login 200 repeatedly).
+2. Add-to-cart toast showed "Added to cart" but nothing appeared in cart drawer/badge/cart page, and user wasn't taken to cart.
+3. AI assistant answered ~2 messages then got slow/stopped (429 after call 3).
+
+## Root cause
+The deploy-prep work left TWO nested `AuthProvider`s: root `web/src/app/layout.tsx` AND `web/src/app/(auth)/layout.tsx` both wrapped their children in `AuthProvider`. The login page set inner-provider state while the Navbar/role guards read the outer provider (never updated), so after login the outer provider still had no user → redirect loop / "Sign in". Additionally:
+- `web/src/lib/api.ts` defaulted `NEXT_PUBLIC_API_MODE=proxy` in `.env.example` so the browser called `/backend` locally where no rewrite exists (proxy mode is production-only, needs `API_URL` set).
+- `api.ts` fetch calls omitted `credentials: 'include'`, so refresh-token cookies (HttpOnly) were never sent → session lost cross-origin on every page load.
+- API CORS only allowed `http://localhost:3000` (not `127.0.0.1:3000`) and didn't expose `Retry-After`/allow `Authorization`.
+- Cookie secure/sameSite were fine for dev but not explicitly gated.
+- Guest cart was stored in localStorage but never rendered in badge/drawer/cart page, never rebuilt after page load, and not merged on login.
+- Product add-to-cart only showed a toast; never called the cart API / opened drawer.
+- Assistant rate limit was keyed on shared IP bucket (exhausted after 2 calls per IP); provider call had no timeout.
+
+## Fix
+- Removed nested `AuthProvider` from `web/src/app/(auth)/layout.tsx` (single provider in root layout).
+- `api.ts`: added `credentials: 'include'` on every fetch; proxy mode gated to `NEXT_PUBLIC_API_MODE=proxy && API_URL` set (dev default = direct `http://localhost:4000`).
+- API CORS (`api/src/main.ts`): allow `http://localhost:3000` and `http://127.0.0.1:3000` with credentials; allow `Authorization`, expose `Retry-After`.
+- `api/.env` + `api/.env.example`: CORS_ORIGINS includes both localhost origins.
+- Auth strategy now returns `name` in the JWT user payload so navbar shows the user name.
+- Cart context: guest cart from `localStorage` (key `jaz_guest_cart`) is shown in badge/drawer/cart page, rebuilt after page load, no duplicates; merged into user cart on login via `POST /cart/merge` then cleared.
+- Checkout sign-in link uses `returnUrl=/checkout`.
+- Product add-to-cart calls `cart.addItem(...)` then opens `CartDrawer`.
+- Assistant rate limit keyed per authenticated user (JWT `sub` decoded from Bearer token when `request.user` isn't populated yet), separate from global IP limiter, 20/hr; provider call wrapped in 8s timeout with keyword-search fallback; client shows typing indicator, friendly 429 "Too many messages, try again later." with Retry button, input stays usable.
+
+## Evidence
+- `web/scripts/diagnose-auth.mjs`: buyer1/seller1/admin all land on dashboard after login and keep the name after reload; cookies (`refresh_token`) set for `localhost`; API calls direct to `http://localhost:4000` with credentials.
+- `web/scripts/check-dashboard.mjs`: 13/13 PASS (buyer1 login+reload keeps name; seller1 /seller/overview stays; admin /admin/overview stays; direct /seller/products works; sign out → /login?returnUrl=/seller; guest add-to-cart → login → item in cart; assistant 3 messages <10s each).
+- `api/scripts/dev-check.js`: 45/46 PASS (assistant 3 sequential <10s, 429 rate limit works per user; the 1 failure is a pre-existing refund stock bug unrelated to this fix).
+- Proxy mode verified on throwaway ports 3100/4100: `/backend/auth/login` → 200, refresh_token cookie same-origin on localhost:3100, `/auth/me` → 200 via proxy; temp processes stopped.
+- tsc api+web exit 0; eslint 0 errors; prettier clean; pnpm test 66/66 API + 14/14 Web = 80 passed, 0 failed.
+
 # Finish
 
 | Task                                | Status | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |

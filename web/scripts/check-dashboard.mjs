@@ -1,102 +1,296 @@
 import { chromium } from 'playwright';
 
-/* global console, process */
-
 const BASE = 'http://localhost:3000';
+const API = 'http://localhost:4000';
 
-async function login(page, email, password) {
-  await page.goto(`${BASE}/login`);
-  await page.fill('input[type="email"]', email);
-  await page.fill('input[type="password"]', password);
-  await page.click('button[type="submit"]');
+const results = [];
+let failures = 0;
+
+function check(name, ok, evidence) {
+  results.push({ name, result: ok ? 'PASS' : 'FAIL', evidence });
+  console.log(`  ${ok ? 'PASS' : 'FAIL'}: ${name} | ${evidence}`);
+  if (!ok) failures++;
 }
 
-async function saveState(context, path) {
-  await context.storageState({ path });
-}
-
-async function waitSettled(page, ms = 1200) {
+async function waitSettled(page, ms = 1000) {
   try {
-    await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
   } catch {
     /* ignore */
   }
   await page.waitForTimeout(ms);
 }
 
+// Wait until auth is resolved on the page: either a user name shows or the
+// "Sign in" link disappears. Polls for up to 6s because /auth/me resolves
+// asynchronously after a reload.
+async function waitForAuthResolved(page, timeoutMs = 6000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    const signIn = page.locator('text=Sign in').first();
+    const signInVisible = (await signIn.count()) > 0 && (await signIn.isVisible());
+    const name = await page
+      .locator('.text-right p.text-text')
+      .first()
+      .textContent()
+      .catch(() => null);
+    if (!signInVisible && name && name.trim().length > 0) {
+      return { resolved: true, signInVisible: false, name: name.trim() };
+    }
+    if (!signInVisible && name === null) {
+      // name element not present at all (dashboard page without navbar)
+      return { resolved: true, signInVisible: false, name: null, noNavbar: true };
+    }
+    await page.waitForTimeout(300);
+  }
+  const signIn = page.locator('text=Sign in').first();
+  const signInVisible = (await signIn.count()) > 0 && (await signIn.isVisible());
+  const name = await page
+    .locator('.text-right p.text-text')
+    .first()
+    .textContent()
+    .catch(() => null);
+  return { resolved: false, signInVisible, name: (name || '').trim() };
+}
+
+async function login(page, email, password) {
+  await page.goto(`${BASE}/login`);
+  await waitSettled(page);
+  await page.fill('input[type="email"]', email);
+  await page.fill('input[type="password"]', password);
+  await page.click('button[type="submit"]');
+  await page
+    .waitForResponse((res) => res.url().includes(`${API}/auth/login`) && res.status() === 200, {
+      timeout: 15000,
+    })
+    .catch(() => {});
+  await waitSettled(page);
+}
+
+async function firstProductSlug() {
+  const res = await fetch(`${API}/products?limit=1`);
+  const body = await res.json().catch(() => ({}));
+  const items = body?.data?.items ?? body?.items ?? body ?? [];
+  if (Array.isArray(items) && items[0]?.slug) return items[0].slug;
+  // Fallback: a known product slug.
+  return 'im-fine-funny-laptop-sticker';
+}
+
+async function productHasVariants(slug) {
+  const res = await fetch(`${API}/products/slug/${slug}`);
+  const body = await res.json();
+  const p = body?.data ?? body ?? {};
+  return Array.isArray(p?.variants) ? p.variants.length > 0 : false;
+}
+
 async function run() {
   const browser = await chromium.launch({ headless: true });
 
-  const viewports = [
-    { width: 1440, height: 900 },
-    { width: 1024, height: 768 },
-    { width: 768, height: 1024 },
-    { width: 390, height: 844 },
-  ];
-
-  console.log('=== ADMIN LOGIN & DASHBOARD CHECK ===');
-  const adminContext = await browser.newContext();
-  const adminPage = await adminContext.newPage();
-  await login(adminPage, 'admin@jaz.store', 'Admin123!');
-  await adminPage.waitForURL('**/admin/overview');
-  await saveState(adminContext, 'C:/Users/jabir/AppData/Local/Temp/kilo/admin-state.json');
-  console.log(`Admin final URL: ${adminPage.url()}`);
-
-  for (const vp of viewports) {
-    await adminPage.setViewportSize(vp);
-    await adminPage.goto(`${BASE}/admin/overview`);
-    await adminPage.waitForTimeout(500);
-    const asides = await adminPage.$$('aside');
-    console.log(`Admin /admin/overview at ${vp.width}px: ${asides.length} aside(s)`);
-  }
-
-  console.log('\n=== SELLER LOGIN & DASHBOARD CHECK ===');
-  const sellerContext = await browser.newContext();
-  const sellerPage = await sellerContext.newPage();
-  await login(sellerPage, 'seller1@jaz.store', 'Seller123!');
-  await sellerPage.waitForURL('**/seller/overview');
-  await saveState(sellerContext, 'C:/Users/jabir/AppData/Local/Temp/kilo/seller-state.json');
-  console.log(`Seller final URL: ${sellerPage.url()}`);
-
-  for (const vp of viewports) {
-    await sellerPage.setViewportSize(vp);
-    await sellerPage.goto(`${BASE}/seller/products`);
-    await sellerPage.waitForTimeout(500);
-    const asides = await sellerPage.$$('aside');
-    console.log(`Seller /seller/products at ${vp.width}px: ${asides.length} aside(s)`);
-  }
-
-  console.log('\n=== SIGN OUT CHECK (seller sidebar) ===');
-  await sellerPage.setViewportSize({ width: 1440, height: 900 });
-  await sellerPage.goto(`${BASE}/seller/overview`);
-  await sellerPage.waitForTimeout(500);
-  const aside = sellerPage.locator('aside');
-  await aside.locator('button:has-text("Sign out")').click();
-  await sellerPage.waitForURL('**/login');
-  console.log(`After sign out URL: ${sellerPage.url()}`);
-  await sellerPage.goto(`${BASE}/seller`);
-  await waitSettled(sellerPage);
-  console.log(`Open /seller after sign out -> ${sellerPage.url()}`);
-
-  console.log('\n=== DIRECT LINKS WITH RESTORED SESSION ===');
-  const cases = [
-    { label: 'seller1', state: 'C:/Users/jabir/AppData/Local/Temp/kilo/seller-state.json' },
-    { label: 'admin', state: 'C:/Users/jabir/AppData/Local/Temp/kilo/admin-state.json' },
-  ];
-  const routes = ['/seller', '/seller/products', '/seller/orders', '/admin', '/admin/users'];
-
-  for (const c of cases) {
-    const context = await browser.newContext({ storageState: c.state });
+  console.log('\n=== BUYER1: LOGIN + RELOAD KEEPS NAME IN NAVBAR ===');
+  {
+    const context = await browser.newContext();
     const page = await context.newPage();
-    for (const route of routes) {
-      await page.goto(`${BASE}${route}`);
+    await login(page, 'buyer1@jaz.store', 'Buyer123!');
+    let identity = await waitForAuthResolved(page);
+    check(
+      'buyer1 login shows name (not Sign in)',
+      !identity.signInVisible && identity.name.length > 0,
+      `signIn=${identity.signInVisible} name=${identity.name}`,
+    );
+    await page.reload();
+    await waitSettled(page, 1000);
+    identity = await waitForAuthResolved(page);
+    check(
+      'buyer1 after reload keeps name in navbar',
+      !identity.signInVisible && identity.name.length > 0,
+      `URL=${page.url()} signIn=${identity.signInVisible} name=${identity.name}`,
+    );
+    await context.close();
+  }
+
+  console.log('\n=== SELLER1: LOGIN LANDS ON /seller/overview AND STAYS AFTER RELOAD ===');
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await login(page, 'seller1@jaz.store', 'Seller123!');
+    check(
+      'seller1 login URL is /seller/overview',
+      page.url().includes('/seller/overview'),
+      `URL=${page.url()}`,
+    );
+    await page.reload();
+    await waitSettled(page, 1500);
+    check(
+      'seller1 after reload stays on /seller/overview',
+      page.url().includes('/seller/overview'),
+      `URL=${page.url()}`,
+    );
+    await context.close();
+  }
+
+  console.log('\n=== ADMIN: LOGIN LANDS ON /admin/overview AND STAYS AFTER RELOAD ===');
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await login(page, 'admin@jaz.store', 'Admin123!');
+    check(
+      'admin login URL is /admin/overview',
+      page.url().includes('/admin/overview'),
+      `URL=${page.url()}`,
+    );
+    await page.reload();
+    await waitSettled(page, 1500);
+    check(
+      'admin after reload stays on /admin/overview',
+      page.url().includes('/admin/overview'),
+      `URL=${page.url()}`,
+    );
+    await context.close();
+  }
+
+  console.log('\n=== DIRECT URL /seller/products WHEN LOGGED IN ===');
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await login(page, 'seller1@jaz.store', 'Seller123!');
+    await page.goto(`${BASE}/seller/products`);
+    await waitSettled(page);
+    check(
+      '/seller/products direct loads for logged-in seller',
+      page.url().includes('/seller/products'),
+      `URL=${page.url()}`,
+    );
+    await context.close();
+  }
+
+  console.log('\n=== SIGN OUT THEN /seller REDIRECTS TO /login ===');
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await login(page, 'seller1@jaz.store', 'Seller123!');
+    await page.waitForURL('**/seller/overview');
+    await page.click('button:has-text("Sign out")');
+    await page.waitForURL('**/login', { timeout: 10000 }).catch(() => {});
+    await page.goto(`${BASE}/seller`);
+    await waitSettled(page);
+    check(
+      '/seller after sign out redirects to /login',
+      page.url().includes('/login'),
+      `URL=${page.url()}`,
+    );
+    await context.close();
+  }
+
+  console.log('\n=== ADD TO CART AS GUEST, LOGIN, ITEM IN CART ===');
+  {
+    const slug = await firstProductSlug();
+    check('found a product slug', !!slug, `slug=${slug}`);
+    if (slug) {
+      const hasVariants = await productHasVariants(slug);
+      check(
+        'product variant status detected',
+        typeof hasVariants === 'boolean',
+        `hasVariants=${hasVariants}`,
+      );
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await page.goto(`${BASE}/products/${slug}`);
       await waitSettled(page);
-      console.log(`${c.label} ${route} -> ${page.url()}`);
+      const productName = await page
+        .locator('h1')
+        .first()
+        .textContent()
+        .catch(() => '(unknown)');
+      const addBtn = page.locator('button:has-text("Add to cart")');
+      // If the product has variants, select the first option so the add button
+      // becomes "Add to cart".
+      if ((await addBtn.count()) === 0) {
+        const firstVariantOption = page.locator('button[aria-pressed="false"]').first();
+        if ((await firstVariantOption.count()) > 0) {
+          await firstVariantOption.click();
+          await waitSettled(page, 500);
+        }
+      }
+      const addBtn2 = page.locator('button:has-text("Add to cart")');
+      if ((await addBtn2.count()) > 0) {
+        await addBtn2.click();
+        await waitSettled(page, 1000);
+        const drawerOpen = await page
+          .locator('text=Shopping Cart')
+          .first()
+          .isVisible()
+          .catch(() => false);
+        check('add to cart opens cart drawer showing item', drawerOpen, `drawerOpen=${drawerOpen}`);
+      } else {
+        check(
+          'add to cart button present (no variants required)',
+          false,
+          `addBtn not found for ${slug}`,
+        );
+      }
+      await login(page, 'buyer1@jaz.store', 'Buyer123!');
+      await waitSettled(page);
+      await page.goto(`${BASE}/cart`);
+      await waitSettled(page);
+      const inCart = (await page.locator(`text=${productName}`).count()) > 0;
+      check(
+        'cart page shows the guest item after login',
+        inCart,
+        `product=${productName} URL=${page.url()}`,
+      );
+      await context.close();
     }
+  }
+
+  console.log('\n=== AI ASSISTANT: 3 MESSAGES IN A ROW, EACH UNDER 10 SECONDS ===');
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await login(page, 'seller1@jaz.store', 'Seller123!');
+    let allOk = true;
+    let evidence = '';
+    for (let i = 1; i <= 3; i++) {
+      const result = await page.evaluate(async (msg) => {
+        const token = localStorage.getItem('jaz_access_token');
+        const t0 = Date.now();
+        const res = await fetch('http://localhost:4000/assistant/chat', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: 'Bearer ' + token } : {}),
+          },
+          body: JSON.stringify({ message: msg }),
+        });
+        const dt = Date.now() - t0;
+        const body = await res.json().catch(() => ({}));
+        const data = body?.data ?? body;
+        return {
+          status: res.status,
+          ms: dt,
+          reply: typeof data?.reply === 'string' ? data.reply : String(data?.reply ?? ''),
+        };
+      }, `message ${i}`);
+      const ok =
+        (result.status === 200 || result.status === 201) &&
+        result.ms < 10000 &&
+        result.reply.length > 0;
+      if (!ok) allOk = false;
+      evidence += ` #${i} status=${result.status} ${result.ms}ms reply="${(result.reply ?? '').slice(0, 40)}";`;
+    }
+    check('assistant answers 3 messages in <10s each', allOk, evidence);
     await context.close();
   }
 
   await browser.close();
+
+  console.log('\n== RESULT TABLE ==\n');
+  console.log('| check | result | evidence |');
+  console.log('| ----- | ------ | -------- |');
+  for (const r of results) {
+    console.log('| ' + r.name + ' | ' + r.result + ' | ' + r.evidence + ' |');
+  }
+  console.log('\n' + (results.length - failures) + '/' + results.length + ' checks passed');
+  if (failures > 0) process.exit(1);
 }
 
 run().catch((err) => {

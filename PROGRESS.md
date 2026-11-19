@@ -99,4 +99,4 @@ Paste the four scores (Performance, Accessibility, Best Practices, SEO) for each
 | ----- | ------ | -------- |
 | F3 | DONE | Committed `39694e2` + `3a69c19`; tsc api+web exit 0; `docker compose config` UNVERIFIED (no Docker installed). |
 | F4 | DONE | Committed `564fbd9`; eslint 0 errors; prettier clean; tsc exit 0; pnpm test 80 passed/0 failed; secret scan clean; no .env tracked. |
-| F5 | UNVERIFIED | Commands written above; awaiting manual Lighthouse measurement by user. |
+| F5 | UNVERIFIED | Commands written above; awaiting manual Lighthouse measurement by user. NOTE: user message contained only placeholders ("<paste scores...>", "<paste>"), no actual measured scores. Cannot fix specific audits or claim improvements without real numbers. Fix categories requested: image sizes/priority, unused JS, layout shift (CLS), contrast against palette (#0A0E1A bg, #121829 surface, #2F6BFF accent, #6C9CFF hover, #FFFFFF text, #8A93A6 muted), missing labels/alt text, heading order (h1→h2→h3). When scores are pasted: fix one issue at a time, commit, tell user to `pnpm --filter web build` + `pnpm --filter web start`, re-run Lighthouse, report measured numbers only. |

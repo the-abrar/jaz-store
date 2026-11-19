@@ -1,5 +1,18 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-const FETCH_TIMEOUT_MS = 8000;
+const API_MODE = process.env.NEXT_PUBLIC_API_MODE; // 'proxy' → same-origin /backend proxy; unset → direct API call
+
+function resolveApiBase(): string {
+  // Production proxy mode: only when explicitly opted in AND API_URL is set.
+  // The browser calls /backend on the web origin and Next.js rewrites it
+  // server-side to API_URL (refresh-token cookies flow through the proxy as
+  // same-origin cookies). SSR calls the API directly.
+  // Local development (default): call the API directly at NEXT_PUBLIC_API_URL.
+  if (API_MODE === 'proxy' && process.env.API_URL) {
+    return typeof window !== 'undefined' ? '/backend' : process.env.API_URL!;
+  }
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+}
+
+export const API_URL = resolveApiBase();
 
 export interface ApiError extends Error {
   status?: number;
@@ -39,11 +52,12 @@ export async function api(input: string, init: RequestInitWithAuth = {}): Promis
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
 
   try {
     const response = await fetch(`${API_URL}${input}`, {
       ...init,
+      credentials: 'include',
       headers,
       signal: controller.signal,
     });

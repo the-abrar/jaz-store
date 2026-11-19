@@ -32,6 +32,6 @@ export class JwtAccessStrategy extends PassportStrategy(Strategy, 'jwt') {
     if (user.banned) {
       throw new UnauthorizedException('Account is banned. Contact support.');
     }
-    return { sub: user.id, email: user.email, role: user.role };
+    return { sub: user.id, email: user.email, name: user.name, role: user.role };
   }
 }

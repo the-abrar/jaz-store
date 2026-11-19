@@ -17,7 +17,9 @@ export function AssistantChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<{ message: string; status?: number } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastInputRef = useRef('');
 
   const close = () => setOpen(false);
 
@@ -37,19 +39,22 @@ export function AssistantChat() {
     scrollToBottom();
   }, [messages]);
 
-  const sendMessage = async () => {
-    if (!input.trim() || loading) return;
+  const sendMessage = async (message?: string) => {
+    const text = message ?? input;
+    if (!text.trim() || loading) return;
+    lastInputRef.current = text;
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
       role: 'user',
-      content: input,
+      content: text,
     };
     setMessages((prev) => [...prev, userMessage]);
     setInput('');
     setLoading(true);
+    setError(null);
 
     try {
-      const res = await apiClient.post('/assistant/chat', { message: input });
+      const res = await apiClient.post('/assistant/chat', { message: text });
       const assistantMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
@@ -57,18 +62,29 @@ export function AssistantChat() {
         products: res.products,
       };
       setMessages((prev) => [...prev, assistantMessage]);
-    } catch {
+    } catch (err: any) {
+      const msg =
+        err.status === 429
+          ? 'Too many messages, try again later.'
+          : 'Sorry, I could not reach the assistant. Please try again later.';
+      setError({ message: msg, status: err.status });
       setMessages((prev) => [
         ...prev,
         {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          content: 'Sorry, I could not reach the assistant. Please try again later.',
+          content: msg,
         },
       ]);
     } finally {
       setLoading(false);
     }
+  };
+
+  const retry = () => {
+    if (!lastInputRef.current.trim() || loading) return;
+    setError(null);
+    sendMessage(lastInputRef.current);
   };
 
   const toggle = () => {
@@ -139,6 +155,18 @@ export function AssistantChat() {
                 <div className="flex gap-2">
                   <div className="bg-accent h-3 w-3 animate-pulse rounded-full" />
                   <span className="text-muted text-xs">Assistant is typing...</span>
+                </div>
+              )}
+              {error && (
+                <div className="flex gap-2">
+                  <span className="text-xs text-red-400">{error.message}</span>
+                  <button
+                    onClick={retry}
+                    disabled={loading}
+                    className="text-accent hover:text-accent-hover text-xs underline underline-offset-4"
+                  >
+                    Retry
+                  </button>
                 </div>
               )}
               <div ref={messagesEndRef} />

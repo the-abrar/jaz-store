@@ -120,6 +120,8 @@ module.exports = [
       'out/',
       'coverage/',
       '*.sql',
+      'web/scripts/**',
+      'api/scripts/**',
       'scripts/',
       'pnpm-lock.yaml',
     ],

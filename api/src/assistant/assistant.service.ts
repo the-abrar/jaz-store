@@ -7,6 +7,7 @@ const ASSISTANT_PROVIDER = process.env.ASSISTANT_PROVIDER ?? 'openai';
 const ASSISTANT_API_KEY = process.env.ASSISTANT_API_KEY ?? '';
 const ASSISTANT_MODEL = process.env.ASSISTANT_MODEL ?? 'gpt-4o-mini';
 const ASSISTANT_BASE_URL = process.env.ASSISTANT_BASE_URL ?? 'https://api.openai.com/v1';
+const PROVIDER_TIMEOUT_MS = 8000;
 
 export interface ProductSearchResult {
   id: string;
@@ -205,7 +206,10 @@ export class AssistantService {
     if (this.provider) {
       try {
         const systemPrompt = buildSystemPrompt(productResults);
-        reply = await this.provider.chat(systemPrompt, sanitized);
+        const timeout = new Promise<never>((_resolve, reject) => {
+          setTimeout(() => reject(new Error('Assistant provider timed out')), PROVIDER_TIMEOUT_MS);
+        });
+        reply = await Promise.race([this.provider.chat(systemPrompt, sanitized), timeout]);
         if (!reply || reply.trim().length === 0) {
           throw new Error('Empty reply from provider');
         }

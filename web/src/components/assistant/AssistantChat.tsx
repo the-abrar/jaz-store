@@ -15,7 +15,7 @@ interface ChatMessage {
   products?: Array<{ id: string; name: string; slug: string; price: number }>;
 }
 
-const QUICK_CHIPS = ['Show me watches', 'Under Rs. 2,000', 'Gift ideas', 'Best sellers'];
+const QUICK_CHIPS = ['Show me watches', 'Under Rs. 2,000', 'Gift ideas', 'Caps'];
 
 export function AssistantChat() {
   const { currency } = useCurrency();
@@ -49,6 +49,7 @@ export function AssistantChat() {
     const text = message ?? input;
     if (!text.trim() || loading) return;
     lastInputRef.current = text;
+    const history = messages.slice(-6);
     const userMessage: ChatMessage = {
       id: Date.now().toString(),
       role: 'user',
@@ -60,7 +61,7 @@ export function AssistantChat() {
     setError(null);
 
     try {
-      const res = await apiClient.post('/assistant/chat', { message: text });
+      const res = await apiClient.post('/assistant/chat', { message: text, messages: history });
       const assistantMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
@@ -74,6 +75,14 @@ export function AssistantChat() {
         err.status === 429
           ? 'Too many messages, please wait a moment.'
           : 'Sorry, I could not reach the assistant. Please try again later.';
+      // Always render an assistant message so the user is never left with nothing.
+      const assistantMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: msg,
+        products: [],
+      };
+      setMessages((prev) => [...prev, assistantMessage]);
       setError({ message: msg, retryable });
     } finally {
       setLoading(false);

@@ -6,7 +6,7 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { RateLimit } from '../common/decorators';
+import { RateLimit, RateLimits } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 import { RateLimitInterceptor } from '../common/interceptors/rate-limit.interceptor';
@@ -24,7 +24,7 @@ export class AssistantController {
   @Post('chat')
   @UseGuards(JwtAuthGuard)
   @UseInterceptors(RateLimitInterceptor)
-  @RateLimit(20, 3600)
+  @RateLimits({ points: 20, durationSeconds: 3600 }, { points: 6, durationSeconds: 60 })
   async chat(@User() user: any, @Body() body: ChatDto): Promise<AssistantResponse> {
     if (!body.message || body.message.trim().length === 0) {
       return { reply: 'Please ask a question about our products.', products: [] };

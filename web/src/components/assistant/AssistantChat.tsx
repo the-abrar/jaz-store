@@ -1,9 +1,12 @@
 'use client';
 
+import { ProductCard } from '@/components/products/ProductCard';
 import { apiClient } from '@/lib/api';
+import { useCurrency } from '@/lib/contexts/currency-context';
+import { convertPrice, formatPrice } from '@/lib/utils';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bot, ChevronDown, Send, X } from 'lucide-react';
+import { ArrowRight, Bot, ChevronDown, Send, X } from 'lucide-react';
 
 interface ChatMessage {
   id: string;
@@ -12,12 +15,15 @@ interface ChatMessage {
   products?: Array<{ id: string; name: string; slug: string; price: number }>;
 }
 
+const QUICK_CHIPS = ['Show me watches', 'Under Rs. 2,000', 'Gift ideas', 'Best sellers'];
+
 export function AssistantChat() {
+  const { currency } = useCurrency();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<{ message: string; status?: number } | null>(null);
+  const [error, setError] = useState<{ message: string; retryable: boolean } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastInputRef = useRef('');
 
@@ -63,19 +69,12 @@ export function AssistantChat() {
       };
       setMessages((prev) => [...prev, assistantMessage]);
     } catch (err: any) {
+      const retryable = err.status !== 429;
       const msg =
         err.status === 429
-          ? 'Too many messages, try again later.'
+          ? 'Too many messages, please wait a moment.'
           : 'Sorry, I could not reach the assistant. Please try again later.';
-      setError({ message: msg, status: err.status });
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: msg,
-        },
-      ]);
+      setError({ message: msg, retryable });
     } finally {
       setLoading(false);
     }
@@ -94,6 +93,31 @@ export function AssistantChat() {
     });
   };
 
+  const renderProducts = (products: ChatMessage['products']) => {
+    if (!products || products.length === 0) return null;
+    return (
+      <div className="mt-3 flex flex-col gap-3">
+        {products.map((p) => {
+          const price = convertPrice(Number(p.price), currency);
+          return (
+            <ProductCard
+              key={p.id}
+              product={{
+                id: p.id,
+                name: p.name,
+                slug: p.slug,
+                category: null,
+                price: p.price,
+                stock: 1,
+              }}
+              wishlistEnabled={false}
+            />
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <div className="fixed bottom-6 right-6 z-50">
       <button
@@ -110,7 +134,7 @@ export function AssistantChat() {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="bg-background absolute bottom-20 right-0 flex w-80 flex-col overflow-hidden rounded-2xl border border-white/10 shadow-2xl"
+            className="bg-background absolute bottom-20 right-0 flex w-[320px] max-w-[90vw] flex-col overflow-hidden rounded-2xl border border-white/10 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-white/10 bg-white/5 px-4 py-3">
               <div className="flex items-center gap-2">
@@ -120,7 +144,7 @@ export function AssistantChat() {
               <button
                 onClick={toggle}
                 className="text-muted rounded-md p-1.5 transition-colors hover:bg-white/10 hover:text-white"
-                aria-label="Close"
+                aria-label="Close assistant"
               >
                 <X size={16} strokeWidth={2.5} />
               </button>
@@ -129,9 +153,20 @@ export function AssistantChat() {
             <div className="flex-1 space-y-3 overflow-y-auto p-4">
               {messages.length === 0 && (
                 <div className="py-4 text-center">
-                  <p className="text-muted text-xs">
+                  <p className="text-muted text-center text-xs">
                     Ask about our products. AI assistant, may make mistakes.
                   </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    {QUICK_CHIPS.map((chip) => (
+                      <button
+                        key={chip}
+                        onClick={() => sendMessage(chip)}
+                        className="text-muted rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs transition-colors hover:bg-white/10 hover:text-white"
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
               {messages.map((msg) => (
@@ -140,7 +175,7 @@ export function AssistantChat() {
                   className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
                 >
                   <div
-                    className={cn(
+                    className={cnProducts(
                       'max-w-[80%] break-words rounded-lg p-3 text-sm shadow-sm',
                       msg.role === 'user'
                         ? 'bg-accent text-right text-white'
@@ -148,6 +183,7 @@ export function AssistantChat() {
                     )}
                   >
                     {msg.content}
+                    {msg.products && renderProducts(msg.products)}
                   </div>
                 </div>
               ))}
@@ -160,13 +196,15 @@ export function AssistantChat() {
               {error && (
                 <div className="flex gap-2">
                   <span className="text-xs text-red-400">{error.message}</span>
-                  <button
-                    onClick={retry}
-                    disabled={loading}
-                    className="text-accent hover:text-accent-hover text-xs underline underline-offset-4"
-                  >
-                    Retry
-                  </button>
+                  {error.retryable && (
+                    <button
+                      onClick={retry}
+                      disabled={loading}
+                      className="text-accent hover:text-accent-hover text-xs underline underline-offset-4"
+                    >
+                      Retry
+                    </button>
+                  )}
                 </div>
               )}
               <div ref={messagesEndRef} />
@@ -182,7 +220,7 @@ export function AssistantChat() {
               >
                 <input
                   type="text"
-                  aria-label="Ask about products..."
+                  aria-label="Ask about products"
                   placeholder="Ask about products..."
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -197,6 +235,9 @@ export function AssistantChat() {
                   <Send size={16} strokeWidth={2} />
                 </button>
               </form>
+              <p className="text-muted mt-2 text-center text-xs">
+                AI assistant, may make mistakes.
+              </p>
             </div>
           </motion.div>
         )}
@@ -205,6 +246,6 @@ export function AssistantChat() {
   );
 }
 
-function cn(...classes: (string | boolean | undefined | null)[]): string {
+function cnProducts(...classes: (string | boolean | undefined | null)[]): string {
   return classes.filter(Boolean).join(' ');
 }

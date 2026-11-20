@@ -1,6 +1,8 @@
 'use client';
 
 import { StaggeredItem } from '@/components/animations/motion-variants';
+import { HeroCarousel } from '@/components/hero/HeroCarousel';
+import { ProductCard } from '@/components/products/ProductCard';
 import { Button } from '@/components/ui/button';
 import { ProductImage } from '@/components/ui/image';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -26,6 +28,7 @@ interface Product {
   stock: number;
   images: Array<{ url: string }>;
   isFeatured?: boolean;
+  category: { name: string } | null;
   seller?: { name: string; sellerProfile?: { storeName: string; slug: string } | null };
 }
 
@@ -152,10 +155,7 @@ export default function HomePage() {
                 <div className="bg-accent/40 absolute -inset-1 rounded-xl blur-xl" />
               </div>
               <h1 className="text-text mt-6 text-5xl font-black leading-tight tracking-tight md:text-6xl">
-                Premium essentials,{' '}
-                <span className="from-accent via-accent/80 to-hover clip-text bg-gradient-to-r text-transparent">
-                  designed for you
-                </span>
+                Premium essentials, <span className="text-gradient">designed for you</span>
               </h1>
             </StaggeredItem>
             <StaggeredItem index={2}>
@@ -183,31 +183,7 @@ export default function HomePage() {
           </div>
 
           <div className="relative h-[440px]">
-            <StaggeredItem index={4} className="relative">
-              <div className="bg-accent/20 absolute inset-0 rounded-2xl blur-3xl" />
-              <div className="rounded-card relative h-full overflow-hidden border">
-                <ProductImage
-                  src={featured[0]?.images?.[0]?.url ?? '/images/ACC-CAP-012/CAP1.png'}
-                  alt={featured[0]?.name ?? 'Featured'}
-                  width={600}
-                  height={600}
-                  className="h-full w-full object-cover"
-                  priority
-                />
-                <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/80 to-transparent p-6">
-                  <h3 className="text-2xl font-semibold">
-                    {featured[0]?.name ?? 'Featured product'}
-                  </h3>
-                  <p className="text-muted">{formatPrice(featured[0]?.price ?? 0)}</p>
-                </div>
-              </div>
-            </StaggeredItem>
-            <StaggeredItem
-              index={5}
-              className="glass rounded-card absolute bottom-12 right-0 -z-10 w-64 border p-4"
-            >
-              <p className="text-muted text-sm">Inspired by detail.</p>
-            </StaggeredItem>
+            <HeroCarousel products={featured} />
           </div>
         </div>
       </div>
@@ -226,51 +202,23 @@ export default function HomePage() {
           </div>
           <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
             {featured.map((product) => (
-              <div
-                key={product.id}
-                className="animate-[fadeIn_0.5s_ease-out_forwards] opacity-0"
-                style={{ animationDelay: `${featured.indexOf(product) * 0.08}s` }}
-              >
-                <Link
-                  href={`/products/${product.slug}`}
-                  className="glass rounded-card hover:border-accent/50 hover:shadow-accent flex h-full flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-[4px]"
-                >
-                  <div className="relative h-48 overflow-hidden">
-                    <ProductImage
-                      src={product.images?.[0]?.url ?? '/images/ACC-CAP-012/CAP1.png'}
-                      alt={product.name}
-                      width={400}
-                      height={400}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div className="flex flex-grow flex-col p-5">
-                    <span className="text-accent mb-2 text-xs font-medium">
-                      {product.stock > 0 ? 'In stock' : 'Out of stock'}
-                    </span>
-                    {product.seller?.name && (
-                      <p className="text-muted text-xs">
-                        by{' '}
-                        {product.seller?.sellerProfile?.slug ? (
-                          <Link
-                            href={`/stores/${product.seller.sellerProfile.slug}`}
-                            className="text-accent hover:text-accent-hover font-medium"
-                          >
-                            {product.seller.name}
-                          </Link>
-                        ) : (
-                          product.seller.name
-                        )}
-                      </p>
-                    )}
-                    <h3 className="text-text font-semibold">{product.name}</h3>
-                    <div className="mt-auto flex items-baseline gap-2 pt-4">
-                      <span className="text-text text-xl font-bold">
-                        {formatPrice(product.price)}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+              <div key={product.id}>
+                <ProductCard
+                  product={{
+                    id: product.id,
+                    name: product.name,
+                    slug: product.slug,
+                    category: product.category ?? null,
+                    price: product.price,
+                    stock: product.stock,
+                    images: product.images,
+                    isFeatured: product.isFeatured,
+                    seller: {
+                      name: product.seller?.name ?? '',
+                      sellerProfile: product.seller?.sellerProfile ?? null,
+                    },
+                  }}
+                />
               </div>
             ))}
           </div>

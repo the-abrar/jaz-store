@@ -1,10 +1,10 @@
 'use client';
 
+import { ProductCard } from '@/components/products/ProductCard';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Heart, ShoppingBag } from 'lucide-react';
@@ -127,42 +127,21 @@ export default function WishlistPage() {
       ) : (
         <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-4">
           {items.map((item) => (
-            <div
-              key={item.id}
-              className="glass rounded-card hover:border-accent/50 hover:shadow-accent flex h-full flex-col overflow-hidden border transition-all duration-300"
-            >
-              <div className="group relative h-48 overflow-hidden">
-                <Link href={`/products/${item.product.slug}`} className="block h-full w-full">
-                  <img
-                    src={item.product.images?.[0]?.url ?? '/images/ACC-CAP-012/CAP1.png'}
-                    alt={item.product.name}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                </Link>
-                <button
-                  onClick={() => toggleItem(item.product.id)}
-                  className="hover:bg-accent absolute right-3 top-3 rounded-full bg-black/60 p-1.5 text-white transition-colors"
-                  aria-label="Remove from wishlist"
-                >
-                  <Heart size={20} strokeWidth={2.5} fill="currentColor" />
-                </button>
-              </div>
-              <div className="flex flex-grow flex-col p-5">
-                <h3 className="text-text font-medium">{item.product.name}</h3>
-                <div className="mt-auto flex items-baseline gap-2 pt-4">
-                  <span className="text-text text-xl font-bold">
-                    {formatPrice(item.product.price)}
-                  </span>
-                </div>
-              </div>
-              <div className="border-t border-white/10 p-4">
-                <Link
-                  href={`/products/${item.product.slug}`}
-                  className="text-accent w-full rounded-md border border-white/10 bg-white/5 px-4 py-2 text-center text-sm font-medium transition-colors hover:bg-white/5"
-                >
-                  View Product
-                </Link>
-              </div>
+            <div key={item.id}>
+              <ProductCard
+                product={{
+                  id: item.product.id,
+                  name: item.product.name,
+                  slug: item.product.slug,
+                  category: null,
+                  price: item.product.price,
+                  stock: 1,
+                  images: item.product.images,
+                }}
+                wishlistEnabled
+                wishlisted={true}
+                onToggleWishlist={removeItem}
+              />
             </div>
           ))}
         </div>

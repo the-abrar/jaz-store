@@ -46,7 +46,7 @@ export function CartDrawer({ onClose }: { onClose?: () => void } = {}) {
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-        className="glass shadow-card fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-white/10"
+        className="glass-strong shadow-card fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-white/10"
       >
         <div className="flex items-center justify-between p-6">
           <h2 className="text-text text-xl font-bold">Shopping Cart</h2>

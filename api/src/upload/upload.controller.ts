@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Role } from '@prisma/client';
-import { Roles } from '../common/decorators';
+import { RateLimit, Roles } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 import { UploadService } from './upload.service';
@@ -22,6 +22,7 @@ export class UploadController {
   @Post('product')
   @UseGuards(JwtAuthGuard)
   @Roles(Role.SELLER, Role.ADMIN)
+  @RateLimit(30, 60)
   @UseInterceptors(FileInterceptor('file'))
   async uploadProductImage(@UploadedFile() file: Express.Multer.File, @User() user: any) {
     const result = await this.upload.uploadFile(file);
@@ -30,6 +31,7 @@ export class UploadController {
 
   @Post('review')
   @UseGuards(JwtAuthGuard)
+  @RateLimit(30, 60)
   @UseInterceptors(FileInterceptor('file'))
   async uploadReviewImage(@UploadedFile() file: Express.Multer.File, @User() user: any) {
     const result = await this.upload.uploadFile(file);
@@ -39,6 +41,7 @@ export class UploadController {
   @Post('logo')
   @UseGuards(JwtAuthGuard)
   @Roles(Role.SELLER, Role.ADMIN)
+  @RateLimit(30, 60)
   @UseInterceptors(FileInterceptor('file'))
   async uploadSellerLogo(@UploadedFile() file: Express.Multer.File, @User() user: any) {
     const result = await this.upload.uploadFile(file);
@@ -47,6 +50,7 @@ export class UploadController {
 
   @Post('avatar')
   @UseGuards(JwtAuthGuard)
+  @RateLimit(30, 60)
   @UseInterceptors(FileInterceptor('file'))
   async uploadUserAvatar(@UploadedFile() file: Express.Multer.File, @User() user: any) {
     const result = await this.upload.uploadFile(file);

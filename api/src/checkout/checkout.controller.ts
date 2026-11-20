@@ -11,13 +11,13 @@ export class CheckoutController {
   constructor(private checkout: CheckoutService) {}
 
   @Post('coupon/validate')
-  @RateLimit(10, 60)
+  @RateLimit(30, 60)
   async validateCoupon(@User() user: any, @Body() dto: CouponValidateDto) {
     return this.checkout.validateCoupon(dto.code, user.sub);
   }
 
   @Post('order')
-  @RateLimit(5, 60)
+  @RateLimit(20, 60)
   async createOrder(@User() user: any, @Body() dto: CheckoutDto) {
     const order = await this.checkout.checkout(user.sub, dto, dto.cardNumber);
     await this.checkout.notifyOrderPlaced(order.id, user.sub);

@@ -6,6 +6,7 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { config } from '../../config/env';
 import { Request, Response } from 'express';
 import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { Observable } from 'rxjs';
@@ -15,11 +16,6 @@ interface RateLimitMetadata {
   durationSeconds: number;
 }
 
-const defaultLimits: RateLimitMetadata = { points: 5, durationSeconds: 60 };
-
-// Limiter instances are shared across requests (keyed by points:duration).
-// Creating one per request would reset the counter every time and never
-// produce 429 responses.
 const limiterCache = new Map<string, RateLimiterMemory>();
 
 function getLimiter(points: number, durationSeconds: number, route: string): RateLimiterMemory {
@@ -53,13 +49,10 @@ function decodeJwtSub(token: string): string | undefined {
 }
 
 function extractUserSub(request: Request): string | undefined {
-  // Prefer the user already attached by the JwtAuthGuard.
   const user = (request as any).user;
   if (user && (user.sub ?? user.id)) {
     return String(user.sub ?? user.id);
   }
-  // Fallback: decode the bearer token without verification so that per-user
-  // keying works regardless of when the guard populates request.user.
   try {
     const auth = request.headers.authorization ?? '';
     const token = auth.startsWith('Bearer ') ? auth.slice(7) : undefined;
@@ -70,39 +63,75 @@ function extractUserSub(request: Request): string | undefined {
   return undefined;
 }
 
+function rateLimit429(response: Response, retryAfter: number): never {
+  response.setHeader('Retry-After', String(Math.max(retryAfter, 1)));
+  throw new HttpException(
+    {
+      statusCode: 429,
+      message: 'Too many requests. Please slow down and try again later.',
+      error: 'Rate limit exceeded',
+    },
+    429,
+  );
+}
+
+function isExemptPath(url: string): boolean {
+  const path = url.split('?')[0];
+  return path === '/health' || path.startsWith('/uploads/');
+}
+
 @Injectable()
 export class RateLimitInterceptor implements NestInterceptor {
   constructor(private readonly reflector: Reflector) {}
 
   async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<any>> {
+    if (!config.rateLimitEnabled) {
+      return next.handle();
+    }
+
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
+
+    if (isExemptPath(request.url)) {
+      return next.handle();
+    }
 
     const meta =
       this.reflector.get<RateLimitMetadata>('rateLimit', context.getHandler()) ??
       this.reflector.get<RateLimitMetadata>('rateLimit', context.getClass()) ??
-      defaultLimits;
+      null;
+    const multiMeta =
+      this.reflector.get<RateLimitMetadata[]>('rateLimits', context.getHandler()) ??
+      this.reflector.get<RateLimitMetadata[]>('rateLimits', context.getClass()) ??
+      null;
 
     const route = request.route?.path ?? request.url;
     const ip = request.ip ?? request.socket?.remoteAddress ?? 'unknown';
     const sub = extractUserSub(request);
-    // Per authenticated user (fall back to IP for guests), separate from the
-    // global limiter; keyed per route so each route has its own bucket.
-    const key = sub ? `rate_limit:user:${sub}:${route}` : `rate_limit:ip:${ip}:${route}`;
 
-    // Limiter instances are shared per (points, duration, route) so that
-    // routes with identical limits still get independent buckets.
-    const limiter = getLimiter(meta.points, meta.durationSeconds, route);
+    const allLimits: RateLimitMetadata[] = [];
+    if (meta) allLimits.push(meta);
+    if (multiMeta) allLimits.push(...multiMeta);
 
+    // Per-authenticated-user (fall back to IP for guests) per-route limiters.
+    for (const limit of allLimits) {
+      const userKey = sub ? `rate_limit:user:${sub}:${route}` : `rate_limit:ip:${ip}:${route}`;
+      const limiter = getLimiter(limit.points, limit.durationSeconds, route);
+      try {
+        await limiter.consume(userKey, 1);
+      } catch (err: any) {
+        const retryAfter = Math.ceil((err?.msBeforeNext ?? 0) / 1000);
+        rateLimit429(response, retryAfter);
+      }
+    }
+
+    // Global IP limiter (separate from per-route buckets).
+    const globalLimiter = getLimiter(config.rateLimitGlobalPerMin, 60, 'global');
     try {
-      await limiter.consume(key, 1);
+      await globalLimiter.consume(`rate_limit:global:ip:${ip}`, 1);
     } catch (err: any) {
       const retryAfter = Math.ceil((err?.msBeforeNext ?? 0) / 1000);
-      response.setHeader('Retry-After', String(Math.max(retryAfter, 1)));
-      throw new HttpException(
-        { statusCode: 429, message: 'Too many requests', error: 'Rate limit exceeded' },
-        429,
-      );
+      rateLimit429(response, retryAfter);
     }
 
     return next.handle();

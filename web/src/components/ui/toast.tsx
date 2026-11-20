@@ -1,5 +1,6 @@
 'use client';
 
+import { setToastAdd } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 import { motion } from 'framer-motion';
@@ -31,6 +32,19 @@ export const ToastContext = React.createContext<{
 
 export function ToastProvider({ children }: ToastProviderProps) {
   const [toasts, setToasts] = React.useState<ToastItem[]>([]);
+
+  React.useEffect(() => {
+    setToastAdd((title, opts) => {
+      const id = Math.random().toString(36).slice(2);
+      const variant: ToastVariant = (opts?.variant ?? 'default') as ToastVariant;
+      const item: ToastItem = { id, title, description: opts?.description, variant };
+      setToasts((prev) => [...prev, item]);
+      if (item.variant !== 'default') {
+        setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4000);
+      }
+      return id;
+    });
+  }, []);
 
   const add = (toast: Omit<ToastItem, 'id'>) => {
     const id = Math.random().toString(36).slice(2);

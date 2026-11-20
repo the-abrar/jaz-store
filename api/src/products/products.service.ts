@@ -234,4 +234,87 @@ export class ProductsService {
     }
     return this.prisma.product.update({ where: { id }, data: { isActive: false } });
   }
+
+  async related(slug: string, limit: number) {
+    const current = await this.prisma.product.findUnique({
+      where: { slug },
+      select: { id: true, categoryId: true, sellerId: true },
+    });
+    if (!current) return { items: [], total: 0, page: 1, limit, pages: 0 };
+
+    // Same category, excluding current.
+    let items = await this.prisma.product.findMany({
+      where: {
+        id: { not: current.id },
+        isActive: true,
+        categoryId: current.categoryId,
+        seller: { sellerProfile: { status: 'APPROVED' } },
+      },
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: 'asc' } },
+        seller: {
+          select: {
+            id: true,
+            name: true,
+            sellerProfile: { select: { storeName: true, slug: true } },
+          },
+        },
+      },
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // Fallback to featured/popular if category is small.
+    if (items.length < limit) {
+      const more = await this.prisma.product.findMany({
+        where: {
+          id: { not: current.id },
+          isActive: true,
+          seller: { sellerProfile: { status: 'APPROVED' } },
+        },
+        include: {
+          category: true,
+          images: { orderBy: { sortOrder: 'asc' } },
+          seller: {
+            select: {
+              id: true,
+              name: true,
+              sellerProfile: { select: { storeName: true, slug: true } },
+            },
+          },
+        },
+        take: limit - items.length,
+        orderBy: { isFeatured: 'desc', createdAt: 'desc' },
+      });
+      items = [...items, ...more];
+    }
+
+    return { items, total: items.length, page: 1, limit, pages: 1 };
+  }
+
+  async bySeller(sellerSlug: string, limit: number) {
+    const items = await this.prisma.product.findMany({
+      where: {
+        isActive: true,
+        seller: {
+          sellerProfile: { slug: sellerSlug, status: 'APPROVED' },
+        },
+      },
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: 'asc' } },
+        seller: {
+          select: {
+            id: true,
+            name: true,
+            sellerProfile: { select: { storeName: true, slug: true } },
+          },
+        },
+      },
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+    });
+    return { items, total: items.length, page: 1, limit, pages: 1 };
+  }
 }

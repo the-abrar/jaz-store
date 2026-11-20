@@ -48,6 +48,18 @@ export class ProductsController {
     return this.products.findBySlug(slug);
   }
 
+  @Get('related/:slug')
+  @Public()
+  async related(@Param('slug') slug: string, @Query('limit') limit?: string) {
+    return this.products.related(slug, Number(limit) || 8);
+  }
+
+  @Get('seller/:sellerSlug')
+  @Public()
+  async bySeller(@Param('sellerSlug') sellerSlug: string, @Query('limit') limit?: string) {
+    return this.products.bySeller(sellerSlug, Number(limit) || 4);
+  }
+
   @Get(':id')
   @Public()
   async findById(@Param('id') id: string) {

@@ -121,6 +121,44 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
   // Related products state
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [relatedLoading, setRelatedLoading] = useState(false);
+  const [storeRelatedProducts, setStoreRelatedProducts] = useState<Product[]>([]);
+  const [storeRelatedLoading, setStoreRelatedLoading] = useState(false);
+
+  // Recently viewed (localStorage, last 6, excludes current)
+  const [recentlyViewed, setRecentlyViewed] = useState<Partial<Product>[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('jaz_recently_viewed');
+      const parsed = raw ? JSON.parse(raw) : [];
+      setRecentlyViewed((parsed as Array<Partial<Product>>).slice(0, 6));
+    } catch {
+      setRecentlyViewed([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!product) return;
+    try {
+      const raw = localStorage.getItem('jaz_recently_viewed');
+      const parsed = raw ? JSON.parse(raw) : [];
+      const entry = {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        price: product.price,
+        images: product.images,
+      };
+      const updated = [entry, ...(parsed as any[]).filter((p: any) => p.id !== product.id)].slice(
+        0,
+        6,
+      );
+      localStorage.setItem('jaz_recently_viewed', JSON.stringify(updated));
+      setRecentlyViewed(updated as Partial<Product>[]);
+    } catch {
+      /* ignore */
+    }
+  }, [product]);
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
   const [creatingReview, setCreatingReview] = useState(false);
   const [reviewRating, setReviewRating] = useState(0);
@@ -150,17 +188,27 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
         setProduct(res as Product);
         setCurrentImage(res?.images?.[0]?.url ?? '');
         setLoading(false);
-        if (res?.category?.slug) {
+        if (res?.slug) {
           setRelatedLoading(true);
           apiClient
-            .get(`/products?category=${res.category.slug}&limit=4`)
+            .get(`/products/related/${res.slug}?limit=8`)
             .then((res2: any) => {
               if (!mounted) return;
-              const related = (res2?.items ?? []).filter((p: Product) => p.id !== res.id);
-              setRelatedProducts(related.slice(0, 4));
+              setRelatedProducts((res2?.items ?? []).slice(0, 8));
               setRelatedLoading(false);
             })
             .catch(() => setRelatedLoading(false));
+        }
+        if (res?.seller?.sellerProfile?.slug) {
+          setStoreRelatedLoading(true);
+          apiClient
+            .get(`/products/seller/${res.seller.sellerProfile.slug}?limit=4`)
+            .then((res2: any) => {
+              if (!mounted) return;
+              setStoreRelatedProducts((res2?.items ?? []).slice(0, 4));
+              setStoreRelatedLoading(false);
+            })
+            .catch(() => setStoreRelatedLoading(false));
         }
       })
       .catch(() => setLoading(false));
@@ -537,8 +585,8 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
         <div className="space-y-4">
           <h2 className="text-text text-xl font-bold">Related products</h2>
           {relatedLoading ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-              {[1, 2, 3].map((i) => (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {[1, 2, 3, 4].map((i) => (
                 <Skeleton key={i} className="rounded-card h-64" />
               ))}
             </div>
@@ -552,6 +600,50 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
             </div>
           )}
         </div>
+
+        {/* More from store */}
+        {product.seller?.sellerProfile?.slug && (
+          <div className="mt-12 space-y-4">
+            <h2 className="text-text text-xl font-bold">
+              More from{' '}
+              <Link
+                href={`/stores/${product.seller.sellerProfile.slug}`}
+                className="text-accent hover:text-accent-hover font-medium"
+              >
+                {product.seller.sellerProfile.storeName || product.seller.name}
+              </Link>
+            </h2>
+            {storeRelatedLoading ? (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} className="rounded-card h-64" />
+                ))}
+              </div>
+            ) : storeRelatedProducts.length === 0 ? (
+              <p className="text-muted">No more products from this store.</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                {storeRelatedProducts.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Recently viewed */}
+        {recentlyViewed.length > 0 && (
+          <div className="mt-12 space-y-4">
+            <h2 className="text-text text-xl font-bold">Recently viewed</h2>
+            <div className="scroll-snap-x flex snap-mandatory snap-center gap-4 overflow-x-auto pb-2 sm:grid sm:snap-start sm:grid-cols-2 sm:flex-nowrap sm:gap-4 sm:overflow-visible sm:pb-0 md:grid-cols-3 lg:grid-cols-4 lg:flex-nowrap lg:overflow-visible lg:pb-0">
+              {recentlyViewed.map((p) => (
+                <div key={p.id} className="snap-aligned shrink-0 snap-start sm:shrink-0">
+                  <ProductCard product={p as Product} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Reviews section */}
         <div className="mt-12 border-t border-white/10 pt-8">

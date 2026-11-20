@@ -118,7 +118,7 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
                   <div className="bg-accent flex h-8 w-8 items-center justify-center rounded-xl">
                     <span className="text-text text-xs font-black">J</span>
                   </div>
-                  <span className="text-text font-black tracking-tighter">
+                  <span className="text-gradient font-black tracking-tighter">
                     {userRole === 'ADMIN' ? 'Admin Panel' : 'Seller Dashboard'}
                   </span>
                 </div>
@@ -184,7 +184,7 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
             <div className="bg-accent flex h-8 w-8 items-center justify-center rounded-xl">
               <span className="text-text text-xs font-black">J</span>
             </div>
-            <span className="text-text font-black tracking-tighter">
+            <span className="text-gradient font-black tracking-tighter">
               {userRole === 'ADMIN' ? 'Admin Panel' : 'Seller Dashboard'}
             </span>
           </div>

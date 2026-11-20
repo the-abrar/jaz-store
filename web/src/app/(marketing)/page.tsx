@@ -1,16 +1,9 @@
-'use client';
-
 import { StaggeredItem } from '@/components/animations/motion-variants';
 import { HeroCarousel } from '@/components/hero/HeroCarousel';
 import { ProductCard } from '@/components/products/ProductCard';
-import { Button } from '@/components/ui/button';
-import { ProductImage } from '@/components/ui/image';
-import { Skeleton } from '@/components/ui/skeleton';
-import { apiClient } from '@/lib/api';
-import { formatPrice } from '@/lib/utils';
+import { RecentlyViewed } from '@/components/products/RecentlyViewed';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 
 interface Category {
@@ -30,104 +23,38 @@ interface Product {
   isFeatured?: boolean;
   category: { name: string } | null;
   seller?: { name: string; sellerProfile?: { storeName: string; slug: string } | null };
+  averageRating?: number;
+  reviewCount?: number;
 }
 
-export default function HomePage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+const API_URL = (process.env.API_URL || 'http://localhost:4000').replace(/\/+$/, '');
 
-  useEffect(() => {
-    let mounted = true;
-    Promise.all([apiClient.get('/products?limit=100'), apiClient.get('/categories')])
-      .then(([prodsRes, catsRes]) => {
-        if (!mounted) return;
-        const items = Array.isArray(prodsRes?.items) ? prodsRes.items : [];
-        setProducts(items);
-        const cats = Array.isArray(catsRes) ? catsRes : [];
-        setCategories(cats);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setError(true);
-        setLoading(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const featured = products.filter((p) => p.isFeatured).slice(0, 4);
-  const topCategories = (Array.isArray(categories) ? categories : []).slice(0, 6);
-
-  if (loading) {
-    return (
-      <section className="relative overflow-hidden">
-        <div className="bg-surface absolute inset-0 -z-10 [mask-image:radial-gradient(circle,white_40%,black)]"></div>
-        <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:py-32">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
-            <div className="space-y-6">
-              <Skeleton className="h-10 w-1/3" />
-              <Skeleton className="h-14 w-3/4" />
-              <Skeleton className="h-8 w-full" />
-              <div className="flex gap-4">
-                <Skeleton className="h-11 w-24 rounded-full" />
-                <Skeleton className="h-11 w-24 rounded-full" />
-              </div>
-            </div>
-            <div className="relative h-[440px]">
-              <Skeleton className="rounded-card h-full w-full" />
-              <Skeleton className="rounded-b-card absolute bottom-0 left-0 h-24 w-3/4" />
-            </div>
-          </div>
-          <div className="mt-16 grid grid-cols-2 gap-6 md:grid-cols-4">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <Skeleton key={i} className="rounded-card h-80" />
-            ))}
-          </div>
-        </div>
-      </section>
-    );
+async function fetchJson(path: string, init: RequestInit = {}): Promise<any> {
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      next: { revalidate: 60 },
+      headers: { 'Content-Type': 'application/json', ...(init.headers as Record<string, string>) },
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
   }
+}
 
-  if (error) {
-    return (
-      <section className="relative overflow-hidden">
-        <div className="bg-surface absolute inset-0 -z-10 [mask-image:radial-gradient(circle,white_40%,black)]"></div>
-        <div className="mx-auto flex min-h-[60vh] max-w-7xl items-center justify-center px-4 py-24 sm:px-6 lg:py-32">
-          <div className="text-center">
-            <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
-              <svg
-                className="h-8 w-8 text-red-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.5"
-                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3Z"
-                />
-              </svg>
-            </div>
-            <h2 className="text-text mb-2 text-2xl font-bold">Unable to load products</h2>
-            <p className="text-muted mb-6">
-              We couldn&apos;t reach the JAz Store API. Please check your connection and try again.
-            </p>
-            <Button
-              onClick={() => window.location.reload()}
-              className="rounded-card bg-accent px-7 py-3 text-sm font-semibold text-white"
-            >
-              Try again
-            </Button>
-          </div>
-        </div>
-      </section>
-    );
-  }
+export default async function HomePage() {
+  const [featuredRes, categoriesRes] = await Promise.all([
+    fetchJson('/products?featured=true&limit=20'),
+    fetchJson('/categories'),
+  ]);
+
+  const featuredRaw = featuredRes?.data?.items ?? featuredRes?.items ?? featuredRes ?? [];
+  const featured: Product[] = Array.isArray(featuredRaw) ? featuredRaw : [];
+  const categoriesRaw = categoriesRes?.data ?? categoriesRes ?? [];
+  const categories: Category[] = Array.isArray(categoriesRaw) ? categoriesRaw : [];
+
+  const topCategories = categories.slice(0, 6);
 
   return (
     <section className="relative overflow-hidden">
@@ -188,7 +115,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Featured products */}
       {featured.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
           <div className="mb-10 flex items-center justify-between">
@@ -218,6 +144,7 @@ export default function HomePage() {
                       sellerProfile: product.seller?.sellerProfile ?? null,
                     },
                   }}
+                  priority={featured.indexOf(product) < 4}
                 />
               </div>
             ))}
@@ -225,7 +152,6 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Category cards */}
       {topCategories.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-32">
           <div className="mb-10 flex items-center justify-between">
@@ -270,6 +196,8 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      <RecentlyViewed />
 
       <section className="rounded-card bg-surface/40 mx-auto max-w-7xl border px-4 py-24">
         <div className="mb-10 text-center">

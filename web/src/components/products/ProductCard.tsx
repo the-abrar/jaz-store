@@ -1,10 +1,11 @@
 'use client';
 
 import { ProductImage } from '@/components/ui/image';
+import { imageUrl } from '@/lib/image-url';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
 import { useState, type MouseEvent } from 'react';
+import { Heart } from 'lucide-react';
 
 interface ProductCardProps {
   product: {
@@ -21,6 +22,7 @@ interface ProductCardProps {
   wishlistEnabled?: boolean;
   wishlisted?: boolean;
   onToggleWishlist?: (productId: string) => void;
+  priority?: boolean;
 }
 
 export function ProductCard({
@@ -28,9 +30,10 @@ export function ProductCard({
   wishlistEnabled = false,
   wishlisted = false,
   onToggleWishlist,
+  priority = false,
 }: ProductCardProps) {
   const price = Number(product.price);
-  const image = product.images?.[0]?.url ?? '/images/ACC-CAP-012/CAP1.png';
+  const image = imageUrl(product.images?.[0]?.url, 'card') ?? '/images/ACC-CAP-012/CAP1.png';
   const [toggling, setToggling] = useState(false);
 
   const handleWishlist = async (e: MouseEvent) => {
@@ -63,7 +66,8 @@ export function ProductCard({
           width={400}
           height={400}
           className="h-full w-full object-cover"
-          priority={product.isFeatured}
+          priority={priority ?? product.isFeatured}
+          purpose="card"
         />
         {product.isFeatured && (
           <span className="bg-accent absolute left-3 top-3 z-20 rounded-full px-2 py-0.5 text-xs font-semibold text-white">
@@ -125,9 +129,9 @@ interface ProductsGridProps {
 export function ProductsGrid({ products }: ProductsGridProps) {
   return (
     <div className="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
-      {products.map((product) => (
+      {products.map((product, index) => (
         <div key={product.id}>
-          <ProductCard product={product} />
+          <ProductCard product={product} priority={index < 4} />
         </div>
       ))}
       {products.length === 0 && (

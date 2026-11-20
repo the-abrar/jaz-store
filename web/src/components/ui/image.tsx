@@ -1,5 +1,6 @@
 'use client';
 
+import { imageUrl } from '@/lib/image-url';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
@@ -12,6 +13,7 @@ interface ProductImageProps {
   className?: string;
   priority?: boolean;
   sizes?: string;
+  purpose?: 'card' | 'gallery';
 }
 
 export function ProductImage({
@@ -22,11 +24,9 @@ export function ProductImage({
   className,
   priority = false,
   sizes = '(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw',
+  purpose = 'card',
 }: ProductImageProps) {
-  const webpSrc =
-    src.startsWith('/images/') && src.toLowerCase().endsWith('.png')
-      ? src.replace(/\.png$/i, '.webp')
-      : src;
+  const webpSrc = imageUrl(src, purpose) || src;
   const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(priority);
   const [errored, setErrored] = useState(false);

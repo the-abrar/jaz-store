@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { API_URL, apiClient } from '@/lib/api';
 import { useCart } from '@/lib/cart-context';
+import { imageUrl } from '@/lib/image-url';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -321,12 +322,13 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
             <div className="rounded-card group relative h-[520px] overflow-hidden border">
               <div className="animate-pulseSoft absolute inset-0 bg-white/5" />
               <ProductImage
-                src={mainImage}
+                src={imageUrl(mainImage, 'gallery')}
                 alt={product.name}
                 width={900}
                 height={900}
                 className={`h-full w-full cursor-zoom-in object-cover ${zoomed ? 'scale-115' : ''}`}
                 priority
+                purpose="gallery"
               />
               {zoomed && (
                 <div className="absolute inset-0 z-20 flex cursor-zoom-out items-center justify-center bg-black/60 backdrop-blur-sm">
@@ -345,7 +347,7 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
               {product.images.map((img) => (
                 <GalleryImage
                   key={img.url}
-                  src={img.url}
+                  src={imageUrl(img.url, 'card')}
                   alt={product.name}
                   current={mainImage}
                   onSelect={setCurrentImage}
@@ -636,11 +638,13 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
           <div className="mt-12 space-y-4">
             <h2 className="text-text text-xl font-bold">Recently viewed</h2>
             <div className="scroll-snap-x flex snap-mandatory snap-center gap-4 overflow-x-auto pb-2 sm:grid sm:snap-start sm:grid-cols-2 sm:flex-nowrap sm:gap-4 sm:overflow-visible sm:pb-0 md:grid-cols-3 lg:grid-cols-4 lg:flex-nowrap lg:overflow-visible lg:pb-0">
-              {recentlyViewed.map((p) => (
-                <div key={p.id} className="snap-aligned shrink-0 snap-start sm:shrink-0">
-                  <ProductCard product={p as Product} />
-                </div>
-              ))}
+              {recentlyViewed
+                .filter((p) => p.id !== product.id)
+                .map((p) => (
+                  <div key={p.id} className="snap-aligned shrink-0 snap-start sm:shrink-0">
+                    <ProductCard product={p as Product} />
+                  </div>
+                ))}
             </div>
           </div>
         )}

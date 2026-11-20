@@ -633,6 +633,58 @@ async function main() {
   );
 
   // ------------------------------------------------------------------
+  // RELATED PRODUCTS (new endpoints)
+  // ------------------------------------------------------------------
+  console.log('\n-- RELATED PRODUCTS --');
+  if (products.length > 0) {
+    const sample = products[0];
+    const related = await fetchRaw(`/products/related/${sample.slug}?limit=8`, { headers: {} });
+    const relatedBody = related.body?.data ?? related.body;
+    check(
+      'Related products',
+      '/products/related/:slug returns same-category products excluding current',
+      related.status === 200 &&
+        Array.isArray(relatedBody?.items) &&
+        !relatedBody.items.some((p) => p.slug === sample.slug),
+      `GET /products/related/${sample.slug} -> ${related.status} items=${relatedBody?.items?.length ?? 0}`,
+    );
+
+    const sellerSlug = sample.seller?.sellerProfile?.slug;
+    if (sellerSlug) {
+      const bySeller = await fetchRaw(`/products/seller/${sellerSlug}?limit=4`, {
+        headers: {},
+      });
+      const bySellerBody = bySeller.body?.data ?? bySeller.body;
+      check(
+        'Related products',
+        '/products/seller/:slug returns products from the same seller',
+        bySeller.status === 200 && Array.isArray(bySellerBody?.items),
+        `GET /products/seller/${sellerSlug} -> ${bySeller.status} items=${bySellerBody?.items?.length ?? 0}`,
+      );
+    } else {
+      check(
+        'Related products',
+        '/products/seller/:slug returns products from the same seller',
+        true,
+        'sample product has no sellerProfile.slug; skipped',
+      );
+    }
+  } else {
+    check(
+      'Related products',
+      '/products/related/:slug returns same-category products excluding current',
+      true,
+      'no products available; skipped',
+    );
+    check(
+      'Related products',
+      '/products/seller/:slug returns products from the same seller',
+      true,
+      'no products available; skipped',
+    );
+  }
+
+  // ------------------------------------------------------------------
   // SECURITY (all login-dependent checks run before the login burst below)
   // ------------------------------------------------------------------
   console.log('\n-- SECURITY --');

@@ -19,6 +19,34 @@ interface ProductInput {
 
 type SortOrder = 'newest' | 'priceAsc' | 'priceDesc';
 
+// Fields the list/card views actually need: no description, no full variants,
+// no bulkOffers. Keeps list payloads small.
+const productListSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  price: true,
+  comparePrice: true,
+  stock: true,
+  sku: true,
+  isFeatured: true,
+  averageRating: true,
+  reviewCount: true,
+  category: { select: { id: true, name: true, slug: true } },
+  images: {
+    orderBy: { sortOrder: 'asc' },
+    take: 1,
+    select: { id: true, url: true, sortOrder: true },
+  },
+  seller: {
+    select: {
+      id: true,
+      name: true,
+      sellerProfile: { select: { storeName: true, slug: true } },
+    },
+  },
+} as const;
+
 @Injectable()
 export class ProductsService {
   constructor(private prisma: PrismaService) {}
@@ -112,21 +140,7 @@ export class ProductsService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
-        include: {
-          category: true,
-          images: { orderBy: { sortOrder: 'asc' } },
-          variants: { orderBy: { sortOrder: 'asc' } },
-          bulkOffers: { orderBy: { sortOrder: 'asc' } },
-          seller: {
-            select: {
-              id: true,
-              name: true,
-              sellerProfile: {
-                select: { storeName: true, slug: true, status: true },
-              },
-            },
-          },
-        },
+        select: productListSelect,
         skip,
         take: limit,
         orderBy,
@@ -250,17 +264,7 @@ export class ProductsService {
         categoryId: current.categoryId,
         seller: { sellerProfile: { status: 'APPROVED' } },
       },
-      include: {
-        category: true,
-        images: { orderBy: { sortOrder: 'asc' } },
-        seller: {
-          select: {
-            id: true,
-            name: true,
-            sellerProfile: { select: { storeName: true, slug: true } },
-          },
-        },
-      },
+      select: productListSelect,
       take: limit,
       orderBy: { createdAt: 'desc' },
     });
@@ -273,17 +277,7 @@ export class ProductsService {
           isActive: true,
           seller: { sellerProfile: { status: 'APPROVED' } },
         },
-        include: {
-          category: true,
-          images: { orderBy: { sortOrder: 'asc' } },
-          seller: {
-            select: {
-              id: true,
-              name: true,
-              sellerProfile: { select: { storeName: true, slug: true } },
-            },
-          },
-        },
+        select: productListSelect,
         take: limit - items.length,
         orderBy: { isFeatured: 'desc', createdAt: 'desc' },
       });
@@ -301,17 +295,7 @@ export class ProductsService {
           sellerProfile: { slug: sellerSlug, status: 'APPROVED' },
         },
       },
-      include: {
-        category: true,
-        images: { orderBy: { sortOrder: 'asc' } },
-        seller: {
-          select: {
-            id: true,
-            name: true,
-            sellerProfile: { select: { storeName: true, slug: true } },
-          },
-        },
-      },
+      select: productListSelect,
       take: limit,
       orderBy: { createdAt: 'desc' },
     });

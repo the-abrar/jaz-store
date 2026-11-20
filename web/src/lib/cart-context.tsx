@@ -8,6 +8,8 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useState 
 interface CartContextType {
   cart: CartType | null;
   isLoading: boolean;
+  error: string | null;
+  refetch: () => Promise<void>;
   itemCount: number;
   addItem: (
     productId: string,
@@ -90,6 +92,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const { accessToken } = useAuth();
   const [cart, setCart] = useState<CartType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const emptyProduct = {
     id: '',
@@ -141,13 +144,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       } else {
         await buildGuestCart();
       }
-    } catch {
+    } catch (err: any) {
+      setError(err.message || 'Failed to load cart');
       setCart(null);
     } finally {
       setIsLoading(false);
     }
   }, [accessToken, buildGuestCart]);
-
   useEffect(() => {
     fetchCart();
   }, [fetchCart]);
@@ -267,6 +270,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value: CartContextType = {
     cart,
     isLoading,
+    error,
+    refetch: fetchCart,
     itemCount,
     addItem,
     updateItem,

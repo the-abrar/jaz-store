@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { NoIndex } from '@/components/ui/no-index';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCart } from '@/lib/cart-context';
@@ -8,8 +9,19 @@ import { formatPrice } from '@/lib/utils';
 import { useEffect } from 'react';
 
 export default function CartPage() {
-  const { cart, isLoading, itemCount, updateItem, removeItem, clear, subtotal, shipping, total } =
-    useCart();
+  const {
+    cart,
+    isLoading,
+    error,
+    refetch,
+    itemCount,
+    updateItem,
+    removeItem,
+    clear,
+    subtotal,
+    shipping,
+    total,
+  } = useCart();
 
   useEffect(() => {
     document.title = 'Cart | JAz Store';
@@ -27,6 +39,19 @@ export default function CartPage() {
             <Skeleton className="rounded-card h-48 w-full" />
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-24">
+        <ErrorState
+          title="Could not load cart"
+          description={error}
+          retry={refetch}
+          retryLabel="Retry"
+        />
       </div>
     );
   }

@@ -1,10 +1,11 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { Input } from '@/components/ui/input';
 import { NoIndex } from '@/components/ui/no-index';
 import { Skeleton } from '@/components/ui/skeleton';
-import { apiClient } from '@/lib/api';
+import { addressesApi, apiClient, asArray, type Address } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
@@ -56,8 +57,9 @@ interface AddressForm {
 
 export default function AddressesPage() {
   const { user } = useAuth();
-  const [addresses, setAddresses] = useState<any[]>([]);
+  const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setFormState] = useState<AddressForm>({
@@ -97,11 +99,12 @@ export default function AddressesPage() {
 
   const loadAddresses = async () => {
     if (!user) return;
+    setError(null);
     try {
-      const data = await apiClient.get('/addresses');
-      setAddresses(data);
-    } catch {
-      /* ignore */
+      const data = await addressesApi.list();
+      setAddresses(asArray(data));
+    } catch (err: any) {
+      setError(err.message || 'Failed to load addresses');
     } finally {
       setLoading(false);
     }
@@ -204,7 +207,16 @@ export default function AddressesPage() {
         </Button>
       </div>
 
-      {addresses.length === 0 && (
+      {error && (
+        <ErrorState
+          title="Could not load addresses"
+          description={error}
+          retry={loadAddresses}
+          retryLabel="Retry"
+        />
+      )}
+
+      {!error && addresses.length === 0 && (
         <div className="py-20 text-center">
           <div className="mx-auto mb-4 flex h-48 w-48 items-center justify-center rounded-full bg-white/5">
             <MapPin size={32} strokeWidth={2} className="text-muted" />

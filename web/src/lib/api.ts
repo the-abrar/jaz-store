@@ -27,6 +27,176 @@ interface Envelope<T = any> {
   data: T;
 }
 
+/** Normalize a possibly-single-object payload into an array. Only use where the
+ *  API can legitimately return a single object instead of a list. */
+export function asArray<T = any>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (value === null || value === undefined) return [];
+  if (typeof value === 'object') return [value as T];
+  return [];
+}
+
+// ---------------------------------------------------------------------------
+// Typed API domain types
+// ---------------------------------------------------------------------------
+
+export interface Address {
+  id: string;
+  userId: string;
+  type: string;
+  isDefault: boolean;
+  firstName: string;
+  lastName: string;
+  company: string | null;
+  address1: string;
+  address2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  phone: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string | null;
+  image?: string | null;
+}
+
+export interface ProductImage {
+  id: string;
+  productId: string;
+  url: string;
+  sortOrder: number;
+  altText?: string | null;
+}
+
+export interface ProductVariant {
+  id: string;
+  productId: string;
+  name: string;
+  value: string;
+  priceAdjustment: number;
+  stock: number;
+  sortOrder: number;
+}
+
+export interface BulkOffer {
+  id: string;
+  productId: string;
+  minQuantity: number;
+  price: number;
+  sortOrder: number;
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  shortDescription?: string | null;
+  price: number;
+  comparePrice?: number | null;
+  stock: number;
+  sku: string;
+  categoryId: string;
+  category?: Category | null;
+  images: ProductImage[];
+  variants: ProductVariant[];
+  bulkOffers: BulkOffer[];
+  seller: {
+    id: string;
+    name: string;
+    sellerProfile: { storeName: string; slug: string; status: string };
+  };
+  isActive: boolean;
+  isFeatured: boolean;
+  averageRating?: number;
+  reviewCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductListResult {
+  items: Product[];
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
+
+export interface CartItem {
+  id: string;
+  productId: string;
+  variantId?: string | null;
+  quantity: number;
+  product: Product;
+}
+
+export interface Cart {
+  id: string;
+  userId: string;
+  items: CartItem[];
+  total: number;
+  itemCount: number;
+  updatedAt: string;
+}
+
+export interface OrderItem {
+  id: string;
+  orderId: string;
+  productId: string;
+  quantity: number;
+  price: number;
+  variant?: string | null;
+  product: Product;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  userId: string;
+  status: string;
+  total: number;
+  items: OrderItem[];
+  createdAt: string;
+  updatedAt: string;
+  shippingAddress?: Address | null;
+}
+
+export interface WishlistItem {
+  id: string;
+  product: Product;
+  createdAt: string;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  readAt: string | null;
+  createdAt: string;
+  data?: any;
+}
+
+export interface Review {
+  id: string;
+  productId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  title?: string | null;
+  content: string;
+  isApproved: boolean;
+  createdAt: string;
+}
+
 interface CacheEntry<T = any> {
   value: T;
   expiresAt: number;
@@ -103,9 +273,11 @@ function handle429(response: Response): void {
 async function handleResponse(response: Response): Promise<any> {
   const body = (await response.json().catch(() => null)) as Envelope | null;
   if (!response.ok) {
-    const err: ApiError = new Error(body?.data?.message ?? `Request failed: ${response.status}`);
-    err.status = response.status;
-    err.data = body;
+    const err = new ApiError(
+      body?.data?.message ?? `Request failed: ${response.status}`,
+      response.status,
+      body,
+    );
     throw err;
   }
   return body?.data ?? null;
@@ -217,10 +389,7 @@ export async function api(input: string, init: RequestInit = {}): Promise<any> {
     if (response.status === 429) {
       handle429(response);
       const body = (await response.json().catch(() => null)) as Envelope | null;
-      const err: ApiError = new Error(body?.data?.message ?? 'Too many requests');
-      err.status = 429;
-      err.data = body;
-      throw err;
+      throw new ApiError(body?.data?.message ?? 'Too many requests', 429, body);
     }
 
     const data = await handleResponse(response);
@@ -241,14 +410,28 @@ export async function api(input: string, init: RequestInit = {}): Promise<any> {
 }
 
 export const apiClient = {
-  get: (input: string, init?: RequestInit) => api(input, { ...init, method: 'GET' }),
-  post: (input: string, body?: unknown, init?: RequestInit) =>
-    api(input, { ...init, method: 'POST', body: body ? JSON.stringify(body) : undefined }),
-  put: (input: string, body?: unknown, init?: RequestInit) =>
-    api(input, { ...init, method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
-  patch: (input: string, body?: unknown, init?: RequestInit) =>
-    api(input, { ...init, method: 'PATCH', body: body ? JSON.stringify(body) : undefined }),
-  delete: (input: string, init?: RequestInit) => api(input, { ...init, method: 'DELETE' }),
+  get: <T = any>(input: string, init?: RequestInit): Promise<T> =>
+    api(input, { ...init, method: 'GET' }) as Promise<T>,
+  post: <T = any>(input: string, body?: unknown, init?: RequestInit): Promise<T> =>
+    api(input, {
+      ...init,
+      method: 'POST',
+      body: body ? JSON.stringify(body) : undefined,
+    }) as Promise<T>,
+  put: <T = any>(input: string, body?: unknown, init?: RequestInit): Promise<T> =>
+    api(input, {
+      ...init,
+      method: 'PUT',
+      body: body ? JSON.stringify(body) : undefined,
+    }) as Promise<T>,
+  patch: <T = any>(input: string, body?: unknown, init?: RequestInit): Promise<T> =>
+    api(input, {
+      ...init,
+      method: 'PATCH',
+      body: body ? JSON.stringify(body) : undefined,
+    }) as Promise<T>,
+  delete: <T = any>(input: string, init?: RequestInit): Promise<T> =>
+    api(input, { ...init, method: 'DELETE' }) as Promise<T>,
 };
 
 /**
@@ -306,3 +489,88 @@ export function createPoller(options: {
 
   return { start, stop };
 }
+
+// ---------------------------------------------------------------------------
+// Typed API functions (thin wrappers over apiClient; throw typed ApiError on
+// non-2xx, return only the unwrapped payload on success).
+// ---------------------------------------------------------------------------
+
+export const addressesApi = {
+  list: () => apiClient.get<Address[]>('/addresses'),
+  get: (id: string) => apiClient.get<Address>(`/addresses/${id}`),
+  create: (body: unknown) => apiClient.post<Address>('/addresses', body),
+  update: (id: string, body: unknown) => apiClient.patch<Address>(`/addresses/${id}`, body),
+  remove: (id: string) => apiClient.delete<Address>(`/addresses/${id}`),
+};
+
+export const categoriesApi = {
+  list: () => apiClient.get<Category[]>('/categories'),
+  get: (slug: string) => apiClient.get<Category>(`/categories/slug/${encodeURIComponent(slug)}`),
+};
+
+export const productsApi = {
+  list: (params?: Record<string, string | number | boolean | undefined>) => {
+    const search = new URLSearchParams();
+    if (params) {
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null) search.set(key, String(value));
+      }
+    }
+    const q = search.toString() ? `?${search.toString()}` : '';
+    return apiClient.get<ProductListResult>(`/products${q}`);
+  },
+  detail: (slug: string) => apiClient.get<Product>(`/products/slug/${encodeURIComponent(slug)}`),
+  related: (slug: string, limit = 8) =>
+    apiClient.get<ProductListResult>(
+      `/products/related/${encodeURIComponent(slug)}?limit=${limit}`,
+    ),
+  bySeller: (sellerSlug: string, limit = 4) =>
+    apiClient.get<ProductListResult>(
+      `/products/seller/${encodeURIComponent(sellerSlug)}?limit=${limit}`,
+    ),
+  suggest: (q: string) =>
+    apiClient.get<{ products: Product[]; categories: Category[] }>(
+      `/products/suggest?q=${encodeURIComponent(q)}`,
+    ),
+};
+
+export const cartApi = {
+  get: () => apiClient.get<Cart>('/cart'),
+  addItem: (body: unknown) => apiClient.post<Cart>('/cart/items', body),
+  updateItem: (id: string, body: unknown) => apiClient.patch<Cart>(`/cart/items/${id}`, body),
+  removeItem: (id: string) => apiClient.delete<Cart>(`/cart/items/${id}`),
+  clear: () => apiClient.delete<Cart>('/cart'),
+  mergeGuest: (items: unknown) => apiClient.post<Cart>('/cart/merge', items),
+};
+
+export const ordersApi = {
+  list: () => apiClient.get<Order[]>('/orders'),
+  get: (id: string) => apiClient.get<Order>(`/orders/${id}`),
+  cancel: (id: string) => apiClient.delete<Order>(`/orders/${id}`),
+};
+
+export const wishlistApi = {
+  list: () => apiClient.get<WishlistItem[]>('/wishlist'),
+  addItem: (productId: string) => apiClient.post<WishlistItem>(`/wishlist/items/${productId}`),
+  removeItem: (productId: string) => apiClient.delete<WishlistItem>(`/wishlist/items/${productId}`),
+  check: (productId: string) =>
+    apiClient.get<{ inWishlist: boolean }>(`/wishlist/check/${productId}`),
+};
+
+export const notificationsApi = {
+  list: (page?: number, limit?: number) => {
+    const search = new URLSearchParams();
+    if (page !== undefined) search.set('page', String(page));
+    if (limit !== undefined) search.set('limit', String(limit));
+    const q = search.toString() ? `?${search.toString()}` : '';
+    return apiClient.get<Notification[]>(`/notifications${q}`);
+  },
+  unreadCount: () => apiClient.get<{ count: number }>('/notifications/unread-count'),
+  markRead: (id: string) => apiClient.patch<{ id: string }>(`/notifications/${id}/read`),
+  markAllRead: () => apiClient.patch<{ count: number }>('/notifications/read-all'),
+};
+
+export const reviewsApi = {
+  list: (productId: string) =>
+    apiClient.get<Review[]>(`/reviews/product/${encodeURIComponent(productId)}`),
+};

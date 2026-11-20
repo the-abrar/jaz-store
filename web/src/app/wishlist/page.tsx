@@ -2,8 +2,9 @@
 
 import { ProductCard } from '@/components/products/ProductCard';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import { apiClient } from '@/lib/api';
+import { apiClient, asArray } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -24,6 +25,7 @@ export default function WishlistPage() {
   const { user } = useAuth();
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = 'Wishlist | JAz Store';
@@ -31,14 +33,20 @@ export default function WishlistPage() {
       setLoading(false);
       return;
     }
-    apiClient
-      .get('/wishlist')
-      .then((data: any) => {
-        setItems(data?.items ?? []);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+    loadWishlist();
   }, [user]);
+
+  const loadWishlist = async () => {
+    setError(null);
+    try {
+      const data = await apiClient.get<{ items: WishlistItem[] }>('/wishlist');
+      setItems(asArray(data?.items));
+    } catch (err: any) {
+      setError(err.message || 'Failed to load wishlist');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const removeItem = async (productId: string) => {
     if (!user) return;
@@ -98,7 +106,7 @@ export default function WishlistPage() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
       <div className="mb-10 flex items-center justify-between">
         <h1 className="text-text text-3xl font-bold">Wishlist</h1>
-        {items.length > 0 && (
+        {!error && items.length > 0 && (
           <Button
             onClick={() => {
               window.location.href = '/cart';
@@ -110,7 +118,16 @@ export default function WishlistPage() {
         )}
       </div>
 
-      {items.length === 0 ? (
+      {error && (
+        <ErrorState
+          title="Could not load wishlist"
+          description={error}
+          retry={loadWishlist}
+          retryLabel="Retry"
+        />
+      )}
+
+      {!error && items.length === 0 ? (
         <div className="py-20 text-center">
           <div className="mx-auto mb-4 flex h-48 w-48 items-center justify-center rounded-full bg-white/5">
             <Heart size={32} strokeWidth={2} className="text-muted" />

@@ -281,6 +281,36 @@ async function run() {
     await context.close();
   }
 
+  console.log(
+    '\n=== BUYER1: /account/addresses, /orders, /wishlist, /cart, /notifications — ZERO CONSOLE ERRORS ===',
+  );
+  {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const errors = [];
+    const pageErrors = [];
+    page.on('console', (m) => {
+      const t = m.type();
+      const txt = m.text();
+      if (t === 'error' || t === 'console-api-error' || /hydration/i.test(txt)) errors.push(txt);
+    });
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+    await login(page, 'buyer1@jaz.store', 'Buyer123!');
+    await waitSettled(page);
+    for (const path of ['/account/addresses', '/orders', '/wishlist', '/cart', '/notifications']) {
+      errors.length = 0;
+      pageErrors.length = 0;
+      await page.goto(`${BASE}${path}`);
+      await waitSettled(page, 1500);
+      check(
+        `buyer1 ${path} zero console errors`,
+        errors.length === 0 && pageErrors.length === 0,
+        `URL=${page.url()} errors=${JSON.stringify(errors)} pageErrors=${JSON.stringify(pageErrors)}`,
+      );
+    }
+    await context.close();
+  }
+
   await browser.close();
 
   console.log('\n== RESULT TABLE ==\n');

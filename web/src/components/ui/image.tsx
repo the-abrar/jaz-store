@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
 
 interface ProductImageProps {
   src: string;
@@ -10,6 +11,7 @@ interface ProductImageProps {
   height?: number;
   className?: string;
   priority?: boolean;
+  sizes?: string;
 }
 
 export function ProductImage({
@@ -19,26 +21,62 @@ export function ProductImage({
   height = 400,
   className,
   priority = false,
+  sizes = '(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw',
 }: ProductImageProps) {
+  const webpSrc =
+    src.startsWith('/images/') && src.toLowerCase().endsWith('.png')
+      ? src.replace(/\.png$/i, '.webp')
+      : src;
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [loaded, setLoaded] = useState(priority);
+  const [errored, setErrored] = useState(false);
+
+  const handleLoad = () => {
+    setLoaded(true);
+  };
+
+  const handleError = () => {
+    setErrored(true);
+    setLoaded(true);
+  };
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!img || loaded) return;
+    if (img.complete) {
+      setLoaded(true);
+    }
+  }, [src, loaded]);
+
+  if (errored) {
+    return (
+      <div className={cn('relative overflow-hidden rounded-md bg-white/5', className)}>
+        <div className="flex h-full w-full items-center justify-center bg-white/5">
+          <span className="text-muted text-sm">{alt || 'Image'}</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={cn('relative overflow-hidden rounded-md bg-white/5', className)}>
-      <div
-        className={cn(
-          'animate-pulseSoft absolute inset-0 z-0 bg-gradient-to-br from-white/10 via-white/5 to-transparent',
-          priority ? 'opacity-0 transition-opacity duration-500' : '',
-        )}
-      />
+      {!loaded && (
+        <div className="animate-pulseSoft absolute inset-0 z-0 bg-gradient-to-br from-white/10 via-white/5 to-transparent" />
+      )}
       <Image
-        src={src}
+        ref={imgRef}
+        src={webpSrc}
         alt={alt}
         width={width}
         height={height}
         className={cn(
-          'block h-full w-full object-cover opacity-0 transition-opacity duration-500',
-          priority ? 'opacity-100' : '',
+          'block h-full w-full object-cover transition-opacity duration-500',
+          loaded || priority ? 'opacity-100' : 'opacity-0',
         )}
         loading={priority ? 'eager' : 'lazy'}
-        sizes="(max-width: 768px) 100vw, 50vw"
+        onLoad={handleLoad}
+        onError={handleError}
+        sizes={sizes}
       />
     </div>
   );

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { NoIndex } from '@/components/ui/no-index';
 import { useToast } from '@/components/ui/toast';
 import { useAuth } from '@/lib/auth-provider';
+import { API_URL } from '@/lib/api';
 import { useCart } from '@/lib/cart-context';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -47,7 +48,7 @@ export default function LoginPage() {
   const onSubmit = async (values: FormValues) => {
     setIsLoading(true);
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+      const baseUrl = API_URL;
       const data = await fetch(`${baseUrl}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

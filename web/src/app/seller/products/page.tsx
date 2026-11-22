@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
-import { apiClient } from '@/lib/api';
+import { apiClient, API_URL } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { formatPrice } from '@/lib/utils';
 import dynamic from 'next/dynamic';
@@ -52,8 +52,6 @@ interface BulkOfferRow {
   pricePerItem: string;
   percentOff: string;
 }
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export default function SellerProductsPage() {
   const { user, accessToken } = useAuth();

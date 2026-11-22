@@ -1,0 +1,9 @@
+[install]
+provider = "pnpm"
+installCommand = "pnpm install --frozen-lockfile"
+
+[build]
+buildCommand = "pnpm --filter api build"
+
+[start]
+startCommand = "pnpm --filter api start:prod"

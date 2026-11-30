@@ -194,7 +194,7 @@ describe('AssistantService keyword fallback (no provider)', () => {
     const res = await service.chat('u1', 'cap under 2000');
     expect(res.reply).toContain('AI assistant');
     for (const p of res.products) {
-      expect(p.price).toBeLessThanOrEqual(2000);
+      expect(p.priceLkr).toBeLessThanOrEqual(2000);
     }
     expect(res.products.map((p) => p.slug)).not.toContain('retro-watch');
   });

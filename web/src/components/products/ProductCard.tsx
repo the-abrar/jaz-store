@@ -1,8 +1,7 @@
 'use client';
 
 import { ProductImage } from '@/components/ui/image';
-import { imageUrl } from '@/lib/image-url';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, resolveImage } from '@/lib/utils';
 import Link from 'next/link';
 import { useState, type MouseEvent } from 'react';
 import { Heart } from 'lucide-react';
@@ -33,7 +32,7 @@ export function ProductCard({
   priority = false,
 }: ProductCardProps) {
   const price = Number(product.price);
-  const image = imageUrl(product.images?.[0]?.url, 'card') ?? '/images/ACC-CAP-012/CAP1.png';
+  const image = resolveImage(product);
   const [toggling, setToggling] = useState(false);
 
   const handleWishlist = async (e: MouseEvent) => {

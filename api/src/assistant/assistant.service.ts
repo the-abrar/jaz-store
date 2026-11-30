@@ -12,12 +12,18 @@ const ASSISTANT_TIMEOUT_MS = Number(process.env.ASSISTANT_TIMEOUT_MS ?? '8000');
 
 export interface ProductSearchResult {
   id: string;
-  name: string;
   slug: string;
-  price: number;
-  category: string | null;
-  rating: number | null;
+  name: string;
+  priceLkr: number;
+  images: Array<{ url: string }>;
+  category: { id: string; name: string; slug: string } | null;
+  seller: {
+    id: string;
+    name: string;
+    sellerProfile: { storeName: string; slug: string } | null;
+  } | null;
   stock: number;
+  rating: number | null;
 }
 
 export interface ChatMessage {
@@ -369,10 +375,9 @@ function isVagueMessage(tokens: string[]): boolean {
 
 function productTokens(p: {
   name: string;
-  category: string | null;
-  description?: string | null;
+  category: { id: string; name: string; slug: string } | null;
 }): Set<string> {
-  const blob = `${p.name} ${p.category ?? ''} ${p.description ?? ''}`.toLowerCase();
+  const blob = `${p.name} ${p.category?.name ?? ''}`.toLowerCase();
   return new Set(normalizeTokens(blob));
 }
 
@@ -408,7 +413,7 @@ function keywordSearch(
   }
 
   if (hasBudget && budgetMax !== undefined) {
-    results = results.filter((p) => p.price <= budgetMax);
+    results = results.filter((p) => p.priceLkr <= budgetMax);
   }
 
   results = results.slice(0, 8);
@@ -420,7 +425,7 @@ function buildSystemPrompt(products: ProductSearchResult[], history: ChatMessage
     products
       .map(
         (p) =>
-          `- ${p.name} (${p.slug}): Rs. ${p.price.toFixed(2)}, category: ${p.category ?? 'N/A'}, rating: ${p.rating?.toFixed(1) ?? 'N/A'}, stock: ${p.stock}`,
+          `- ${p.name} (${p.slug}): Rs. ${p.priceLkr.toFixed(2)}, category: ${p.category?.name ?? 'N/A'}, stock: ${p.stock}`,
       )
       .join('\n') || 'No matching products found.';
 
@@ -496,19 +501,41 @@ export class AssistantService {
         isActive: true,
         seller: { sellerProfile: { status: 'APPROVED' } },
       },
-      include: { category: true },
+      include: {
+        category: { select: { id: true, name: true, slug: true } },
+        images: {
+          orderBy: { sortOrder: 'asc' },
+          take: 1,
+          select: { id: true, url: true },
+        },
+        seller: {
+          select: {
+            id: true,
+            name: true,
+            sellerProfile: { select: { storeName: true, slug: true } },
+          },
+        },
+      },
       take: 100,
       orderBy: [{ averageRating: 'desc' }, { createdAt: 'desc' }],
     });
 
     const allResults: ProductSearchResult[] = dbProducts.map((p) => ({
       id: p.id,
-      name: p.name,
       slug: p.slug,
-      price: Number(p.price),
-      category: p.category?.name ?? null,
-      rating: p.averageRating ? Number(p.averageRating) : null,
+      name: p.name,
+      priceLkr: Number(p.price),
+      images: (p.images ?? []).map((img) => ({ url: img.url })),
+      category: p.category ?? null,
+      seller: p.seller
+        ? {
+            id: p.seller.id,
+            name: p.seller.name,
+            sellerProfile: p.seller.sellerProfile,
+          }
+        : null,
       stock: p.stock,
+      rating: p.averageRating ? Number(p.averageRating) : null,
     }));
 
     const { results, isVague, budgetMax } = keywordSearch(sanitized, allResults);
@@ -519,15 +546,7 @@ export class AssistantService {
 
     if (this.provider) {
       try {
-        const limited = results.map((p) => ({
-          id: p.id,
-          name: p.name,
-          slug: p.slug,
-          price: p.price,
-          category: p.category,
-          rating: p.rating,
-          stock: p.stock,
-        }));
+        const limited = results.slice(0, 8);
         const systemPrompt = buildSystemPrompt(limited, history);
         const timeout = new Promise<never>((_resolve, reject) => {
           setTimeout(() => reject(new Error('Assistant provider timed out')), ASSISTANT_TIMEOUT_MS);

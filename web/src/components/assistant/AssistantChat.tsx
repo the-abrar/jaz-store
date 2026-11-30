@@ -3,7 +3,6 @@
 import { ProductCard } from '@/components/products/ProductCard';
 import { apiClient } from '@/lib/api';
 import { useCurrency } from '@/lib/contexts/currency-context';
-import { convertPrice, formatPrice } from '@/lib/utils';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Bot, ChevronDown, Send, X } from 'lucide-react';
@@ -12,7 +11,20 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  products?: Array<{ id: string; name: string; slug: string; price: number }>;
+  products?: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    priceLkr: number;
+    images: Array<{ url: string }>;
+    category: { id: string; name: string; slug: string } | null;
+    seller: {
+      id: string;
+      name: string;
+      sellerProfile: { storeName: string; slug: string } | null;
+    } | null;
+    stock: number;
+  }>;
 }
 
 const QUICK_CHIPS = ['Show me watches', 'Under Rs. 2,000', 'Gift ideas', 'Caps'];
@@ -107,7 +119,6 @@ export function AssistantChat() {
     return (
       <div className="mt-3 flex flex-col gap-3">
         {products.map((p) => {
-          const price = convertPrice(Number(p.price), currency);
           return (
             <ProductCard
               key={p.id}
@@ -115,9 +126,16 @@ export function AssistantChat() {
                 id: p.id,
                 name: p.name,
                 slug: p.slug,
-                category: null,
-                price: p.price,
-                stock: 1,
+                category: p.category ? { name: p.category.name } : null,
+                price: p.priceLkr,
+                stock: p.stock,
+                images: p.images,
+                seller: p.seller
+                  ? {
+                      name: p.seller.name,
+                      sellerProfile: p.seller.sellerProfile,
+                    }
+                  : undefined,
               }}
               wishlistEnabled={false}
             />

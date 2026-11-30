@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
 interface ProductImageProps {
-  src: string;
+  src: string | { url: string } | undefined | null;
   alt: string;
   width?: number;
   height?: number;
@@ -16,8 +16,14 @@ interface ProductImageProps {
   purpose?: 'card' | 'gallery';
 }
 
+function normalizeSrc(src: ProductImageProps['src']): string | null {
+  if (src == null) return null;
+  const s = typeof src === 'string' ? src : src.url;
+  return s && s.trim().length > 0 ? s.trim() : null;
+}
+
 export function ProductImage({
-  src,
+  src: rawSrc,
   alt,
   width = 400,
   height = 400,
@@ -26,7 +32,8 @@ export function ProductImage({
   sizes = '(min-width:1024px) 25vw, (min-width:640px) 50vw, 100vw',
   purpose = 'card',
 }: ProductImageProps) {
-  const webpSrc = imageUrl(src, purpose) || src;
+  const src = normalizeSrc(rawSrc);
+  const webpSrc = src ? imageUrl(src, purpose) : '';
   const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(priority);
   const [errored, setErrored] = useState(false);
@@ -47,6 +54,18 @@ export function ProductImage({
       setLoaded(true);
     }
   }, [src, loaded]);
+
+  const initial = (alt?.trim() || '?').charAt(0).toUpperCase();
+
+  if (!src) {
+    return (
+      <div className={cn('relative overflow-hidden rounded-md bg-white/5', className)}>
+        <div className="flex h-full w-full items-center justify-center bg-white/5">
+          <span className="text-muted text-sm">{initial}</span>
+        </div>
+      </div>
+    );
+  }
 
   if (errored) {
     return (
@@ -97,7 +116,7 @@ export function GalleryImage({
 }: GalleryImageProps) {
   return (
     <button
-      onClick={() => onSelect(src)}
+      onClick={() => onSelect(normalizeSrc(src) ?? '')}
       aria-label={`Select ${alt}`}
       className={cn(
         'relative overflow-hidden rounded-lg border p-1 transition-all duration-200',
@@ -106,7 +125,7 @@ export function GalleryImage({
     >
       <div className="animate-pulseSoft absolute inset-0 bg-white/5" />
       <Image
-        src={src}
+        src={normalizeSrc(src) ?? ''}
         alt={alt}
         width={120}
         height={120}

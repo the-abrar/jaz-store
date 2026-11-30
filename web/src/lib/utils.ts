@@ -33,6 +33,22 @@ export function slugify(text: string): string {
     .replace(/[\s_-]+/g, '-');
 }
 
+/**
+ * Resolve a product's primary image URL from the common shapes returned by the
+ * API and the assistant. Returns null when no image is available so callers can
+ * render a placeholder instead of passing an empty string to <Image>.
+ */
+export function resolveImage(
+  p: {
+    images?: Array<{ url: string } | null> | null;
+    image?: string | null;
+    thumbnail?: string | null;
+  } | null | undefined,
+): string | null {
+  if (!p) return null;
+  return p.images?.[0]?.url ?? p.image ?? p.thumbnail ?? null;
+}
+
 export type SafeHtmlProps<T extends HTMLElement> = Omit<
   HTMLAttributes<T>,
   | 'onAnimationStart'

@@ -16,6 +16,7 @@ interface ProductItem {
   images: Array<{ url: string }>;
   isFeatured?: boolean;
   averageRating: number | null;
+  seller?: { name: string; sellerProfile?: { storeName: string; slug: string } | null };
 }
 
 export default function ProductsPage() {

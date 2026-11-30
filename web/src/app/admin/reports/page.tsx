@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -146,7 +146,7 @@ export default function AdminReportsPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-muted text-sm">Total Sales</p>
-              <p className="text-text text-2xl font-bold">{formatPrice(report?.totalSales || 0)}</p>
+              <p className="text-text text-2xl font-bold"><PriceDisplay amount={report?.totalSales || 0} /></p>
             </div>
             <div className="bg-accent/10 text-accent flex h-10 w-10 items-center justify-center rounded-lg">
               <span className="text-lg font-bold">Rs</span>
@@ -208,7 +208,7 @@ export default function AdminReportsPage() {
                 >
                   <span className="text-muted text-sm">{c.category}</span>
                   <span className="text-text text-sm font-medium">
-                    {formatPrice(c.revenue || 0)}
+                    <PriceDisplay amount={c.revenue || 0} />
                   </span>
                 </div>
               ))}
@@ -229,7 +229,7 @@ export default function AdminReportsPage() {
                 >
                   <span className="text-muted text-sm">{p.name}</span>
                   <span className="text-text text-sm font-medium">
-                    {formatPrice(p.revenue || 0)}
+                    <PriceDisplay amount={p.revenue || 0} />
                   </span>
                 </div>
               ))}
@@ -247,7 +247,7 @@ export default function AdminReportsPage() {
                 >
                   <span className="text-muted text-sm">{s.storeName}</span>
                   <span className="text-text text-sm font-medium">
-                    {formatPrice(s.revenue || 0)}
+                    <PriceDisplay amount={s.revenue || 0} />
                   </span>
                 </div>
               ))}

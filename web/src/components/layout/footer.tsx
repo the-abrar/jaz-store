@@ -26,9 +26,7 @@ export function Footer() {
                 height={32}
                 className="h-8 w-8 rounded-xl border border-white/10 object-contain ring-1 ring-white/10"
               />
-              <span className="from-accent via-accent/80 to-hover clip-text bg-gradient-to-r text-lg font-black tracking-tighter text-transparent">
-                JAz Store
-              </span>
+              <span className="text-gradient font-black tracking-tighter">JAz Store</span>
             </div>
             <p className="text-muted mt-1 text-sm">
               Premium essentials for the modern buyer. Built with care.

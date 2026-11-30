@@ -1,21 +1,14 @@
 import type { HTMLAttributes } from 'react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { formatMoney } from './currency';
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
 export function formatPrice(value: number | string, currency: 'LKR' | 'USD' = 'LKR'): string {
-  const num = Number(value);
-  const usdRate = Number(process.env.NEXT_PUBLIC_USD_RATE) || 300;
-  const amount = currency === 'USD' ? num / usdRate : num;
-  const formatted = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
-  const prefix = currency === 'USD' ? 'approx $' : 'Rs. ';
-  return `${prefix}${formatted}`;
+  return formatMoney(value, currency).primary;
 }
 
 export function convertPrice(amountLkr: number | string, toCurrency: 'LKR' | 'USD'): number {
@@ -31,6 +24,22 @@ export function slugify(text: string): string {
     .replace(/[^\w\s-]/g, '')
     .trim()
     .replace(/[\s_-]+/g, '-');
+}
+
+/**
+ * Resolve a product's primary image URL from the common shapes returned by the
+ * API and the assistant. Returns null when no image is available so callers can
+ * render a placeholder instead of passing an empty string to <Image>.
+ */
+export function resolveImage(
+  p: {
+    images?: Array<{ url: string } | null> | null;
+    image?: string | null;
+    thumbnail?: string | null;
+  } | null | undefined,
+): string | null {
+  if (!p) return null;
+  return p.images?.[0]?.url ?? p.image ?? p.thumbnail ?? null;
 }
 
 export type SafeHtmlProps<T extends HTMLElement> = Omit<

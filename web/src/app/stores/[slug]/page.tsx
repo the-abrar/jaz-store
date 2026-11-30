@@ -1,11 +1,10 @@
 'use client';
 
 import { StaggeredItem } from '@/components/animations/motion-variants';
+import { ProductCard } from '@/components/products/ProductCard';
 import { Button } from '@/components/ui/button';
-import { ProductImage } from '@/components/ui/image';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
-import { formatPrice } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -117,31 +116,20 @@ export default function StorePage({ params }: { params: { slug: string } }) {
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
           {products.map((product, idx) => (
             <StaggeredItem key={product.id} index={idx}>
-              <Link
-                href={`/products/${product.slug}`}
-                className="glass rounded-card hover:border-accent/50 hover:shadow-accent flex h-full flex-col overflow-hidden border transition-all duration-300"
-              >
-                <div className="relative h-48 overflow-hidden">
-                  <ProductImage
-                    src={product.images?.[0]?.url || '/images/ACC-CAP-012/CAP1.png'}
-                    alt={product.name}
-                    width={400}
-                    height={400}
-                    className="h-full w-full"
-                  />
-                </div>
-                <div className="flex flex-grow flex-col p-4">
-                  <span className="text-accent text-xs font-medium">
-                    {product.stock > 0 ? 'In stock' : 'Out of stock'}
-                  </span>
-                  <h3 className="text-text font-semibold">{product.name}</h3>
-                  <div className="mt-auto flex items-baseline gap-2 pt-4">
-                    <span className="text-text text-xl font-bold">
-                      {formatPrice(product.price)}
-                    </span>
-                  </div>
-                </div>
-              </Link>
+              <div>
+                <ProductCard
+                  product={{
+                    id: product.id,
+                    name: product.name,
+                    slug: product.slug,
+                    category: product.category ? { name: product.category.name } : null,
+                    price: product.price,
+                    stock: product.stock,
+                    images: product.images,
+                    isFeatured: product.isFeatured,
+                  }}
+                />
+              </div>
             </StaggeredItem>
           ))}
         </div>

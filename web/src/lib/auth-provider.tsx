@@ -1,11 +1,9 @@
 'use client';
 
 import { useToast } from '@/components/ui/toast';
-import { apiClient } from '@/lib/api';
+import { apiClient, API_URL } from '@/lib/api';
 import { AuthContextType, AuthUser, getStoredToken, setStoredToken } from '@/lib/auth';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 const AuthContext = createContext<AuthContextType | null>(null);
 

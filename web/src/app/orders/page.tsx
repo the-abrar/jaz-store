@@ -1,11 +1,12 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { NoIndex } from '@/components/ui/no-index';
 import { Skeleton } from '@/components/ui/skeleton';
-import { apiClient } from '@/lib/api';
+import { apiClient, asArray, ordersApi, type Order } from '@/lib/api';
+import { PriceDisplay } from '@/components/ui/price-display';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -21,8 +22,9 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function OrdersPage() {
   const { user } = useAuth();
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = 'Orders | JAz Store';
@@ -30,14 +32,20 @@ export default function OrdersPage() {
       setLoading(false);
       return;
     }
-    apiClient
-      .get('/orders')
-      .then((data: any) => {
-        setOrders(data);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+    loadOrders();
   }, [user]);
+
+  const loadOrders = async () => {
+    setError(null);
+    try {
+      const data = await ordersApi.list();
+      setOrders(asArray(data));
+    } catch (err: any) {
+      setError(err.message || 'Failed to load orders');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -81,7 +89,16 @@ export default function OrdersPage() {
         </Link>
       </div>
 
-      {orders.length === 0 && (
+      {error && (
+        <ErrorState
+          title="Could not load orders"
+          description={error}
+          retry={loadOrders}
+          retryLabel="Retry"
+        />
+      )}
+
+      {!error && orders.length === 0 && (
         <div className="py-20 text-center">
           <div className="mx-auto mb-4 flex h-48 w-48 items-center justify-center rounded-full bg-white/5">
             <svg
@@ -136,7 +153,7 @@ export default function OrdersPage() {
                   {order.items?.length ?? 0} item{order.items?.length !== 1 ? 's' : ''}
                 </td>
                 <td className="text-text px-6 py-4 text-right text-sm font-medium">
-                  {formatPrice(order.total)}
+                  <PriceDisplay amount={order.total} />
                 </td>
                 <td className="px-6 py-4">
                   <span

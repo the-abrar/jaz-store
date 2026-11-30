@@ -4,7 +4,7 @@
 
 import { CartDrawer } from '@/components/cart/CartDrawer';
 import { Button } from '@/components/ui/button';
-import { apiClient } from '@/lib/api';
+import { apiClient, createPoller } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { useCart } from '@/lib/cart-context';
 import { useCurrency } from '@/lib/contexts/currency-context';
@@ -39,6 +39,7 @@ export function Navbar() {
   const [cartOpen, setCartOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const isAuthPage = pathname === '/login' || pathname === '/register';
@@ -58,19 +59,27 @@ export function Navbar() {
   }>({ products: [], categories: [] });
   const [searchOpen, setSearchOpen] = useState(false);
   const searchDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchController = useRef<AbortController | null>(null);
 
   const handleSearchChange = (e: ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setSearchQuery(val);
     if (searchDebounce.current) clearTimeout(searchDebounce.current);
-    if (!val.trim()) {
+    if (searchController.current) {
+      searchController.current.abort();
+      searchController.current = null;
+    }
+    if (val.trim().length < 2) {
       setSearchSuggestions({ products: [], categories: [] });
       setSearchOpen(false);
       return;
     }
     searchDebounce.current = setTimeout(async () => {
+      searchController.current = new AbortController();
       try {
-        const res = await apiClient.get(`/products/suggest?q=${encodeURIComponent(val)}`);
+        const res = await apiClient.get(`/products/suggest?q=${encodeURIComponent(val)}`, {
+          signal: searchController.current.signal,
+        });
         setSearchSuggestions(res ?? { products: [], categories: [] });
         setSearchOpen(true);
       } catch {
@@ -97,12 +106,37 @@ export function Navbar() {
     }
   };
 
+  const userRef = useRef(user);
+  userRef.current = user;
+
+  const notifPollerRef = useRef(
+    createPoller({
+      fn: fetchNotifications,
+      intervalMs: 30_000,
+      shouldStop: () => !userRef.current,
+    }),
+  );
+
   useEffect(() => {
-    if (!user) return;
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
+    if (!user) {
+      notifPollerRef.current.stop();
+      return;
+    }
+    notifPollerRef.current.start();
+    return () => notifPollerRef.current.stop();
   }, [user]);
+
+  // Close the mobile nav drawer on route change and when the assistant opens.
+  // Only one overlay at a time.
+  useEffect(() => {
+    const onCloseNav = () => setOpen(false);
+    window.addEventListener('jaz:close-nav', onCloseNav);
+    return () => window.removeEventListener('jaz:close-nav', onCloseNav);
+  }, []);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   const markRead = async (id: string) => {
     try {
@@ -133,7 +167,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="bg-background/80 fixed left-0 right-0 top-0 z-40 border-b border-white/10 backdrop-blur-md">
+    <header className="glass-strong fixed left-0 right-0 top-0 z-40 border-b border-white/5">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2">
           <div className="relative">
@@ -146,9 +180,7 @@ export function Navbar() {
             />
             <div className="bg-accent/40 pointer-events-none absolute -inset-1 rounded-xl opacity-60 blur-[12px]" />
           </div>
-          <span className="from-accent via-accent/80 to-hover clip-text hidden bg-gradient-to-r text-lg font-black tracking-tighter text-transparent sm:block">
-            JAz Store
-          </span>
+          <span className="text-gradient font-black tracking-tighter">JAz Store</span>
         </Link>
 
         {!isAuthPage && (
@@ -160,12 +192,12 @@ export function Navbar() {
                 value={searchQuery}
                 onChange={handleSearchChange}
                 onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
-                className="focus:border-accent focus:ring-accent placeholder:text-muted w-full rounded-md border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white"
+                className="focus:border-accent focus:ring-accent placeholder:text-muted input-glass w-full rounded-md border border-white/10 bg-white/5 py-2.5 pl-10 pr-4 text-sm text-white"
               />
               <Search
                 size={16}
                 strokeWidth={2}
-                className="text-muted absolute left-3 top-1/2 -translate-y-1/2"
+                className="text-muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
               />
               {searchOpen && searchSuggestions.products.length > 0 && (
                 <motion.div
@@ -347,19 +379,52 @@ export function Navbar() {
                 </div>
               )}
               {!isAuthPage && (
-                <button
-                  onClick={() => setCurrency(currency === 'LKR' ? 'USD' : 'LKR')}
-                  className="text-muted relative p-2 transition-colors hover:bg-white/5 hover:text-white"
-                  aria-label="Currency switcher"
-                >
-                  {currency === 'LKR' ? 'Rs.' : 'approx $'}
-                </button>
+                <div className="relative">
+                  <button
+                    onClick={() => setCurrencyOpen((o) => !o)}
+                    className="text-muted relative p-2 transition-colors hover:bg-white/5 hover:text-white"
+                    aria-label="Currency switcher"
+                    aria-expanded={currencyOpen}
+                  >
+                    {currency}
+                    <ChevronDown size={14} strokeWidth={2} className="ml-1" />
+                  </button>
+                  {currencyOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      className="glass-strong shadow-card absolute right-0 top-full z-50 mt-1 w-20 overflow-hidden rounded-lg border border-white/10"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {['LKR', 'USD'].map((c) => (
+                        <button
+                          key={c}
+                          onClick={() => {
+                            setCurrency(c as 'LKR' | 'USD');
+                            setCurrencyOpen(false);
+                          }}
+                          className={`w-full px-3 py-2 text-left text-sm transition-colors ${
+                            c === currency
+                              ? 'bg-accent text-white'
+                              : 'text-muted hover:bg-white/5 hover:text-white'
+                          }`}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </motion.div>
+                  )}
+                </div>
               )}
             </>
           )}
           <button
             className="text-muted rounded-md p-2 transition-colors hover:bg-white/5 hover:text-white md:hidden"
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => {
+              window.dispatchEvent(new Event('jaz:close-assistant'));
+              setOpen((o) => !o);
+            }}
             aria-label="Toggle menu"
           >
             {open ? <X size={20} strokeWidth={2.5} /> : <Menu size={20} strokeWidth={2.5} />}
@@ -369,76 +434,83 @@ export function Navbar() {
 
       <AnimatePresence>
         {open && !isAuthPage && (
-          <motion.nav
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="glass shadow-card absolute left-0 right-0 top-16 border-b p-4 md:hidden"
-          >
-            {navLinks.map((link) => (
-              <button
-                key={link.name}
-                onClick={() => setOpen(false)}
-                className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
-              >
-                {link.name}
-              </button>
-            ))}
-            <div className="mt-4 border-t border-white/5 pt-4">
-              <Link
-                href="/wishlist"
-                onClick={() => setOpen(false)}
-                className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
-              >
-                Wishlist
-              </Link>
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  setCartOpen(true);
-                }}
-                className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
-              >
-                Cart ({itemCount})
-              </button>
-              {user ? (
+          <>
+            <div
+              className="fixed inset-0 z-[49] bg-black/40 backdrop-blur-sm"
+              onClick={() => setOpen(false)}
+            />
+            <motion.nav
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="glass shadow-card absolute left-0 right-0 top-16 z-50 border-b p-4 md:hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {navLinks.map((link) => (
+                <button
+                  key={link.name}
+                  onClick={() => setOpen(false)}
+                  className="text-muted block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors hover:text-white"
+                >
+                  {link.name}
+                </button>
+              ))}
+              <div className="mt-4 border-t border-white/5 pt-4">
+                <Link
+                  href="/wishlist"
+                  onClick={() => setOpen(false)}
+                  className="text-muted block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors hover:text-white"
+                >
+                  Wishlist
+                </Link>
                 <button
                   onClick={() => {
                     setOpen(false);
-                    handleLogout();
+                    setCartOpen(true);
                   }}
-                  disabled={signingOut}
-                  className={cn(
-                    'block w-full py-3 text-left text-sm font-medium transition-colors',
-                    signingOut
-                      ? 'pointer-events-none opacity-50'
-                      : 'text-red-400 hover:text-red-300',
-                  )}
+                  className="text-muted block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors hover:text-white"
                 >
-                  {signingOut ? 'Signing out...' : 'Sign out'}
+                  Cart ({itemCount})
                 </button>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    onClick={() => setOpen(false)}
-                    className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
+                {user ? (
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      handleLogout();
+                    }}
+                    disabled={signingOut}
+                    className={cn(
+                      'block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors',
+                      signingOut
+                        ? 'pointer-events-none opacity-50'
+                        : 'text-red-400 hover:text-red-300',
+                    )}
                   >
-                    Sign in
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="bg-accent hover:bg-accent-hover mt-2 block w-full rounded-md py-3 text-center text-sm font-medium text-white transition-colors"
-                  >
-                    Get started
-                  </Link>
-                </>
-              )}
-            </div>
-          </motion.nav>
+                    {signingOut ? 'Signing out...' : 'Sign out'}
+                  </button>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={() => setOpen(false)}
+                      className="text-muted block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors hover:text-white"
+                    >
+                      Sign in
+                    </Link>
+                    <Link
+                      href="/register"
+                      className="bg-accent hover:bg-accent-hover mt-2 block w-full rounded-md min-h-[44px] py-3 text-center text-sm font-medium text-white transition-colors"
+                    >
+                      Get started
+                    </Link>
+                  </>
+                )}
+              </div>
+            </motion.nav>
+          </>
         )}
 
-        {cartOpen && <CartDrawer />}
+        {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}
 
         {accountOpen && user && (
           <motion.div

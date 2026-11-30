@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   Patch,
   Post,
@@ -20,6 +21,7 @@ export class CategoriesController {
 
   @Get()
   @Public()
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
   async list(@Query('slug') slug?: string) {
     if (slug) {
       return this.categories.findBySlug(slug);
@@ -29,12 +31,14 @@ export class CategoriesController {
 
   @Get('slug/:slug')
   @Public()
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
   async findBySlug(@Param('slug') slug: string) {
     return this.categories.findBySlug(slug);
   }
 
   @Get(':id')
   @Public()
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
   async findById(@Param('id') id: string) {
     return this.categories.findById(id);
   }

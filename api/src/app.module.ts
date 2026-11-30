@@ -4,6 +4,7 @@ import { AddressesModule } from './addresses/addresses.module';
 import { AssistantModule } from './assistant/assistant.module';
 import { AuditLogModule } from './audit-log/audit-log.module';
 import { AuthModule } from './auth/auth.module';
+import { HealthController } from './health/health.controller';
 import { CartModule } from './cart/cart.module';
 import { CategoriesModule } from './categories/categories.module';
 import { CheckoutModule } from './checkout/checkout.module';
@@ -54,5 +55,6 @@ import { WishlistModule } from './wishlist/wishlist.module';
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: TransformInterceptor },
   ],
+  controllers: [HealthController],
 })
 export class AppModule {}

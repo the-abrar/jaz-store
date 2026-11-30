@@ -104,6 +104,9 @@ model Product {
   @@index([slug])
   @@index([isActive])
   @@index([isFeatured])
+  @@index([categoryId, isActive])
+  @@index([isActive, createdAt])
+  @@index([sellerId, isActive])
 }
 
 model ProductVariant {

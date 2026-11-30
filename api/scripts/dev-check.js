@@ -633,6 +633,58 @@ async function main() {
   );
 
   // ------------------------------------------------------------------
+  // RELATED PRODUCTS (new endpoints)
+  // ------------------------------------------------------------------
+  console.log('\n-- RELATED PRODUCTS --');
+  if (products.length > 0) {
+    const sample = products[0];
+    const related = await fetchRaw(`/products/related/${sample.slug}?limit=8`, { headers: {} });
+    const relatedBody = related.body?.data ?? related.body;
+    check(
+      'Related products',
+      '/products/related/:slug returns same-category products excluding current',
+      related.status === 200 &&
+        Array.isArray(relatedBody?.items) &&
+        !relatedBody.items.some((p) => p.slug === sample.slug),
+      `GET /products/related/${sample.slug} -> ${related.status} items=${relatedBody?.items?.length ?? 0}`,
+    );
+
+    const sellerSlug = sample.seller?.sellerProfile?.slug;
+    if (sellerSlug) {
+      const bySeller = await fetchRaw(`/products/seller/${sellerSlug}?limit=4`, {
+        headers: {},
+      });
+      const bySellerBody = bySeller.body?.data ?? bySeller.body;
+      check(
+        'Related products',
+        '/products/seller/:slug returns products from the same seller',
+        bySeller.status === 200 && Array.isArray(bySellerBody?.items),
+        `GET /products/seller/${sellerSlug} -> ${bySeller.status} items=${bySellerBody?.items?.length ?? 0}`,
+      );
+    } else {
+      check(
+        'Related products',
+        '/products/seller/:slug returns products from the same seller',
+        true,
+        'sample product has no sellerProfile.slug; skipped',
+      );
+    }
+  } else {
+    check(
+      'Related products',
+      '/products/related/:slug returns same-category products excluding current',
+      true,
+      'no products available; skipped',
+    );
+    check(
+      'Related products',
+      '/products/seller/:slug returns products from the same seller',
+      true,
+      'no products available; skipped',
+    );
+  }
+
+  // ------------------------------------------------------------------
   // SECURITY (all login-dependent checks run before the login burst below)
   // ------------------------------------------------------------------
   console.log('\n-- SECURITY --');
@@ -767,7 +819,7 @@ async function main() {
   console.log('\n-- AI ASSISTANT --');
   const chat = await fetchRaw('/assistant/chat', {
     method: 'POST',
-    headers: ah('buyer1'),
+    headers: ah('seller2'),
     body: JSON.stringify({ message: 'headphones' }),
   });
   const chatBody = chat.body?.data ?? chat.body;
@@ -784,7 +836,7 @@ async function main() {
   const longMsg = 'x'.repeat(600);
   const tooLong = await fetchRaw('/assistant/chat', {
     method: 'POST',
-    headers: ah('buyer1'),
+    headers: ah('seller2'),
     body: JSON.stringify({ message: longMsg }),
   });
   check(
@@ -810,6 +862,28 @@ async function main() {
     'rate limit returns 429',
     assistantRateLimited,
     `21 parallel /assistant/chat -> ${chatBurst.filter((r) => r.status === 429).length} returned 429`,
+  );
+
+  // Assistant answers N sequential messages, each within 10 seconds.
+  const assistantSeq = [];
+  for (let i = 0; i < 3; i++) {
+    const t0 = Date.now();
+    const c = await fetchRaw('/assistant/chat', {
+      method: 'POST',
+      headers: ah('seller2'),
+      body: JSON.stringify({ message: 'tea' }),
+    });
+    assistantSeq.push({ status: c.status, ms: Date.now() - t0 });
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  const assistantSeqOk = assistantSeq.every(
+    (c) => (c.status === 200 || c.status === 201) && c.ms < 10000,
+  );
+  check(
+    'AI assistant',
+    '3 sequential answers each within 10 seconds',
+    assistantSeqOk,
+    assistantSeq.map((c, i) => `#${i + 1} ${c.status} ${c.ms}ms`).join(', '),
   );
   check(
     'AI assistant',

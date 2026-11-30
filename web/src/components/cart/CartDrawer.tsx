@@ -1,19 +1,20 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { PriceDisplay } from '@/components/ui/price-display';
 import { useCart } from '@/lib/cart-context';
-import { formatPrice } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronRight, ShoppingBag, X } from 'lucide-react';
 
-export function CartDrawer() {
+export function CartDrawer({ onClose }: { onClose?: () => void } = {}) {
   const { cart, isLoading, itemCount, updateItem, removeItem, clear, subtotal, shipping, total } =
     useCart();
 
   const close = () => {
+    onClose?.();
     window.dispatchEvent(new CustomEvent('close-cart'));
   };
 
@@ -45,7 +46,7 @@ export function CartDrawer() {
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-        className="glass shadow-card fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-white/10"
+        className="glass-strong shadow-card fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-white/10"
       >
         <div className="flex items-center justify-between p-6">
           <h2 className="text-text text-xl font-bold">Shopping Cart</h2>
@@ -91,7 +92,7 @@ export function CartDrawer() {
                         </p>
                       )}
                       <p className="text-text mt-1 font-semibold">
-                        {formatPrice(item.product.price)}
+                        <PriceDisplay amount={item.product.price} />
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -125,22 +126,22 @@ export function CartDrawer() {
               <div className="mt-8 space-y-3 border-t border-white/10 pt-6">
                 <div className="text-text flex justify-between">
                   <span className="text-muted">Subtotal</span>
-                  <span>{formatPrice(subtotal)}</span>
+                  <span><PriceDisplay amount={subtotal} /></span>
                 </div>
                 {shipping > 0 ? (
                   <div className="text-text flex justify-between">
                     <span className="text-muted">Shipping</span>
-                    <span>{formatPrice(shipping)}</span>
+                    <span><PriceDisplay amount={shipping} /></span>
                   </div>
                 ) : (
                   <div className="text-text flex justify-between">
                     <span className="text-muted text-emerald-400">Free Shipping</span>
-                    <span className="text-emerald-400">Rs. 0.00</span>
+                    <span className="text-emerald-400"><PriceDisplay amount={0} /></span>
                   </div>
                 )}
                 <div className="text-accent flex justify-between font-bold">
                   <span>Total</span>
-                  <span>{formatPrice(total)}</span>
+                  <span><PriceDisplay amount={total} /></span>
                 </div>
               </div>
 

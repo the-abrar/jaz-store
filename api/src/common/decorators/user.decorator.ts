@@ -4,6 +4,7 @@ import type { ExecutionContext } from '@nestjs/common';
 export interface RequestUser {
   sub: string;
   email: string;
+  name: string;
   role: string;
 }
 

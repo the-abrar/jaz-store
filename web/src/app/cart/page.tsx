@@ -1,15 +1,27 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { NoIndex } from '@/components/ui/no-index';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PriceDisplay } from '@/components/ui/price-display';
 import { useCart } from '@/lib/cart-context';
-import { formatPrice } from '@/lib/utils';
 import { useEffect } from 'react';
 
 export default function CartPage() {
-  const { cart, isLoading, itemCount, updateItem, removeItem, clear, subtotal, shipping, total } =
-    useCart();
+  const {
+    cart,
+    isLoading,
+    error,
+    refetch,
+    itemCount,
+    updateItem,
+    removeItem,
+    clear,
+    subtotal,
+    shipping,
+    total,
+  } = useCart();
 
   useEffect(() => {
     document.title = 'Cart | JAz Store';
@@ -27,6 +39,19 @@ export default function CartPage() {
             <Skeleton className="rounded-card h-48 w-full" />
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8 lg:py-24">
+        <ErrorState
+          title="Could not load cart"
+          description={error}
+          retry={refetch}
+          retryLabel="Retry"
+        />
       </div>
     );
   }
@@ -80,7 +105,7 @@ export default function CartPage() {
                       </p>
                     )}
                     <p className="text-text mt-1 font-semibold">
-                      {formatPrice(item.product.price)}
+                      <PriceDisplay amount={item.product.price} />
                     </p>
                   </div>
                   <div className="flex items-end gap-2">
@@ -153,22 +178,22 @@ export default function CartPage() {
               <div className="space-y-4">
                 <div className="text-text flex justify-between">
                   <span className="text-muted">Subtotal</span>
-                  <span>{formatPrice(subtotal)}</span>
+                  <span><PriceDisplay amount={subtotal} /></span>
                 </div>
                 {shipping > 0 ? (
                   <div className="text-text flex justify-between">
                     <span className="text-muted">Shipping</span>
-                    <span>{formatPrice(shipping)}</span>
+                    <span><PriceDisplay amount={shipping} /></span>
                   </div>
                 ) : (
                   <div className="text-text flex justify-between">
                     <span className="text-muted text-emerald-400">Free Shipping</span>
-                    <span className="text-emerald-400">Rs. 0.00</span>
+                    <span className="text-emerald-400"><PriceDisplay amount={0} /></span>
                   </div>
                 )}
                 <div className="text-accent flex justify-between border-t border-white/10 pt-4 font-bold">
                   <span>Total</span>
-                  <span>{formatPrice(total)}</span>
+                  <span><PriceDisplay amount={total} /></span>
                 </div>
               </div>
 

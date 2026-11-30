@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
-import { apiClient } from '@/lib/api';
+import { apiClient, API_URL } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
 import { Archive, Edit2, Plus, Trash2 } from 'lucide-react';
@@ -52,8 +52,6 @@ interface BulkOfferRow {
   pricePerItem: string;
   percentOff: string;
 }
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export default function SellerProductsPage() {
   const { user, accessToken } = useAuth();
@@ -326,9 +324,9 @@ export default function SellerProductsPage() {
         className: 'text-right',
         render: (p: Product) => (
           <div>
-            <span className="text-text font-medium">{formatPrice(p.price)}</span>
+            <span className="text-text font-medium"><PriceDisplay amount={p.price} /></span>
             {p.comparePrice && (
-              <p className="text-muted text-xs line-through">{formatPrice(p.comparePrice)}</p>
+              <p className="text-muted text-xs line-through"><PriceDisplay amount={p.comparePrice} /></p>
             )}
           </div>
         ),

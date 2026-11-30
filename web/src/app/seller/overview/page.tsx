@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -144,9 +144,7 @@ export default function SellerOverviewPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-muted text-sm">Total Revenue</p>
-                <p className="text-text text-2xl font-bold">
-                  {formatPrice(stats?.totalRevenue || 0)}
-                </p>
+                <p className="text-text text-2xl font-bold"><PriceDisplay amount={stats?.totalRevenue || 0} /></p>
               </div>
               <div className="bg-accent/10 text-accent flex h-10 w-10 items-center justify-center rounded-lg">
                 <CreditCard className="h-5 w-5" />
@@ -238,7 +236,7 @@ export default function SellerOverviewPage() {
                             <p className="text-text font-medium">{p.name}</p>
                           </div>
                         </td>
-                        <td className="text-text px-4 py-3 text-right">{formatPrice(p.price)}</td>
+                        <td className="text-text px-4 py-3 text-right"><PriceDisplay amount={p.price} /></td>
                         <td className="text-muted px-4 py-3 text-right">{p.stock}</td>
                         <td className="px-4 py-3 text-right">
                           <span
@@ -292,7 +290,7 @@ export default function SellerOverviewPage() {
                         </span>
                       </div>
                       <p className="text-muted text-xs">{o.items?.length || 0} item(s)</p>
-                      <p className="text-text text-sm font-medium">{formatPrice(o.total)}</p>
+                      <p className="text-text text-sm font-medium"><PriceDisplay amount={o.total} /></p>
                     </div>
                   ))}
                 </div>

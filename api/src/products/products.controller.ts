@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   Patch,
   Post,
@@ -21,12 +22,14 @@ export class ProductsController {
 
   @Get('suggest')
   @Public()
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
   async suggest(@Query('q') q: string) {
     return this.products.suggest(q);
   }
 
   @Get()
   @Public()
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
   async list(@Query() query: any) {
     return this.products.list({
       seller: query.seller,
@@ -44,12 +47,28 @@ export class ProductsController {
 
   @Get('slug/:slug')
   @Public()
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
   async findBySlug(@Param('slug') slug: string) {
     return this.products.findBySlug(slug);
   }
 
+  @Get('related/:slug')
+  @Public()
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
+  async related(@Param('slug') slug: string, @Query('limit') limit?: string) {
+    return this.products.related(slug, Number(limit) || 8);
+  }
+
+  @Get('seller/:sellerSlug')
+  @Public()
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
+  async bySeller(@Param('sellerSlug') sellerSlug: string, @Query('limit') limit?: string) {
+    return this.products.bySeller(sellerSlug, Number(limit) || 4);
+  }
+
   @Get(':id')
   @Public()
+  @Header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60')
   async findById(@Param('id') id: string) {
     return this.products.findById(id);
   }

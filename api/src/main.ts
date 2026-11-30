@@ -1,24 +1,43 @@
 import { join } from 'path';
 import { HttpException, ValidationPipe } from '@nestjs/common';
 import { NestFactory, Reflector } from '@nestjs/core';
+import { ExpressAdapter } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { RateLimitInterceptor } from './common/interceptors/rate-limit.interceptor';
-import { config } from './config/env';
+import { config, validateEnv } from './config/env';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 
 async function bootstrap(): Promise<void> {
-  void config;
+  // Fail fast on missing or insecure configuration before the server starts.
+  validateEnv();
 
-  const app = await NestFactory.create(AppModule, {
-    cors: {
-      origin: config.corsOrigin,
-      credentials: true,
+  const app = await NestFactory.create(AppModule);
+
+  // Behind Railway's proxy: use the real client IP (X-Forwarded-For) for
+  // req.ip (rate limiting) and terminate TLS at the proxy.
+  (app.getHttpAdapter() as ExpressAdapter).set('trust proxy', 1);
+
+  const allowedOrigins = config.corsOrigins;
+  app.enableCors({
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      // Allow same-origin / no-origin requests (curl, mobile, same-origin proxy)
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`Not allowed by CORS: ${origin}`));
     },
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Cache-Control'],
+    exposedHeaders: ['Retry-After'],
   });
 
   app.use(cookieParser());
@@ -75,7 +94,7 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  app.useGlobalInterceptors(new RateLimitInterceptor());
+  app.useGlobalInterceptors(new RateLimitInterceptor(new Reflector()));
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalGuards(new JwtAuthGuard(new Reflector()), new RolesGuard(new Reflector()));
 

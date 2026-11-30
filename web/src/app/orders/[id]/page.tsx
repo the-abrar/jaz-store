@@ -9,9 +9,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { cn, formatPrice } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
+import { PriceDisplay } from '@/components/ui/price-display';
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, CreditCard, ShieldCheck, Truck, X as XIcon } from 'lucide-react';
 
@@ -168,7 +169,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
                     )}
                   </div>
                   <div className="text-right">
-                    <p className="text-text font-medium">{formatPrice(item.price)}</p>
+                    <p className="text-text font-medium"><PriceDisplay amount={item.price} /></p>
                     <p className="text-muted text-xs">Qty: {item.quantity}</p>
                   </div>
                 </div>
@@ -263,12 +264,12 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
             <div className="space-y-4">
               <div className="flex justify-between text-sm">
                 <span className="text-muted">Subtotal</span>
-                <span>{formatPrice(order.subtotal)}</span>
+                <span><PriceDisplay amount={order.subtotal} /></span>
               </div>
               {order.shipping > 0 ? (
                 <div className="flex justify-between text-sm">
                   <span className="text-muted">Shipping</span>
-                  <span>{formatPrice(order.shipping)}</span>
+                  <span><PriceDisplay amount={order.shipping} /></span>
                 </div>
               ) : (
                 <div className="flex justify-between text-sm text-emerald-400">
@@ -279,12 +280,12 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
               {order.discount > 0 && (
                 <div className="flex justify-between text-sm text-emerald-400">
                   <span className="text-muted">Discount</span>
-                  <span>- {formatPrice(order.discount)}</span>
+                  <span>- <PriceDisplay amount={order.discount} /></span>
                 </div>
               )}
               <div className="text-accent flex justify-between border-t border-white/10 pt-2 font-bold">
                 <span>Total</span>
-                <span>{formatPrice(order.total)}</span>
+                <span><PriceDisplay amount={order.total} /></span>
               </div>
             </div>
           </div>

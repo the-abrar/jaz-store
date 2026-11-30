@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -242,9 +242,9 @@ export default function AdminOverviewPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-muted text-sm">GMV (LKR)</p>
-              <p className="text-text text-2xl font-bold">
-                {formatPrice(stats?.totalRevenue || 0)}
-              </p>
+                <p className="text-text text-2xl font-bold">
+                  <PriceDisplay amount={stats?.totalRevenue || 0} />
+                </p>
             </div>
             <div className="bg-accent/10 text-accent flex h-10 w-10 items-center justify-center rounded-lg">
               <CreditCard className="h-5 w-5" />
@@ -310,7 +310,7 @@ export default function AdminOverviewPage() {
                       <tr key={o.id} className="transition-colors hover:bg-white/5">
                         <td className="px-4 py-3 font-mono text-sm">{o.orderNumber}</td>
                         <td className="px-4 py-3 text-sm">{o.user?.name || 'Unknown'}</td>
-                        <td className="px-4 py-3 text-right">{formatPrice(o.total || 0)}</td>
+                        <td className="px-4 py-3 text-right"><PriceDisplay amount={o.total || 0} /></td>
                         <td className="px-4 py-3 text-right">
                           <span
                             className={`rounded px-2 py-0.5 text-xs font-medium ${

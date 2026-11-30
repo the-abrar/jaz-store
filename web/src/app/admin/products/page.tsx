@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
-import { formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -170,7 +170,7 @@ export default function AdminProductsPage() {
                   </td>
                   <td className="text-muted px-4 py-3 text-sm">{p.seller?.name || 'Unknown'}</td>
                   <td className="px-4 py-3 text-right">
-                    <span className="text-text font-medium">{formatPrice(p.price)}</span>
+                    <span className="text-text font-medium"><PriceDisplay amount={p.price} /></span>
                   </td>
                   <td className="text-muted px-4 py-3 text-right">{p.stock}</td>
                   <td className="px-4 py-3">

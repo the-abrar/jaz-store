@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import { useEffect, useState } from 'react';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -139,7 +139,7 @@ export default function SellerOrdersPage() {
                       {myItems.length} item{myItems.length !== 1 ? 's' : ''}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <span className="text-text font-medium">{formatPrice(myTotal)}</span>
+                      <span className="text-text font-medium"><PriceDisplay amount={myTotal} /></span>
                     </td>
                     <td className="px-4 py-3">
                       <span

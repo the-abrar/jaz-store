@@ -19,6 +19,34 @@ interface ProductInput {
 
 type SortOrder = 'newest' | 'priceAsc' | 'priceDesc';
 
+// Fields the list/card views actually need: no description, no full variants,
+// no bulkOffers. Keeps list payloads small.
+const productListSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  price: true,
+  comparePrice: true,
+  stock: true,
+  sku: true,
+  isFeatured: true,
+  averageRating: true,
+  reviewCount: true,
+  category: { select: { id: true, name: true, slug: true } },
+  images: {
+    orderBy: { sortOrder: 'asc' },
+    take: 1,
+    select: { id: true, url: true, sortOrder: true },
+  },
+  seller: {
+    select: {
+      id: true,
+      name: true,
+      sellerProfile: { select: { storeName: true, slug: true } },
+    },
+  },
+} as const;
+
 @Injectable()
 export class ProductsService {
   constructor(private prisma: PrismaService) {}
@@ -112,21 +140,7 @@ export class ProductsService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
-        include: {
-          category: true,
-          images: { orderBy: { sortOrder: 'asc' } },
-          variants: { orderBy: { sortOrder: 'asc' } },
-          bulkOffers: { orderBy: { sortOrder: 'asc' } },
-          seller: {
-            select: {
-              id: true,
-              name: true,
-              sellerProfile: {
-                select: { storeName: true, slug: true, status: true },
-              },
-            },
-          },
-        },
+        select: productListSelect,
         skip,
         take: limit,
         orderBy,
@@ -233,5 +247,58 @@ export class ProductsService {
       throw new ForbiddenException('Not your product');
     }
     return this.prisma.product.update({ where: { id }, data: { isActive: false } });
+  }
+
+  async related(slug: string, limit: number) {
+    const current = await this.prisma.product.findUnique({
+      where: { slug },
+      select: { id: true, categoryId: true, sellerId: true },
+    });
+    if (!current) return { items: [], total: 0, page: 1, limit, pages: 0 };
+
+    // Same category, excluding current.
+    let items = await this.prisma.product.findMany({
+      where: {
+        id: { not: current.id },
+        isActive: true,
+        categoryId: current.categoryId,
+        seller: { sellerProfile: { status: 'APPROVED' } },
+      },
+      select: productListSelect,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // Fallback to featured/popular if category is small.
+    if (items.length < limit) {
+      const more = await this.prisma.product.findMany({
+        where: {
+          id: { not: current.id },
+          isActive: true,
+          seller: { sellerProfile: { status: 'APPROVED' } },
+        },
+        select: productListSelect,
+        take: limit - items.length,
+        orderBy: { isFeatured: 'desc', createdAt: 'desc' },
+      });
+      items = [...items, ...more];
+    }
+
+    return { items, total: items.length, page: 1, limit, pages: 1 };
+  }
+
+  async bySeller(sellerSlug: string, limit: number) {
+    const items = await this.prisma.product.findMany({
+      where: {
+        isActive: true,
+        seller: {
+          sellerProfile: { slug: sellerSlug, status: 'APPROVED' },
+        },
+      },
+      select: productListSelect,
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+    });
+    return { items, total: items.length, page: 1, limit, pages: 1 };
   }
 }

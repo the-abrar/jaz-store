@@ -3,7 +3,7 @@ provider = "pnpm"
 installCommand = "pnpm install --frozen-lockfile"
 
 [build]
-buildCommand = "pnpm --filter api build"
+buildCommand = "pnpm --filter api prisma generate && pnpm --filter api build"
 
 [start]
-startCommand = "pnpm --filter api start:prod"
+startCommand = "pnpm --filter api run migrate:deploy && pnpm --filter api exec node dist/main.js"

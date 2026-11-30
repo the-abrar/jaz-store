@@ -65,7 +65,6 @@
 
 </div>
 
-
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:0B3D91,100:2F6BFF&height=2" width="100%" />
 
 ## ⚡ At a glance

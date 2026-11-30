@@ -1,6 +1,5 @@
-import { BadRequestException, Body, Controller, Post, Req, UseInterceptors } from '@nestjs/common';
-import { Public, RateLimit, RateLimits } from '../common/decorators';
-import { RateLimitInterceptor } from '../common/interceptors/rate-limit.interceptor';
+import { BadRequestException, Body, Controller, Post, Req } from '@nestjs/common';
+import { Public, RateLimits } from '../common/decorators';
 import { AssistantService } from './assistant.service';
 import type { AssistantResponse } from './assistant.service';
 
@@ -30,7 +29,6 @@ export class AssistantController {
 
   @Post('chat')
   @Public()
-  @UseInterceptors(RateLimitInterceptor)
   @RateLimits({ points: 20, durationSeconds: 3600 }, { points: 6, durationSeconds: 60 })
   async chat(@Body() body: ChatDto, @Req() req: any): Promise<AssistantResponse> {
     if (!body.message || body.message.trim().length === 0) {

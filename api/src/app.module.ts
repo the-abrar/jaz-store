@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import { AddressesModule } from './addresses/addresses.module';
 import { AssistantModule } from './assistant/assistant.module';
 import { AuditLogModule } from './audit-log/audit-log.module';
@@ -9,8 +9,10 @@ import { CartModule } from './cart/cart.module';
 import { CategoriesModule } from './categories/categories.module';
 import { CheckoutModule } from './checkout/checkout.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { RateLimitInterceptor } from './common/interceptors/rate-limit.interceptor';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { PrismaModule } from './common/prisma/prisma.module';
+import { PrismaService } from './common/prisma/prisma.service';
 import { ConfigModule } from './config/env.module';
 import { CouponsModule } from './coupons/coupons.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -52,8 +54,11 @@ import { WishlistModule } from './wishlist/wishlist.module';
     AuditLogModule,
   ],
   providers: [
+    PrismaService,
+    Reflector,
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: TransformInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: RateLimitInterceptor },
   ],
   controllers: [HealthController],
 })

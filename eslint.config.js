@@ -49,7 +49,7 @@ module.exports = [
       parserOptions: {
         ecmaVersion: 2022,
         sourceType: 'module',
-        project: ['./api/tsconfig.json'],
+        project: [require('path').join(__dirname, 'api/tsconfig.json')],
       },
       globals: nodeGlobals,
     },
@@ -74,7 +74,7 @@ module.exports = [
       parserOptions: {
         ecmaVersion: 2022,
         sourceType: 'module',
-        project: ['./web/tsconfig.json'],
+        project: [require('path').join(__dirname, 'web/tsconfig.json')],
       },
       globals: browserGlobals,
     },

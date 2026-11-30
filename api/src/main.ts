@@ -6,7 +6,6 @@ import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
-import { RateLimitInterceptor } from './common/interceptors/rate-limit.interceptor';
 import { config, validateEnv } from './config/env';
 import cookieParser from 'cookie-parser';
 import express from 'express';
@@ -94,7 +93,6 @@ async function bootstrap(): Promise<void> {
     }),
   );
 
-  app.useGlobalInterceptors(new RateLimitInterceptor(new Reflector()));
   app.useGlobalFilters(new HttpExceptionFilter());
   app.useGlobalGuards(new JwtAuthGuard(new Reflector()), new RolesGuard(new Reflector()));
 

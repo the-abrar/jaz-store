@@ -33,36 +33,38 @@
 <img src="docs/demo.gif" alt="JAz Store demo" width="92%" />
 
 </div>
-
 ## 🖼 Screenshots
 
 <div align="center">
 
 ### Storefront
 
-| Home | Products | Product detail |
-|:---:|:---:|:---:|
-| <img src="docs/screens/home.png" alt="Home" /> | <img src="docs/screens/products.png" alt="Products" /> | <img src="docs/screens/product.png" alt="Product" /> |
-
-### Buying
-
-| Cart | Checkout | My orders |
-|:---:|:---:|:---:|
-| <img src="docs/screens/cart.png" alt="Cart" /> | <img src="docs/screens/checkout.png" alt="Checkout" /> | <img src="docs/screens/orders.png" alt="Orders" /> |
-
-### Dashboards
-
-| Seller | Admin |
+| Home | Products |
 |:---:|:---:|
-| <img src="docs/screens/seller-dashboard.png" alt="Seller dashboard" /> | <img src="docs/screens/admin-dashboard.png" alt="Admin dashboard" /> |
+| <img src="docs/screens/01-home.png" alt="Home" /> | <img src="docs/screens/02-products.png" alt="Products" /> |
 
-### AI assistant and mobile
+| Product 1 | Product 2 | Product 3 |
+|:---:|:---:|:---:|
+| <img src="docs/screens/03-ai-claude-code-pixel-doll.png" alt="Product" /> | <img src="docs/screens/04-atuman-smart-desktop-clock.png" alt="Product" /> | <img src="docs/screens/05-classic-lace-up-sports-gym-canvas-shoes.png" alt="Product" /> |
 
-| Assistant | Login | Mobile home | Mobile assistant |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screens/assistant.png" alt="Assistant" /> | <img src="docs/screens/login.png" alt="Login" /> | <img src="docs/screens/mobile.png" alt="Mobile" /> | <img src="docs/screens/mobile-assistant.png" alt="Mobile assistant" /> |
+### Seller
+
+| Overview | Products | Orders |
+|:---:|:---:|:---:|
+| <img src="docs/screens/06-seller-overview.png" alt="Seller overview" /> | <img src="docs/screens/07-seller-products.png" alt="Seller products" /> | <img src="docs/screens/08-orders.png" alt="Orders" /> |
+
+| Earnings | Store settings |
+|:---:|:---:|
+| <img src="docs/screens/09-earnings.png" alt="Earnings" /> | <img src="docs/screens/10-store-setting.png" alt="Store settings" /> |
+
+### Admin
+
+| Overview | Users | Reports |
+|:---:|:---:|:---:|
+| <img src="docs/screens/11-admin-overview.png" alt="Admin overview" /> | <img src="docs/screens/12-users.png" alt="Users" /> | <img src="docs/screens/13-reports.png" alt="Reports" /> |
 
 </div>
+
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:0B3D91,100:2F6BFF&height=2" width="100%" />
 

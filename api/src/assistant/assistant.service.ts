@@ -4,9 +4,10 @@ import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/com
 import { PrismaService } from '../common/prisma/prisma.service';
 import { config } from '../config/env';
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY ?? '';
-const GEMINI_BASE_URL = process.env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta';
+const GEMINI_MODEL = process.env.GEMINI_MODEL ?? process.env.ASSISTANT_MODEL ?? 'gemini-2.5-flash';
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY ?? process.env.ASSISTANT_API_KEY ?? '';
+const GEMINI_BASE_URL =
+  process.env.GEMINI_BASE_URL ?? process.env.ASSISTANT_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta';
 const ASSISTANT_TIMEOUT_MS = Number(process.env.ASSISTANT_TIMEOUT_MS ?? '12000');
 
 export interface ProductSearchResult {
@@ -406,6 +407,50 @@ function accountActionRoutes(): AssistantAction[] {
   ];
 }
 
+/**
+ * Route guidance for the keyword fallback so a signed-in user still gets pointed
+ * at the real app screens for their role when smart mode is offline.
+ */
+function roleGuidance(role: Role, lower: string): { suffix: string; actions: AssistantAction[] } {
+  if (role === 'SELLER' && /add|edit|product|upload|image|stock|pricing|lkr|fulfil|fulfill|payout/.test(lower)) {
+    return {
+      suffix: ' To add or edit products (image uploads, stock, LKR pricing), go to /seller/products. Orders to fulfil: /seller/orders. Payouts: /seller/earnings.',
+      actions: [{ label: 'Seller products', href: '/seller/products' }],
+    };
+  }
+  if (role === 'ADMIN' && /approve|seller application/.test(lower)) {
+    return {
+      suffix: ' Review seller applications at /admin/sellers.',
+      actions: [{ label: 'Sellers', href: '/admin/sellers' }],
+    };
+  }
+  if (role === 'ADMIN' && /moderate|product|user|order|stat/.test(lower)) {
+    const map: Array<[RegExp, string, string, string]> = [
+      [/moderate|product/, 'Moderate products at /admin/products.', 'Products', '/admin/products'],
+      [/user/, 'Manage users at /admin/users.', 'Users', '/admin/users'],
+      [/order/, 'Orders overview: /admin/orders.', 'Orders', '/admin/orders'],
+      [/stat/, 'Platform stats: /admin/overview.', 'Platform stats', '/admin/overview'],
+    ];
+    const hit = map.find(([re]) => re.test(lower));
+    if (hit) {
+      return { suffix: ' ' + hit[1], actions: [{ label: hit[2], href: hit[3] }] };
+    }
+  }
+  if (role === 'BUYER' && /track|order|wishlist|checkout|return/.test(lower)) {
+    const map: Array<[RegExp, string, string, string]> = [
+      [/track|order/, 'Track orders at /orders.', 'Orders', '/orders'],
+      [/wishlist/, 'Your wishlist: /wishlist.', 'Wishlist', '/wishlist'],
+      [/checkout/, 'Checkout accepts COD or demo card at /checkout.', 'Checkout', '/checkout'],
+      [/return/, 'Returns are requested from the order page at /orders/[id].', 'Orders', '/orders'],
+    ];
+    const hit = map.find(([re]) => re.test(lower));
+    if (hit) {
+      return { suffix: ' ' + hit[1], actions: [{ label: hit[2], href: hit[3] }] };
+    }
+  }
+  return { suffix: '', actions: [] };
+}
+
 function buildSystemPrompt(role: Role): string {
   return `You are a helpful, conversational shopping assistant for JAz Store. Speak like a human helper first.
 
@@ -691,6 +736,17 @@ export class AssistantService implements OnModuleInit {
     if (role === 'GUEST' && wantsAccount && actions.length === 0) {
       reply = `You'll need to sign in to do that. ${reply}`.trim();
       actions = accountActionRoutes();
+    }
+
+    // Role-aware route guidance when smart mode is offline.
+    if (providerFailed || !this.provider) {
+      const guidance = roleGuidance(role, lower);
+      if (guidance.suffix) {
+        reply = (reply.endsWith('.') ? reply : reply + '.') + guidance.suffix;
+        for (const a of guidance.actions) {
+          if (!actions.some((x) => x.href === a.href)) actions.push(a);
+        }
+      }
     }
 
     let products: ProductSearchResult[];

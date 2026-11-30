@@ -34,7 +34,7 @@ export class AssistantController {
   @RateLimits({ points: 20, durationSeconds: 3600 }, { points: 6, durationSeconds: 60 })
   async chat(@Body() body: ChatDto, @Req() req: any): Promise<AssistantResponse> {
     if (!body.message || body.message.trim().length === 0) {
-      return { reply: 'Please ask a question about our products.', products: [] };
+      return { reply: 'Please ask a question about our products.', products: [], actions: [] };
     }
     if (body.message.length > 500) {
       throw new BadRequestException('Message too long. Please keep it under 500 characters.');

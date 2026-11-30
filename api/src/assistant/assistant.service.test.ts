@@ -69,7 +69,7 @@ describe('AssistantService provider', () => {
       chat: jest.fn().mockRejectedValue(new Error('Gemini error: 429 rate limited')),
     };
     const res = await buildService(products, provider).chat('u1', 'watch');
-    expect(res.reply).toContain('AI is busy');
+    expect(res.reply).toContain('Smart mode is offline');
     expect(res.products.length).toBe(1);
   });
 

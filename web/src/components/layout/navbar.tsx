@@ -126,6 +126,18 @@ export function Navbar() {
     return () => notifPollerRef.current.stop();
   }, [user]);
 
+  // Close the mobile nav drawer on route change and when the assistant opens.
+  // Only one overlay at a time.
+  useEffect(() => {
+    const onCloseNav = () => setOpen(false);
+    window.addEventListener('jaz:close-nav', onCloseNav);
+    return () => window.removeEventListener('jaz:close-nav', onCloseNav);
+  }, []);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
   const markRead = async (id: string) => {
     try {
       await apiClient.patch(`/notifications/${id}/read`);
@@ -409,7 +421,10 @@ export function Navbar() {
           )}
           <button
             className="text-muted rounded-md p-2 transition-colors hover:bg-white/5 hover:text-white md:hidden"
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => {
+              window.dispatchEvent(new Event('jaz:close-assistant'));
+              setOpen((o) => !o);
+            }}
             aria-label="Toggle menu"
           >
             {open ? <X size={20} strokeWidth={2.5} /> : <Menu size={20} strokeWidth={2.5} />}
@@ -419,73 +434,80 @@ export function Navbar() {
 
       <AnimatePresence>
         {open && !isAuthPage && (
-          <motion.nav
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="glass shadow-card absolute left-0 right-0 top-16 border-b p-4 md:hidden"
-          >
-            {navLinks.map((link) => (
-              <button
-                key={link.name}
-                onClick={() => setOpen(false)}
-                className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
-              >
-                {link.name}
-              </button>
-            ))}
-            <div className="mt-4 border-t border-white/5 pt-4">
-              <Link
-                href="/wishlist"
-                onClick={() => setOpen(false)}
-                className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
-              >
-                Wishlist
-              </Link>
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  setCartOpen(true);
-                }}
-                className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
-              >
-                Cart ({itemCount})
-              </button>
-              {user ? (
+          <>
+            <div
+              className="fixed inset-0 z-[49] bg-black/40 backdrop-blur-sm"
+              onClick={() => setOpen(false)}
+            />
+            <motion.nav
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="glass shadow-card absolute left-0 right-0 top-16 z-50 border-b p-4 md:hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {navLinks.map((link) => (
+                <button
+                  key={link.name}
+                  onClick={() => setOpen(false)}
+                  className="text-muted block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors hover:text-white"
+                >
+                  {link.name}
+                </button>
+              ))}
+              <div className="mt-4 border-t border-white/5 pt-4">
+                <Link
+                  href="/wishlist"
+                  onClick={() => setOpen(false)}
+                  className="text-muted block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors hover:text-white"
+                >
+                  Wishlist
+                </Link>
                 <button
                   onClick={() => {
                     setOpen(false);
-                    handleLogout();
+                    setCartOpen(true);
                   }}
-                  disabled={signingOut}
-                  className={cn(
-                    'block w-full py-3 text-left text-sm font-medium transition-colors',
-                    signingOut
-                      ? 'pointer-events-none opacity-50'
-                      : 'text-red-400 hover:text-red-300',
-                  )}
+                  className="text-muted block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors hover:text-white"
                 >
-                  {signingOut ? 'Signing out...' : 'Sign out'}
+                  Cart ({itemCount})
                 </button>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    onClick={() => setOpen(false)}
-                    className="text-muted block w-full py-3 text-left text-sm font-medium transition-colors hover:text-white"
+                {user ? (
+                  <button
+                    onClick={() => {
+                      setOpen(false);
+                      handleLogout();
+                    }}
+                    disabled={signingOut}
+                    className={cn(
+                      'block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors',
+                      signingOut
+                        ? 'pointer-events-none opacity-50'
+                        : 'text-red-400 hover:text-red-300',
+                    )}
                   >
-                    Sign in
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="bg-accent hover:bg-accent-hover mt-2 block w-full rounded-md py-3 text-center text-sm font-medium text-white transition-colors"
-                  >
-                    Get started
-                  </Link>
-                </>
-              )}
-            </div>
-          </motion.nav>
+                    {signingOut ? 'Signing out...' : 'Sign out'}
+                  </button>
+                ) : (
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={() => setOpen(false)}
+                      className="text-muted block w-full min-h-[44px] py-3 text-left text-sm font-medium transition-colors hover:text-white"
+                    >
+                      Sign in
+                    </Link>
+                    <Link
+                      href="/register"
+                      className="bg-accent hover:bg-accent-hover mt-2 block w-full rounded-md min-h-[44px] py-3 text-center text-sm font-medium text-white transition-colors"
+                    >
+                      Get started
+                    </Link>
+                  </>
+                )}
+              </div>
+            </motion.nav>
+          </>
         )}
 
         {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}

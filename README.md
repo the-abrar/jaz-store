@@ -16,21 +16,21 @@ Placeholder — deploy the API + Postgres (Railway/Render) and the web app (Verc
 
 ## Screenshots
 
-Placeholder screens live in `docs/screens/`. Capture these exact files at 1440px desktop and 390px mobile:
-
-| File                                | Page                                  |
-| ----------------------------------- | ------------------------------------- |
-| `docs/screens/home.png`             | Home (`/`)                            |
-| `docs/screens/products.png`         | Product listing (`/products`)         |
-| `docs/screens/product.png`          | Product detail (`/products/[slug]`)   |
-| `docs/screens/cart.png`             | Cart (`/cart`)                        |
-| `docs/screens/checkout.png`         | Checkout (`/checkout`)                |
-| `docs/screens/orders.png`           | My orders (`/orders`)                 |
-| `docs/screens/seller-dashboard.png` | Seller dashboard (`/seller/overview`) |
-| `docs/screens/admin-dashboard.png`  | Admin dashboard (`/admin/overview`)   |
-| `docs/screens/mobile.png`           | Home on 390px width                   |
-
-Add a `.gitkeep` to `docs/screens/` so the empty folder is tracked; screenshots themselves are gitignored (`*.png` under `docs/screens/` is intentional — replace `.gitkeep` with real captures before release).
+| File                                                              | Page                                         |
+| ----------------------------------------------------------------- | -------------------------------------------- |
+| `docs/screens/01-home.png`                                        | Home (`/`)                                   |
+| `docs/screens/02-products.png`                                    | Product listing (`/products`)                |
+| `docs/screens/03-ai-claude-code-pixel-doll.png`                   | AI assistant chat                            |
+| `docs/screens/04-atuman-smart-desktop-clock.png`                  | Product detail — AtuMan Smart Desktop Clock (`/products/[slug]`) |
+| `docs/screens/05-classic-lace-up-sports-gym-canvas-shoes.png`     | Product detail — Classic Lace-Up Sports Gym Canvas Shoes (`/products/[slug]`) |
+| `docs/screens/06-seller-overview.png`                             | Seller dashboard (`/seller/overview`)        |
+| `docs/screens/07-seller-products.png`                             | Seller products (`/seller/products`)         |
+| `docs/screens/08-orders.png`                                      | My orders (`/orders`)                        |
+| `docs/screens/09-earnings.png`                                    | Seller earnings                              |
+| `docs/screens/10-store-setting.png`                               | Store settings                               |
+| `docs/screens/11-admin-overview.png`                              | Admin dashboard (`/admin/overview`)          |
+| `docs/screens/12-users.png`                                       | Users (`/admin/users`)                       |
+| `docs/screens/13-reports.png`                                     | Reports                                      |
 
 ## Features by role
 

@@ -1,92 +1,180 @@
-# JAz Store
+<div align="center">
 
-Full-stack e-commerce platform (Next.js + NestJS + PostgreSQL). Browse products, manage cart, checkout with Cash on Delivery or demo card, and run seller/admin dashboards.
+<img src="https://capsule-render.vercel.app/api?type=venom&color=0:050816,45:0B3D91,100:2F6BFF&height=240&section=header&text=JAz%20Store&fontSize=80&fontColor=ffffff&animation=twinkling&fontAlignY=40&desc=Multi-vendor%20e-commerce%20%C2%B7%20Next.js%20%C2%B7%20NestJS%20%C2%B7%20PostgreSQL&descAlignY=64&descSize=18" width="100%" alt="JAz Store" />
 
-## Badges
+<a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=22&pause=1100&color=2F6BFF&center=true&vCenter=true&width=760&height=40&lines=3+roles%3A+Buyer+%C2%B7+Seller+%C2%B7+Admin;AI+shopping+assistant+that+knows+who+you+are;JWT+%2B+refresh+rotation+with+reuse+detection;LKR+%C2%B7+USD+display+%C2%B7+COD+%C2%B7+demo+card;103+automated+tests+%C2%B7+TypeScript+end+to+end" alt="typing" /></a>
 
-![CI](https://img.shields.io/github/actions/workflow/status/jabir/jaz-store/ci.yml?branch=phase5-seo&label=CI)
-![License](https://img.shields.io/github/license/jabir/jaz-store)
+<br/><br/>
 
-## Live demo
+[![Live Demo](https://img.shields.io/badge/%E2%96%B6%20Live%20Demo-open-2F6BFF?style=for-the-badge&logo=vercel&logoColor=white)](YOUR_VERCEL_URL)
+[![API Health](https://img.shields.io/badge/API-%2Fhealth-0B3D91?style=for-the-badge&logo=railway&logoColor=white)](YOUR_RAILWAY_URL/health)
+[![Demo Video](https://img.shields.io/badge/Demo%20Video-watch-111?style=for-the-badge&logo=youtube&logoColor=red)](YOUR_VIDEO_URL)
 
-Placeholder — deploy the API + Postgres (Railway/Render) and the web app (Vercel), then link here:
+![CI](https://img.shields.io/github/actions/workflow/status/YOUR_GH_USER/jaz-store/ci.yml?branch=main&label=CI&style=flat-square)
+![License](https://img.shields.io/github/license/YOUR_GH_USER/jaz-store?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-103%20passing-22c55e?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 
-- Web: `https://jaz-store.vercel.app` (not deployed yet)
-- API: `https://jaz-store-api.up.railway.app` (not deployed yet)
+<br/>
 
-## Screenshots
+<img src="https://skillicons.dev/icons?i=nextjs,react,ts,tailwind,nestjs,prisma,postgres,docker,vercel,github&theme=dark" alt="stack" />
 
-Placeholder screens live in `docs/screens/`. Capture these exact files at 1440px desktop and 390px mobile:
+</div>
 
-| File                                | Page                                  |
-| ----------------------------------- | ------------------------------------- |
-| `docs/screens/home.png`             | Home (`/`)                            |
-| `docs/screens/products.png`         | Product listing (`/products`)         |
-| `docs/screens/product.png`          | Product detail (`/products/[slug]`)   |
-| `docs/screens/cart.png`             | Cart (`/cart`)                        |
-| `docs/screens/checkout.png`         | Checkout (`/checkout`)                |
-| `docs/screens/orders.png`           | My orders (`/orders`)                 |
-| `docs/screens/seller-dashboard.png` | Seller dashboard (`/seller/overview`) |
-| `docs/screens/admin-dashboard.png`  | Admin dashboard (`/admin/overview`)   |
-| `docs/screens/mobile.png`           | Home on 390px width                   |
+<br/>
 
-Add a `.gitkeep` to `docs/screens/` so the empty folder is tracked; screenshots themselves are gitignored (`*.png` under `docs/screens/` is intentional — replace `.gitkeep` with real captures before release).
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:0B3D91,100:2F6BFF&height=2" width="100%" />
 
-## Features by role
+## 🎬 Demo
 
-**Buyer**
+<div align="center">
 
-- Browse/search products with filters (category, price, stock, sort)
-- Product variants, bulk offers, reviews (with images, helpful votes, seller reply)
-- Guest cart persisted in localStorage, merges on login/register
-- Addresses, COD and demo-card checkout, order tracking, refund requests
-- Wishlist, notifications, AI assistant (keyword fallback, rate limited)
+<!-- Record a 10-15s GIF (ScreenToGif) and save as docs/demo.gif -->
+<img src="docs/demo.gif" alt="JAz Store demo" width="92%" />
 
-**Seller**
+</div>
 
-- Apply for seller account (pending → approved/rejected/suspended by admin)
-- Manage own products (create, edit, upload images, variants, bulk offers)
-- View own orders, update fulfillment status + tracking number
-- Earnings, store settings, reply to reviews
+## 🖼 Screenshots
 
-**Admin**
+<div align="center">
 
-- Platform overview (GMV, users, orders, active/pending sellers)
-- Users: list, change role, ban/unban (cannot ban self)
-- Sellers: approve/reject/suspend applications
-- Products/categories/coupons: full CRUD
-- Orders: status change with history, cancel restores stock
-- Refunds: approve/reject (restores stock)
-- Reports: sales by day/week/month, revenue by category, top products/sellers, CSV export
-- Audit log: actor, action, entity, time, metadata
+### Storefront
 
-## Architecture
+| Home | Products | Product detail |
+|:---:|:---:|:---:|
+| <img src="docs/screens/home.png" alt="Home" /> | <img src="docs/screens/products.png" alt="Products" /> | <img src="docs/screens/product.png" alt="Product" /> |
+
+### Buying
+
+| Cart | Checkout | My orders |
+|:---:|:---:|:---:|
+| <img src="docs/screens/cart.png" alt="Cart" /> | <img src="docs/screens/checkout.png" alt="Checkout" /> | <img src="docs/screens/orders.png" alt="Orders" /> |
+
+### Dashboards
+
+| Seller | Admin |
+|:---:|:---:|
+| <img src="docs/screens/seller-dashboard.png" alt="Seller dashboard" /> | <img src="docs/screens/admin-dashboard.png" alt="Admin dashboard" /> |
+
+### AI assistant and mobile
+
+| Assistant | Login | Mobile home | Mobile assistant |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screens/assistant.png" alt="Assistant" /> | <img src="docs/screens/login.png" alt="Login" /> | <img src="docs/screens/mobile.png" alt="Mobile" /> | <img src="docs/screens/mobile-assistant.png" alt="Mobile assistant" /> |
+
+</div>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:0B3D91,100:2F6BFF&height=2" width="100%" />
+
+## ⚡ At a glance
+
+| | |
+|---|---|
+| **Roles** | Buyer · Seller (needs admin approval) · Admin |
+| **Web** | Next.js 15 App Router, React 19, Tailwind, Framer Motion, Recharts |
+| **API** | NestJS 11, Prisma 6, PostgreSQL 16, class-validator |
+| **Auth** | JWT access (15m) + httpOnly refresh (7d), rotation, reuse detection, lockout |
+| **AI** | Gemini with function calling, role-aware, keyword fallback if the provider is offline |
+| **Money** | LKR primary, approximate USD, COD and demo card |
+| **Quality** | 28 web + 75 API unit tests, strict TypeScript, ESLint, Playwright E2E |
+
+## 🧩 Features by role
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🛍 Buyer
+- Search and filter (category, price, stock, sort)
+- Variants, bulk offers, reviews with images, helpful votes
+- Guest cart in localStorage, merged on login
+- Addresses, COD or demo card checkout
+- Order tracking, refund requests
+- Wishlist, notifications
+- AI assistant
+
+</td>
+<td width="33%" valign="top">
+
+### 🏪 Seller
+- Apply, then pending → approved / rejected / suspended
+- Create and edit products, upload images, variants, bulk offers
+- Own orders, fulfilment status and tracking number
+- Earnings and store settings
+- Reply to reviews
+
+</td>
+<td width="33%" valign="top">
+
+### 🛡 Admin
+- Overview: GMV, users, orders, sellers
+- Users: change role, ban / unban
+- Approve, reject, suspend sellers
+- Products, categories, coupons CRUD
+- Orders with status history, refunds
+- Reports with CSV export
+- Audit log
+
+</td>
+</tr>
+</table>
+
+## 🤖 AI assistant
+
+- Talks first, then recommends. Products come only from a real database search, never invented.
+- **Role-aware:** guests are asked to sign in for account actions (with Sign in / Create account buttons); buyers, sellers and admins each get guidance with the real routes (`/orders`, `/seller/products`, `/admin/sellers`).
+- Gemini function calling (`searchProducts`, `getCategories`, order status when signed in). If the provider is offline, a keyword fallback answers and says so.
+- Rate limited (20 requests/hour), 500 character cap, no personal data sent to the provider.
+- Scrollable history, bottom sheet on phones.
+
+## 🏗 Architecture
 
 ```mermaid
-graph TD
-    Browser[Browser / Next.js Web] -->|HTTP + cookies| API[NestJS API :4000]
-    API -->|JWT access + refresh (HttpOnly cookies)| Session[Auth sessions]
-    API --> PG[(PostgreSQL)]
-    API --> Upload[(Local disk / Cloudinary)]
-    API --> Mail[(Resend / console stub)]
-    subgraph Web (Next.js App Router)
-      Storefront[Storefront: /, /products, /cart, /checkout]
-      SellerDash[Seller dashboard: /seller/*]
-      AdminDash[Admin dashboard: /admin/*]
-      AI[AI assistant chat]
-    end
-    subgraph API (NestJS)
-      Auth[Auth: register/login/logout/refresh/me]
-      Catalog[Catalog: products, categories]
-      Commerce[Commerce: cart, orders, checkout, coupons]
-      Seller[Seller: profile, earnings]
-      Support[Support: reviews, refunds, notifications, audit-log]
-    end
+flowchart LR
+    B["Browser"] -->|"HTTPS"| W["Next.js 15 (Vercel)"]
+    W -->|"/backend rewrite"| A["NestJS API (Railway)"]
+    A --> P[("PostgreSQL")]
+    A --> C["Cloudinary / local disk"]
+    A --> G["Gemini API"]
+    A --> M["Resend / console stub"]
 ```
 
-## Database ER diagram
+```mermaid
+flowchart TB
+    subgraph Web["Web - Next.js App Router"]
+      S["Storefront: /, /products, /cart, /checkout"]
+      SD["Seller: /seller/*"]
+      AD["Admin: /admin/*"]
+      AI["AI assistant"]
+    end
+    subgraph Api["API - NestJS"]
+      Au["Auth"]
+      Ca["Catalog"]
+      Co["Commerce: cart, orders, checkout, coupons"]
+      Se["Seller: profile, earnings"]
+      Su["Support: reviews, refunds, notifications, audit"]
+    end
+    Web --> Api
+```
 
-Derived from `api/prisma/schema.prisma` (no invented models).
+### Token refresh with reuse detection
+
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant A as API
+    participant D as Database
+    U->>A: Request with expired access token
+    A-->>U: 401
+    U->>A: POST /auth/refresh (httpOnly cookie)
+    A->>D: Check token, mark used, issue new one
+    A-->>U: New access + refresh cookie
+    Note over A,D: If an old refresh token is replayed, the whole family is revoked
+```
+
+## 🗄 Database ER diagram
+
+Derived from `api/prisma/schema.prisma`.
 
 ```mermaid
 erDiagram
@@ -96,288 +184,196 @@ erDiagram
     User ||--o{ Review : writes
     User ||--o{ Product : sells
     User ||--o{ RefreshToken : has
-    User ||--o{ Wishlist : owns
-    User ||--o{ SellerProfile : has
+    User ||--o| Wishlist : owns
+    User ||--o| SellerProfile : has
     User ||--o{ Refund : requests
-    User }|--|| User : handles (RefundHandler)
-    User ||--o{ AuditLog : acts as actor
+    User ||--o{ AuditLog : acts
     User ||--o{ Notification : receives
-
-    RefreshToken }o--|| User : belongs to
-
     Category ||--o{ Product : contains
-
     Product ||--o{ ProductImage : has
     Product ||--o{ ProductVariant : defines
     Product ||--o{ ProductBulkOffer : offers
     Product ||--o{ Review : receives
-    Product ||--o{ OrderItem : ordered in
-    Product ||--o{ CartItem : added to
-    Product ||--o{ WishlistItem : wished in
-
+    Product ||--o{ OrderItem : orderedIn
+    Product ||--o{ CartItem : addedTo
+    Product ||--o{ WishlistItem : wishedIn
     Cart ||--o{ CartItem : contains
-
     Order ||--o{ OrderItem : includes
     Order ||--o{ OrderStatusHistory : tracks
     Order ||--o{ Refund : refunded
-
     Wishlist ||--o{ WishlistItem : contains
-
-    Review ||--o{ ReviewImage : has images
-
-    Coupon ||--o{ Order : applied to
-
-    SellerProfile }o--|| User : profile of
+    Review ||--o{ ReviewImage : has
+    Coupon ||--o{ Order : appliedTo
 ```
 
-Models (from `api/prisma/schema.prisma`): `User`, `RefreshToken`, `Category`, `Product`, `ProductVariant`, `ProductBulkOffer`, `ProductImage`, `Cart`, `CartItem`, `Address`, `Order`, `OrderStatusHistory`, `OrderItem`, `Wishlist`, `WishlistItem`, `Review`, `ReviewImage`, `Coupon`, `SellerProfile`, `Refund`, `AuditLog`, `Notification`, `Role` enum (`BUYER` / `SELLER` / `ADMIN`).
+Models: `User`, `RefreshToken`, `Category`, `Product`, `ProductVariant`, `ProductBulkOffer`, `ProductImage`, `Cart`, `CartItem`, `Address`, `Order`, `OrderStatusHistory`, `OrderItem`, `Wishlist`, `WishlistItem`, `Review`, `ReviewImage`, `Coupon`, `SellerProfile`, `Refund`, `AuditLog`, `Notification`, `Role` enum (`BUYER` / `SELLER` / `ADMIN`).
 
-## Tech stack
+## 🧱 Tech stack
 
-- **Web:** Next.js 15 (App Router), React 19, Tailwind CSS, TypeScript, Framer Motion, Recharts, Vitest + @testing-library/react, Playwright (E2E), `@fontsource-variable/plus-jakarta-sans`
-- **API:** NestJS, TypeScript, Prisma ORM, PostgreSQL, class-validator/zod, JWT (access + refresh), bcryptjs, rate-limiter-flexible, multer + Cloudinary SDK, helmet, cookie-parser
-- **Infra:** Docker, docker-compose, GitHub Actions (CI), Vercel (web), Railway/Render (api + Postgres)
+- **Web:** Next.js 15 (App Router), React 19, Tailwind CSS, TypeScript, Framer Motion, Recharts, Vitest + Testing Library, Playwright, Plus Jakarta Sans
+- **API:** NestJS, TypeScript, Prisma, PostgreSQL, class-validator / zod, JWT, bcryptjs, rate-limiter-flexible, multer + Cloudinary SDK, helmet, cookie-parser
+- **AI:** Google Gemini (function calling) with keyword fallback
+- **Infra:** Docker, docker-compose, GitHub Actions, Vercel (web), Railway (API + Postgres)
 
-## Local setup
+## 🚀 Run locally
 
-1. Install PostgreSQL 16 (e.g. `postgresql-x64-16` on Windows) and start it (`sc start postgresql-x64-16`).
-2. Create database `jaz_store` (and `jaz_store_test` for tests).
-3. Copy env files and fill values:
+1. Install PostgreSQL 16 and start it. Create databases `jaz_store` and `jaz_store_test`.
+2. Copy the env files:
    - `cp .env.example .env`
    - `cp api/.env.example api/.env`
    - `cp api/.env.test.example api/.env.test`
-   - `cp web/.env.example web/.env` (create `web/.env.example` first — see below)
-4. Install deps: `pnpm install`
-5. Generate Prisma client: `pnpm db:generate`
-6. Run migrations: `pnpm db:migrate` (`prisma migrate deploy`, additive, never resets dev DB)
-7. Seed: `pnpm db:seed` (`tsx prisma/seed.ts`, idempotent)
-8. Start dev servers: `pnpm dev` (API :4000, Web :3000)
+   - `cp web/.env.example web/.env`
+3. `pnpm install`
+4. `pnpm db:generate`
+5. `pnpm db:migrate` (`prisma migrate deploy`, additive, never resets your dev DB)
+6. `pnpm db:seed` (idempotent)
+7. `pnpm dev` → API `:4000`, Web `:3000`
 
-Demo accounts (see "Demo accounts" below) are created by the seed.
+## 🔑 Demo accounts (demo only)
 
-## Environment variables
-
-### Root `.env`
-
-| Variable              | Example                                                 | Notes                                            |
-| --------------------- | ------------------------------------------------------- | ------------------------------------------------ |
-| API_PORT              | 4000                                                    | API port                                         |
-| API_URL               | http://localhost:4000                                   | API base URL                                     |
-| NEXT_PUBLIC_API_URL   | http://localhost:4000                                   | Browser-visible API URL                          |
-| NEXT_PUBLIC_APP_URL   | http://localhost:3000                                   | Browser-visible app URL                          |
-| DATABASE_URL          | postgresql://postgres:password@localhost:5432/jaz_store | Dev database                                     |
-| STORAGE_PROVIDER      | local                                                   | `local` (default) or `cloudinary`                |
-| CLOUDINARY_CLOUD_NAME | your_cloud_name                                         | Cloudinary — only if STORAGE_PROVIDER=cloudinary |
-| CLOUDINARY_API_KEY    | your_api_key                                            | Cloudinary secret — never commit                 |
-| CLOUDINARY_API_SECRET | your_api_secret                                         | Cloudinary secret — never commit                 |
-
-### api/.env
-
-| Variable               | Example                                                               | Notes                           |
-| ---------------------- | --------------------------------------------------------------------- | ------------------------------- |
-| PORT                   | 4000                                                                  | API port                        |
-| HOST                   | 0.0.0.0                                                               | Bind address                    |
-| NODE_ENV               | development                                                           | development / test / production |
-| API_URL                | http://localhost:4000                                                 |                                 |
-| WEB_URL                | http://localhost:3000                                                 |                                 |
-| CORS_ORIGIN            | http://localhost:3000                                                 | Allowed web origin              |
-| DATABASE_URL           | postgresql://postgres:password@localhost:5432/jaz_store?schema=public |                                 |
-| JWT_ACCESS_SECRET      | change-me-access-secret-min-32-chars                                  | ≥32 chars, random               |
-| JWT_REFRESH_SECRET     | change-me-refresh-secret-min-32-chars                                 | ≥32 chars, random               |
-| JWT_ACCESS_EXPIRES_IN  | 15m                                                                   |                                 |
-| JWT_REFRESH_EXPIRES_IN | 7d                                                                    |                                 |
-| BCRYPT_SALT_ROUNDS     | 12                                                                    | 4 in test                       |
-| COOKIE_SAME_SITE       | lax                                                                   | production: none (with Secure)  |
-| COOKIE_SECURE          | false                                                                 | production: true                |
-| COOKIE_DOMAIN          |                                                                       | empty in dev                    |
-
-### api/.env.test
-
-Same as api/.env plus `TEST_DATABASE_URL` pointing at the test database and `NODE_ENV=test`.
-
-### web/.env (create from web/.env.example)
-
-| Variable            | Example               | Notes                         |
-| ------------------- | --------------------- | ----------------------------- |
-| NEXT_PUBLIC_API_URL | http://localhost:4000 | Must be public (NEXT_PUBLIC_) |
-| NEXT_PUBLIC_APP_URL | http://localhost:3000 | Must be public                |
-
-All secrets go only in `.env` / `api/.env`, never committed. See `.env.example` files for commented documentation.
-
-## Demo accounts (DEMO ONLY — do not use real passwords)
-
-Created by `pnpm db:seed`. All labelled DEMO ONLY.
-
-| Role               | Email             | Password   |
-| ------------------ | ----------------- | ---------- |
-| Admin              | admin@jaz.store   | Admin123!  |
-| Seller 1           | seller1@jaz.store | Seller123! |
-| Seller 2           | seller2@jaz.store | Seller123! |
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@jaz.store | Admin123! |
+| Seller 1 | seller1@jaz.store | Seller123! |
+| Seller 2 | seller2@jaz.store | Seller123! |
 | Seller 3 (pending) | seller3@jaz.store | Seller123! |
-| Buyer 1            | buyer1@jaz.store  | Buyer123!  |
-| Buyer 2            | buyer2@jaz.store  | Buyer123!  |
+| Buyer 1 | buyer1@jaz.store | Buyer123! |
+| Buyer 2 | buyer2@jaz.store | Buyer123! |
 
-Demo card numbers (checkout testing, demo card provider):
+Demo cards: `4242 4242 4242 4242` succeeds, `4000 0000 0000 0002` declines. No real money moves.
 
-- `4242 4242 4242 4242` → success
-- `4000 0000 0000 0002` → decline
+## 🧪 Tests
 
-## Tests
+```bash
+pnpm test        # API (Jest) + Web (Vitest)
+pnpm test:api
+pnpm test:web
+pnpm test:e2e    # Playwright, needs pnpm dev running
+```
 
-- `pnpm test` — API (Jest) + Web (Vitest) unit tests
-- `pnpm test:api` — API only
-- `pnpm test:web` — Web only
-- `pnpm test:e2e` — Playwright E2E (requires `pnpm dev` running; `tests/e2e/checkout.spec.ts`)
+Current: **103 passing** (API 75 + Web 28).
 
-Current: `pnpm test` → 80 passed, 0 failed (API 66 + Web 14).
+<details>
+<summary><b>⚙️ Environment variables</b></summary>
 
-## API overview
+<br/>
 
-Base URL: `http://localhost:4000`. Routes (from the controllers):
+**Root `.env`**
 
-**Auth** (`auth.controller.ts`)
+| Variable | Example | Notes |
+|---|---|---|
+| API_PORT | 4000 | API port |
+| API_URL | http://localhost:4000 | API base URL |
+| NEXT_PUBLIC_API_URL | http://localhost:4000 | Browser-visible API URL |
+| NEXT_PUBLIC_APP_URL | http://localhost:3000 | Browser-visible app URL |
+| DATABASE_URL | postgresql://postgres:password@localhost:5432/jaz_store | Dev database |
+| STORAGE_PROVIDER | local | `local` or `cloudinary` |
+| CLOUDINARY_CLOUD_NAME / API_KEY / API_SECRET | your_value | Only for cloudinary. Never commit |
 
-- `POST /auth/register` (public, rate limit 10/60s)
-- `POST /auth/login` (public, rate limit 10/60s)
-- `POST /auth/logout`
-- `POST /auth/refresh` (public, rate limit 10/60s)
-- `GET /auth/me` (guarded)
+**`api/.env`**
 
-**Catalog**
+| Variable | Example | Notes |
+|---|---|---|
+| PORT / HOST | 4000 / 0.0.0.0 | Bind address |
+| NODE_ENV | development | development, test, production |
+| WEB_URL | http://localhost:3000 | |
+| CORS_ORIGIN | http://localhost:3000 | Allowed web origin |
+| DATABASE_URL | postgresql://postgres:password@localhost:5432/jaz_store?schema=public | |
+| JWT_ACCESS_SECRET / JWT_REFRESH_SECRET | change-me (32+ chars) | Random |
+| JWT_ACCESS_EXPIRES_IN / JWT_REFRESH_EXPIRES_IN | 15m / 7d | |
+| BCRYPT_SALT_ROUNDS | 12 | 4 in test |
+| COOKIE_SAME_SITE / COOKIE_SECURE / COOKIE_DOMAIN | lax / false / empty | Production: none / true |
+| GEMINI_API_KEY | your_key | Optional. Without it the keyword fallback is used |
+| GEMINI_MODEL | gemini-2.5-flash | Optional |
 
-- `GET /products/suggest` (public)
-- `GET /products` (public; query: seller, category, search, featured, inStock, min/maxPrice, sort, page, limit)
-- `GET /products/slug/:slug` (public)
-- `GET /products/:id` (public)
-- `POST /products` (seller/admin)
-- `PATCH /products/:id`
-- `DELETE /products/:id`
-- `GET /categories` (public; `?slug=` for single)
-- `GET /categories/slug/:slug` (public)
-- `GET /categories/:id` (public)
-- `POST /categories` (admin)
-- `PATCH /categories/:id` (admin)
-- `DELETE /categories/:id` (admin)
+**`web/.env`**
 
-**Commerce**
+| Variable | Example | Notes |
+|---|---|---|
+| NEXT_PUBLIC_API_URL | http://localhost:4000 | Public |
+| NEXT_PUBLIC_APP_URL | http://localhost:3000 | Public |
 
-- `GET /orders` (guarded)
-- `GET /orders/:id` (guarded)
-- `DELETE /orders/:id` (guarded — cancel)
-- `PATCH /orders/items/:id/fulfillment` (guarded — seller)
-- `PATCH /orders/:id/status` (admin)
-- `GET /cart` (guarded)
-- `POST /cart/items` (guarded)
-- `PATCH /cart/items/:id` (guarded)
-- `DELETE /cart/items/:id` (guarded)
-- `DELETE /cart` (guarded)
-- `POST /cart/merge` (guarded — guest cart merge)
-- `POST /checkout/coupon/validate` (guarded, rate limited)
-- `POST /checkout/order` (guarded, rate limited — COD / demo card)
+Secrets live only in `.env` files and are never committed.
 
-**Seller**
+</details>
 
-- `POST /seller-profile/apply` (seller/admin)
-- `GET /seller-profile/me` (seller/admin)
-- `GET /seller-profile/can-sell` (seller/admin)
-- `PATCH /seller-profile/me` (seller/admin)
-- `GET /seller-profile/slug/:slug` (public)
-- `GET /seller-profile/products` (seller/admin)
-- `GET /seller-profile/earnings` (seller/admin)
-- `GET /seller-profile` (admin — all)
-- `PATCH /seller-profile/:id/review` (admin — approve/reject/suspend)
+<details>
+<summary><b>📡 API overview</b> (click to expand)</summary>
 
-**Users (admin only)**
+<br/>
 
-- `GET /users/me`, `PATCH /users/me`
-- `GET /users`, `GET /users/:id`
-- `PATCH /users/:id/role`, `PATCH /users/:id/ban`, `PATCH /users/:id/unban`
+Base URL: `http://localhost:4000`
 
-**Wishlist** (guarded)
+**Auth:** `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `POST /auth/refresh`, `GET /auth/me` (login and register limited to 10 per 60s)
 
-- `GET /wishlist`, `POST /wishlist/items/:productId`, `DELETE /wishlist/items/:productId`, `GET /wishlist/check/:productId`
+**Catalog:** `GET /products`, `/products/suggest`, `/products/slug/:slug`, `/products/:id`; `POST /products`, `PATCH`, `DELETE` (seller/admin); `GET /categories`, `/categories/slug/:slug`, `/categories/:id`; categories `POST`, `PATCH`, `DELETE` (admin)
 
-**Uploads** (guarded)
+**Commerce:** `GET /orders`, `/orders/:id`, `DELETE /orders/:id`, `PATCH /orders/items/:id/fulfillment` (seller), `PATCH /orders/:id/status` (admin); `GET /cart`, `POST /cart/items`, `PATCH` and `DELETE /cart/items/:id`, `DELETE /cart`, `POST /cart/merge`; `POST /checkout/coupon/validate`, `POST /checkout/order`
 
-- `POST /upload/product`, `/upload/logo` (seller/admin); `/upload/review`, `/upload/avatar` (guarded)
-- `DELETE /upload/product/:filename`, `/upload/logo/:filename` (seller/admin); `/upload/review/:filename`, `/upload/avatar/:filename` (guarded)
+**Seller:** `POST /seller-profile/apply`, `GET` and `PATCH /seller-profile/me`, `GET /seller-profile/can-sell`, `/products`, `/earnings`, `/slug/:slug`; admin: `GET /seller-profile`, `PATCH /seller-profile/:id/review`
 
-**Reviews**
+**Users (admin):** `GET /users`, `/users/:id`; `PATCH /users/:id/role`, `/ban`, `/unban`; self: `GET` and `PATCH /users/me`
 
-- `GET /reviews/product/:productId`
-- `POST /reviews` (guarded), `POST /reviews/:id/reply` (seller), `PATCH /reviews/:id/hide` (admin), `POST /reviews/:id/helpful` (guarded), `DELETE /reviews/:id` (guarded)
+**Wishlist:** `GET /wishlist`, `POST` and `DELETE /wishlist/items/:productId`, `GET /wishlist/check/:productId`
 
-**Refunds**
+**Uploads:** `POST /upload/product`, `/logo`, `/review`, `/avatar` and matching `DELETE .../:filename`
 
-- `POST /refunds` (guarded), `GET /refunds` (admin), `PATCH /refunds/:id` (admin)
+**Reviews:** `GET /reviews/product/:productId`, `POST /reviews`, `POST /reviews/:id/reply`, `PATCH /reviews/:id/hide`, `POST /reviews/:id/helpful`, `DELETE /reviews/:id`
 
-**Notifications** (guarded)
+**Refunds:** `POST /refunds`, `GET /refunds` (admin), `PATCH /refunds/:id` (admin)
 
-- `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all`
+**Notifications:** `GET /notifications`, `/unread-count`, `PATCH /:id/read`, `PATCH /read-all`
 
-**Reports** (admin)
+**Reports (admin):** `GET /reports?dateFrom=&dateTo=`
 
-- `GET /reports?dateFrom=&dateTo=`
+**AI assistant:** `POST /assistant/chat` (optional auth, 20 per hour, 500 chars max)
 
-**AI assistant**
+</details>
 
-- `POST /assistant/chat` (guarded, rate limit 20/3600s, max 500 chars)
+## 🔒 Security
 
-## Security notes
+- JWT access (15m) and refresh (7d) in httpOnly cookies, rotation, reuse detection revokes the token family
+- Account lockout after repeated failed logins
+- Rate limits on auth, checkout, coupons and assistant, applied globally through Nest DI
+- Role guards on every buyer, seller and admin route; cross-user access returns 404
+- DTO validation, unknown fields and oversized payloads rejected
+- Uploads: MIME + magic-byte check, 5 MB cap, random filenames
+- bcrypt (12 rounds), helmet, CORS allowlist, secure cookies in production
 
-- JWT access (15m) + refresh (7d) in HttpOnly cookies; refresh rotation with reuse detection (reused refresh token revokes the whole family)
-- Account lockout after repeated failed logins (`failedLoginAttempts`, `lockoutUntil`)
-- Rate limits on auth, checkout, coupon validation, assistant chat
-- Role guards (`@Roles`) on buyer/seller/admin endpoints; cross-user order/address/cart access returns 404
-- Validation via class-validator/zod DTOs; unknown fields and oversized payloads rejected
-- Upload validation: MIME type + magic-byte check (`.exe` rejected), 5 MB cap, random filenames
-- Passwords hashed with bcrypt (12 rounds, 4 in test); demo passwords labelled DEMO ONLY
-- CORS restricted to `CORS_ORIGIN`; cookies `secure`/`sameSite` in production
+## 💳 Payments
 
-## Payments note
+| Method | Status |
+|---|---|
+| Cash on Delivery | Always on |
+| Demo card | Test provider (4242 succeeds, 4000 declines) |
+| PayHere sandbox | Pluggable stub |
+| Stripe | Stub, off by default (not available for Sri Lankan accounts) |
 
-- Cash on Delivery (COD) — always available
-- Demo card payment — test provider (4242… success, 4000… decline)
-- PayHere sandbox — pluggable provider stub (Sri Lanka-focused)
-- Stripe — pluggable provider stub; **Stripe is not available for Sri Lankan accounts**, so it is disabled by default
-- Providers selected via env; gateways disabled unless configured
+## 🖼 Image storage
 
-## Image storage note
+`STORAGE_PROVIDER=local` writes to `uploads/products/` (dev). `cloudinary` is for Railway, where the disk is ephemeral. Both go through the same validation in `UploadService`.
 
-- `STORAGE_PROVIDER=local` (default): writes to `uploads/products/` on disk, good for development
-- `STORAGE_PROVIDER=cloudinary`: uploads to Cloudinary via `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, good for Railway/Render (ephemeral disk)
-- Same validation (MIME + magic bytes, 5 MB, random names) before any upload; product, review, logo, avatar uploads all go through `UploadService`
+## ☁️ Deployment
 
-## AI assistant note
+Web on **Vercel** (root `web`), API + PostgreSQL on **Railway**, images on **Cloudinary**. Full copy-paste steps, variable table, smoke-test checklist and troubleshooting are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
-- Keyword-based fallback when no AI key configured
-- Rate limited (20 requests/hour), max 500 characters per message
-- No personal data sent; only the user's message is passed to the provider
+Order: database → API → web → set `CORS_ORIGIN` to the Vercel URL → redeploy API.
 
-## Roadmap
+## 🗺 Roadmap
 
-- Guest cart localStorage merge → frontend integration (API endpoint exists)
-- Seller earnings/settings pages, admin users/sellers/products/categories/orders/coupons/refunds/reports/audit-log UI pages
-- `/stores/[slug]` store page
-- Refund request UI from order page
-- Resend email integration (currently console stub)
-- PayHere/Stripe live gateways
-- CSV export for reports
-- Lighthouse: Performance ≥90, Accessibility ≥95
+- [ ] Resend email integration (console stub today)
+- [ ] PayHere and Stripe live gateways
+- [ ] `/stores/[slug]` public store page
+- [ ] Lighthouse: Performance ≥ 90, Accessibility ≥ 95 on the production build
 
-## Deployment
+## 👤 Author
 
-See `docs/DEPLOY.md` for copy-paste deploy steps covering:
+**Mohammed Abrar (JAz)** · Computer Engineering student, Sri Lanka · open to full-stack roles
 
-- Cloudinary account (cloud name, API key, API secret; `STORAGE_PROVIDER=cloudinary`)
-- Railway (new project, PostgreSQL plugin, API service from the GitHub repo, exact build/start commands, variable table, running `migrate:deploy` and `seed:demo` once with `ALLOW_DEMO_SEED=true` then removing it)
-- Vercel (import repo, root directory `web`, variables `API_URL` and the others)
-- Order of operations (database → API → web → set `CORS_ORIGINS` to the Vercel URL and redeploy the API)
-- Smoke-test checklist (health, register, login, product list, add to cart, checkout COD, seller upload, admin dashboard)
-- Troubleshooting (CORS error, cookie not set, migration failed, 502, images not showing, free tier sleeping)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](YOUR_LINKEDIN)
+[![GitHub](https://img.shields.io/badge/GitHub-111?style=for-the-badge&logo=github&logoColor=white)](https://github.com/YOUR_GH_USER)
+[![Instagram](https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](YOUR_INSTAGRAM)
 
-No secrets are stored in the docs — only variable names and where each value comes from.
+MIT License · see `LICENSE`
 
-## License
-
-MIT. See `LICENSE`.
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:2F6BFF,50:0B3D91,100:050816&height=120&section=footer" width="100%" alt="" />

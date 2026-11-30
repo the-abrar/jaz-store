@@ -6,7 +6,7 @@ import { NoIndex } from '@/components/ui/no-index';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { useCart } from '@/lib/cart-context';
-import { formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -122,7 +122,7 @@ export default function CheckoutPage() {
         <div className="rounded-card mb-8 border border-white/10 bg-white/5 p-6">
           <div className="mb-4 flex justify-between">
             <span className="text-muted">Order Total</span>
-            <span className="text-text font-bold">{formatPrice(order.total)}</span>
+            <span className="text-text font-bold"><PriceDisplay amount={order.total} /></span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-muted">Payment Method</span>
@@ -267,7 +267,7 @@ export default function CheckoutPage() {
                       shipping === 0 ? 'font-medium text-emerald-400' : 'text-accent font-medium'
                     }
                   >
-                    {shipping === 0 ? 'FREE' : formatPrice(shipping)}
+                    {shipping === 0 ? 'FREE' : <PriceDisplay amount={shipping} />}
                   </span>
                 </div>
               </div>
@@ -295,7 +295,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                   <span className="text-accent font-medium">
-                    {formatPrice(shipping > 0 ? shipping : 0)}
+                    <PriceDisplay amount={shipping > 0 ? shipping : 0} />
                   </span>
                 </label>
                 <label className="flex cursor-pointer items-center justify-between rounded-md border p-3 transition-colors hover:border-white/20">
@@ -315,7 +315,7 @@ export default function CheckoutPage() {
                       <p className="text-muted text-sm">Test payment (no real charge)</p>
                     </div>
                   </div>
-                  <span className="text-accent font-medium">{formatPrice(0)}</span>
+                  <span className="text-accent font-medium"><PriceDisplay amount={0} /></span>
                 </label>
                 {paymentMethod === 'demo-card' && (
                   <div className="rounded-md border border-white/10 bg-white/5 p-4">
@@ -365,19 +365,19 @@ export default function CheckoutPage() {
                       )}
                     </div>
                     <span className="text-text text-right font-medium">
-                      {formatPrice(Number(item.product.price) * item.quantity)}
+                      <PriceDisplay amount={Number(item.product.price) * item.quantity} />
                     </span>
                   </div>
                 ))}
                 <div className="space-y-2 border-t border-white/10 pt-4">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted">Subtotal</span>
-                    <span>{formatPrice(subtotal)}</span>
+                    <span><PriceDisplay amount={subtotal} /></span>
                   </div>
                   {shipping > 0 ? (
                     <div className="flex justify-between text-sm">
                       <span className="text-muted">Shipping</span>
-                      <span>{formatPrice(shipping)}</span>
+                      <span><PriceDisplay amount={shipping} /></span>
                     </div>
                   ) : (
                     <div className="flex justify-between text-sm text-emerald-400">
@@ -388,12 +388,12 @@ export default function CheckoutPage() {
                   {couponValid && couponDiscount > 0 && (
                     <div className="flex justify-between text-sm text-emerald-400">
                       <span className="text-muted">Coupon Discount</span>
-                      <span>- {formatPrice(couponDiscount)}</span>
+                      <span>- <PriceDisplay amount={couponDiscount} /></span>
                     </div>
                   )}
                   <div className="text-accent flex justify-between border-t border-white/10 pt-2 font-bold">
                     <span>Total</span>
-                    <span>{formatPrice(total)}</span>
+                    <span><span><PriceDisplay amount={total} /></span></span>
                   </div>
                 </div>
                 {couponCode && !couponValid && (
@@ -418,19 +418,19 @@ export default function CheckoutPage() {
                     <p className="text-muted text-xs">{item.quantity}x</p>
                   </div>
                   <span className="text-text font-medium">
-                    {formatPrice(Number(item.product.price) * item.quantity)}
+                    <PriceDisplay amount={Number(item.product.price) * item.quantity} />
                   </span>
                 </div>
               ))}
               <div className="space-y-2 border-t border-white/10 pt-4">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted">Subtotal</span>
-                  <span>{formatPrice(subtotal)}</span>
+                  <span><PriceDisplay amount={subtotal} /></span>
                 </div>
                 {shipping > 0 ? (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted">Shipping</span>
-                    <span>{formatPrice(shipping)}</span>
+                    <span><PriceDisplay amount={shipping} /></span>
                   </div>
                 ) : (
                   <div className="flex justify-between text-sm text-emerald-400">
@@ -441,12 +441,12 @@ export default function CheckoutPage() {
                 {couponValid && couponDiscount > 0 && (
                   <div className="flex justify-between text-sm text-emerald-400">
                     <span className="text-muted">Coupon Discount</span>
-                    <span>- {formatPrice(couponDiscount)}</span>
+                    <span>- <PriceDisplay amount={couponDiscount} /></span>
                   </div>
                 )}
                 <div className="text-accent flex justify-between border-t border-white/10 pt-2 font-bold">
                   <span>Total</span>
-                  <span>{formatPrice(total)}</span>
+                  <span><span><PriceDisplay amount={total} /></span></span>
                 </div>
               </div>
             </div>

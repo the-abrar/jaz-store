@@ -7,7 +7,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { apiClient, API_URL } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
 import NextImage from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';

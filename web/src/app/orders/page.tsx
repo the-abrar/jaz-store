@@ -5,8 +5,8 @@ import { ErrorState } from '@/components/ui/error-state';
 import { NoIndex } from '@/components/ui/no-index';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient, asArray, ordersApi, type Order } from '@/lib/api';
+import { PriceDisplay } from '@/components/ui/price-display';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -153,7 +153,7 @@ export default function OrdersPage() {
                   {order.items?.length ?? 0} item{order.items?.length !== 1 ? 's' : ''}
                 </td>
                 <td className="text-text px-6 py-4 text-right text-sm font-medium">
-                  {formatPrice(order.total)}
+                  <PriceDisplay amount={order.total} />
                 </td>
                 <td className="px-6 py-4">
                   <span

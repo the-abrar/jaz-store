@@ -2,7 +2,7 @@
 
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { CartItemType, CartType, formatPrice } from '@/lib/utils';
+import { CartItemType, CartType } from '@/lib/utils';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 interface CartContextType {

@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
+import { formatMoney } from '@/lib/currency';
+import { PriceDisplay } from '@/components/ui/price-display';
 import { useEffect, useState } from 'react';
 import { Clock, CreditCard, ShoppingBag, Truck } from 'lucide-react';
 
@@ -51,10 +52,10 @@ export default function SellerEarningsPage() {
     const rows = earnings.perOrder.map((o: any) => [
       o.orderNumber,
       new Date(o.orderDate).toLocaleDateString(),
-      formatPrice(o.orderTotal),
-      formatPrice(o.sellerSubtotal),
-      formatPrice(o.commission),
-      formatPrice(o.netEarnings),
+      formatMoney(o.orderTotal, 'LKR').primary,
+      formatMoney(o.sellerSubtotal, 'LKR').primary,
+      formatMoney(o.commission, 'LKR').primary,
+      formatMoney(o.netEarnings, 'LKR').primary,
       o.status,
     ]);
     const csv = [headers, ...rows]
@@ -125,9 +126,7 @@ export default function SellerEarningsPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-muted text-sm">Gross Sales</p>
-              <p className="text-text text-2xl font-bold">
-                {formatPrice(earnings?.grossSales || 0)}
-              </p>
+                <p className="text-text text-2xl font-bold"><PriceDisplay amount={earnings?.grossSales || 0} /></p>
             </div>
             <div className="bg-accent/10 text-accent flex h-10 w-10 items-center justify-center rounded-lg">
               <CreditCard className="h-5 w-5" />
@@ -138,9 +137,7 @@ export default function SellerEarningsPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-muted text-sm">Platform Commission (8%)</p>
-              <p className="text-text text-2xl font-bold">
-                {formatPrice(earnings?.commission || 0)}
-              </p>
+                <p className="text-text text-2xl font-bold"><PriceDisplay amount={earnings?.commission || 0} /></p>
             </div>
             <div className="bg-accent/10 text-accent flex h-10 w-10 items-center justify-center rounded-lg">
               <Truck className="h-5 w-5" />
@@ -151,9 +148,7 @@ export default function SellerEarningsPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-muted text-sm">Net Earnings</p>
-              <p className="text-2xl font-bold text-emerald-400">
-                {formatPrice(earnings?.netEarnings || 0)}
-              </p>
+                <p className="text-2xl font-bold text-emerald-400"><PriceDisplay amount={earnings?.netEarnings || 0} /></p>
             </div>
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
               <ShoppingBag className="h-5 w-5" />
@@ -198,15 +193,13 @@ export default function SellerEarningsPage() {
                     <td className="text-muted px-4 py-3 text-sm">
                       {new Date(o.orderDate).toLocaleDateString()}
                     </td>
-                    <td className="text-muted px-4 py-3 text-right">{formatPrice(o.orderTotal)}</td>
-                    <td className="text-text px-4 py-3 text-right">
-                      {formatPrice(o.sellerSubtotal)}
-                    </td>
+                    <td className="text-muted px-4 py-3 text-right"><PriceDisplay amount={o.orderTotal} /></td>
+                    <td className="text-text px-4 py-3 text-right"><PriceDisplay amount={o.sellerSubtotal} /></td>
                     <td className="text-muted px-4 py-3 text-right">
-                      -{formatPrice(o.commission)}
+                      -<PriceDisplay amount={o.commission} />
                     </td>
                     <td className="px-4 py-3 text-right font-medium text-emerald-400">
-                      {formatPrice(o.netEarnings)}
+                      <PriceDisplay amount={o.netEarnings} />
                     </td>
                     <td className="px-4 py-3 text-right">
                       <span

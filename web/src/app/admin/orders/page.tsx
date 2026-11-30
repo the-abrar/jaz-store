@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
-import { formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -217,7 +217,7 @@ export default function AdminOrdersPage() {
                 <tr key={o.id} className="transition-colors hover:bg-white/5">
                   <td className="text-text px-4 py-3 font-mono text-sm">{o.orderNumber}</td>
                   <td className="text-text px-4 py-3 text-sm">{o.user?.name || 'Unknown'}</td>
-                  <td className="px-4 py-3 text-right">{formatPrice(o.total || 0)}</td>
+                  <td className="px-4 py-3 text-right"><PriceDisplay amount={o.total || 0} /></td>
                   <td className="px-4 py-3 text-right">
                     <span
                       className={`rounded px-2 py-0.5 text-xs font-medium ${

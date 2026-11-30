@@ -1,8 +1,7 @@
 'use client';
 
 import { ProductImage } from '@/components/ui/image';
-import { useCurrency } from '@/lib/contexts/currency-context';
-import { convertPrice, formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -23,7 +22,6 @@ interface HeroCarouselProps {
 }
 
 export function HeroCarousel({ products }: HeroCarouselProps) {
-  const { currency } = useCurrency();
   const slides = products.slice(0, 5);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -105,7 +103,7 @@ export function HeroCarousel({ products }: HeroCarouselProps) {
   );
 
   const slide = slides[index];
-  const price = slide ? convertPrice(Number(slide.price), currency) : 0;
+  const price = slide ? Number(slide.price) : 0;
 
   return (
     <section
@@ -155,7 +153,7 @@ export function HeroCarousel({ products }: HeroCarouselProps) {
                 </span>
                 <h3 className="text-text font-semibold leading-snug">{slide.name}</h3>
                 <div className="mt-auto flex items-baseline gap-2 pt-4">
-                  <span className="text-text text-xl font-bold">{formatPrice(price)}</span>
+                  <span className="text-text text-xl font-bold"><PriceDisplay amount={price} /></span>
                 </div>
               </div>
             </Link>

@@ -7,7 +7,6 @@ import { useToast } from '@/components/ui/toast';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
 import { useDebouncedCallback } from '@/lib/hooks/use-debounced-callback';
-import { formatPrice } from '@/lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 
 const ROLE_COLORS: Record<string, string> = {

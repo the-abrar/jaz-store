@@ -1,7 +1,8 @@
 'use client';
 
 import { ProductImage } from '@/components/ui/image';
-import { formatPrice, resolveImage } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
+import { resolveImage } from '@/lib/utils';
 import Link from 'next/link';
 import { useState, type MouseEvent } from 'react';
 import { Heart } from 'lucide-react';
@@ -103,7 +104,7 @@ export function ProductCard({
           </Link>
         )}
         <div className="mt-auto flex items-baseline gap-2 pt-4">
-          <span className="text-text text-xl font-bold">{formatPrice(price)}</span>
+          <span className="text-text text-xl font-bold"><PriceDisplay amount={price} /></span>
           {product.stock === 0 && (
             <span className="text-xs font-medium text-red-400">Out of stock</span>
           )}

@@ -12,8 +12,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
 import { API_URL, apiClient } from '@/lib/api';
 import { useCart } from '@/lib/cart-context';
+import { useMoney } from '@/lib/currency';
 import { imageUrl } from '@/lib/image-url';
-import { formatPrice } from '@/lib/utils';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ZoomIn } from 'lucide-react';
@@ -106,6 +106,7 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
   const [cartOpen, setCartOpen] = useState(false);
   const [loading, setLoading] = useState(!initialProduct);
   const [zoomed, setZoomed] = useState(false);
+  const { format } = useMoney();
 
   // Reviews state
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -290,7 +291,7 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
   const bulkPercentOff = bulkOfferForQty?.percentOff ?? null;
   const bulkUnitDisplay =
     bulkUnitPrice !== null
-      ? formatPrice(bulkUnitPrice)
+      ? format(bulkUnitPrice).primary
       : bulkPercentOff !== null
         ? `${bulkPercentOff}% off`
         : null;
@@ -395,11 +396,11 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
               )}
               <div className="mt-1 flex items-baseline gap-2">
                 <PriceDisplay amount={price} />
-                {hasDiscount && (
-                  <span className="text-muted text-lg font-medium line-through">
-                    {formatPrice(comparePrice)}
-                  </span>
-                )}
+                  {hasDiscount && (
+                    <span className="text-muted text-lg font-medium line-through">
+                      <PriceDisplay amount={comparePrice} />
+                    </span>
+                  )}
               </div>
               {product.stock === 0 ? (
                 <span className="text-lg font-medium text-red-400">Out of stock</span>
@@ -458,9 +459,9 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
                         <td className="text-text py-3">{offer.minQty}+</td>
                         <td className="py-3 text-right">
                           {offer.pricePerItem !== null ? (
-                            <span className="text-accent font-semibold">
-                              {formatPrice(offer.pricePerItem)}
-                            </span>
+                          <span className="text-accent font-semibold">
+                            <PriceDisplay amount={offer.pricePerItem} />
+                          </span>
                           ) : (
                             <span className="text-accent font-semibold">
                               {offer.percentOff}% off

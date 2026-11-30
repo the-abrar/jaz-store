@@ -1,9 +1,9 @@
 'use client';
 
 import { ProductImage } from '@/components/ui/image';
+import { PriceDisplay } from '@/components/ui/price-display';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bot, Send, X } from 'lucide-react';
@@ -340,7 +340,7 @@ export function AssistantChat() {
               </div>
               <div className="flex-1">
                 <h4 className="text-text text-sm font-semibold line-clamp-2">{p.name}</h4>
-                <span className="text-text font-bold">{formatPrice(p.priceLkr)}</span>
+                <span className="text-text font-bold"><PriceDisplay amount={p.priceLkr} /></span>
                 {p.stock === 0 && (
                   <span className="text-xs font-medium text-red-400 mt-1 block">Out of stock</span>
                 )}

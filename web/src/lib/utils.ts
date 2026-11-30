@@ -1,21 +1,14 @@
 import type { HTMLAttributes } from 'react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { formatMoney } from './currency';
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
 export function formatPrice(value: number | string, currency: 'LKR' | 'USD' = 'LKR'): string {
-  const num = Number(value);
-  const usdRate = Number(process.env.NEXT_PUBLIC_USD_RATE) || 300;
-  const amount = currency === 'USD' ? num / usdRate : num;
-  const formatted = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
-  const prefix = currency === 'USD' ? 'approx $' : 'Rs. ';
-  return `${prefix}${formatted}`;
+  return formatMoney(value, currency).primary;
 }
 
 export function convertPrice(amountLkr: number | string, toCurrency: 'LKR' | 'USD'): number {

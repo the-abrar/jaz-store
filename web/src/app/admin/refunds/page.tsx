@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
 import { useAuth } from '@/lib/auth-provider';
-import { formatPrice } from '@/lib/utils';
+import { PriceDisplay } from '@/components/ui/price-display';
 import { useEffect, useState } from 'react';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -81,7 +81,7 @@ export default function AdminRefundsPage() {
                     {r.order?.orderNumber || 'N/A'}
                   </td>
                   <td className="text-text px-4 py-3 text-sm">{r.user?.name || 'Unknown'}</td>
-                  <td className="text-text px-4 py-3 text-right">{formatPrice(r.amount)}</td>
+                  <td className="text-text px-4 py-3 text-right"><PriceDisplay amount={r.amount} /></td>
                   <td className="text-muted px-4 py-3 text-sm">{r.reason}</td>
                   <td className="px-4 py-3">
                     <span

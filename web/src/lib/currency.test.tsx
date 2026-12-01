@@ -58,15 +58,23 @@ describe('useMoney', () => {
     const { container, unmount } = render(
       <CurrencyProvider><Probe /></CurrencyProvider>,
     );
-    expect(container.querySelector('[data-testid="primary"]').textContent).toBe('Rs. 3,000.00');
-    expect(container.querySelector('[data-testid="secondary"]').textContent).toBe('≈ $10.00');
+    const primaryEl = container.querySelector('[data-testid="primary"]');
+    expect(primaryEl).not.toBeNull();
+    expect(primaryEl!.textContent).toBe('Rs. 3,000.00');
+    const secondaryEl = container.querySelector('[data-testid="secondary"]');
+    expect(secondaryEl).not.toBeNull();
+    expect(secondaryEl!.textContent).toBe('≈ $10.00');
     unmount();
 
     localStorage.setItem('jaz_currency', 'USD');
     const { container: usdContainer } = render(
       <CurrencyProvider><Probe /></CurrencyProvider>,
     );
-    expect(usdContainer.querySelector('[data-testid="primary"]').textContent).toBe('approx $10.00');
-    expect(usdContainer.querySelector('[data-testid="secondary"]').textContent).toBe('Rs. 3,000.00');
+    const usdPrimaryEl = usdContainer.querySelector('[data-testid="primary"]');
+    expect(usdPrimaryEl).not.toBeNull();
+    expect(usdPrimaryEl!.textContent).toBe('approx $10.00');
+    const usdSecondaryEl = usdContainer.querySelector('[data-testid="secondary"]');
+    expect(usdSecondaryEl).not.toBeNull();
+    expect(usdSecondaryEl!.textContent).toBe('Rs. 3,000.00');
   });
 });

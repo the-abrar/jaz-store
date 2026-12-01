@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "JAz Store API - NestJS backend",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "postinstall": "prisma generate",
     "build": "prisma generate && nest build",
@@ -17,9 +20,22 @@
     "seed": "tsx prisma/seed.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "prisma:validate": "prisma validate",
-    "lint": "eslint 'src/**/*.ts' --fix",
+    "lint": "eslint src/**/*.ts --fix",
     "format": "prettier --write src prisma",
     "test": "cross-env NODE_ENV=test jest --runInBand --forceExit"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "roots": ["<rootDir>/src"],
+    "testMatch": ["**/*.test.ts"],
+    "transformIgnorePatterns": ["/node_modules/(?!(@nestjs/testing))"],
+    "setupFiles": ["<rootDir>/scripts/jest.setup.ts"],
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1"
+    },
+    "collectCoverageFrom": ["src/**/*.ts", "!src/**/*.dto.ts", "!src/**/*.module.ts"],
+    "coverageDirectory": "<rootDir>/coverage"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
@@ -35,15 +51,16 @@
     "class-validator": "^0.14.1",
     "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
+    "express": "^5.2.1",
     "helmet": "^8.3.0",
     "multer": "^2.5.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "prisma": "^6.0.0",
     "rate-limiter-flexible": "^5.0.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "uuid": "^11.0.0",
-    "prisma": "^6.0.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {

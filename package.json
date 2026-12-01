@@ -5,7 +5,7 @@
   "description": "JAz Store - full-stack e-commerce platform (Phase 1 foundation)",
   "packageManager": "pnpm@12.15.0",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "pnpm -r --parallel dev",

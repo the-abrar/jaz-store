@@ -6,6 +6,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
+import { API_URL } from '@/lib/api';
+
 interface Category {
   id: string;
   name: string;
@@ -26,8 +28,6 @@ interface Product {
   averageRating?: number;
   reviewCount?: number;
 }
-
-const API_URL = (process.env.API_URL || 'http://localhost:4000').replace(/\/+$/, '');
 
 async function fetchJson(path: string, init: RequestInit = {}): Promise<any> {
   try {

@@ -965,6 +965,7 @@ export function ProductPageClient({ initialProduct }: ProductPageClientProps) {
                           formData.append('file', reviewImages[i]);
                           const res = await fetch(`${API_URL}/upload/product`, {
                             method: 'POST',
+                            credentials: 'include',
                             body: formData,
                           });
                           if (res.ok) {

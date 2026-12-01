@@ -1,9 +1,24 @@
 const API_MODE = process.env.NEXT_PUBLIC_API_MODE;
 
+function isLocalhostHost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '';
+}
+
 function resolveApiBase(): string {
-  if (API_MODE === 'proxy' && process.env.API_URL) {
-    return typeof window !== 'undefined' ? '/backend' : process.env.API_URL!;
+  // Server (SSR/RSC): base is API_URL directly. Required in production.
+  if (typeof window === 'undefined') {
+    if (!process.env.API_URL) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error('[api.ts] API_URL is required in production builds');
+      }
+      return 'http://localhost:4000';
+    }
+    return process.env.API_URL!.replace(/\/+$/, '');
   }
+
+  // Browser: same-origin proxy base in proxy mode or on any non-localhost host.
+  if (API_MODE === 'proxy') return '/backend';
+  if (!isLocalhostHost(window.location.hostname)) return '/backend';
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 }
 
@@ -324,8 +339,9 @@ export async function api(input: string, init: RequestInit = {}): Promise<any> {
   if (isGet && key) {
     const cached = cacheGet(key);
     if (cached !== null) return cached;
-    // Dedupe in-flight
-    if (inFlight.has(key)) return inFlight.get(key)!;
+    // Dedupe in-flight requests for the same GET
+    const existing = inFlight.get(key);
+    if (existing) return existing;
   }
 
   const headers: Record<string, string> = {
@@ -373,26 +389,25 @@ export async function api(input: string, init: RequestInit = {}): Promise<any> {
     });
   };
 
-  let promise: Promise<Response>;
-  if (isGet && key) {
-    const existing = inFlight.get(key);
-    if (existing) return existing;
-    promise = makeRequest(accessToken);
-    inFlight.set(key, promise);
-  } else {
-    promise = makeRequest(accessToken);
-  }
-
-  try {
-    const response = await promise;
-
+  // The promise stored for dedupe must resolve to the *data*, not the raw
+  // Response, so concurrent callers for the same GET all get the payload.
+  const responsePromise = makeRequest(accessToken);
+  const dataPromise = (async (): Promise<any> => {
+    const response = await responsePromise;
     if (response.status === 429) {
       handle429(response);
       const body = (await response.json().catch(() => null)) as Envelope | null;
       throw new ApiError(body?.data?.message ?? 'Too many requests', 429, body);
     }
+    return handleResponse(response);
+  })();
 
-    const data = await handleResponse(response);
+  if (isGet && key) {
+    inFlight.set(key, dataPromise);
+  }
+
+  try {
+    const data = await dataPromise;
 
     if (isGet && key) {
       cacheSet(key, data);

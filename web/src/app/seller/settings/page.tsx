@@ -72,6 +72,7 @@ export default function SellerSettingsPage() {
         `${API_URL}/upload/product`,
         {
           method: 'POST',
+          credentials: 'include',
           headers: {
             Authorization: `Bearer ${accessToken ?? ''}`,
           },

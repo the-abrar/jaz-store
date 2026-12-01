@@ -179,6 +179,7 @@ export default function SellerProductsPage() {
       formData.append('file', file);
       const res = await fetch(`${API_URL}/upload/product`, {
         method: 'POST',
+        credentials: 'include',
         headers: { Authorization: `Bearer ${accessToken ?? ''}` },
         body: formData,
       });

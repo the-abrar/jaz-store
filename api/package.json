@@ -17,7 +17,7 @@
     "seed": "tsx prisma/seed.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "prisma:validate": "prisma validate",
-    "lint": "eslint 'src/**/*.ts' --fix",
+    "lint": "eslint src/**/*.ts --fix",
     "format": "prettier --write src prisma",
     "test": "cross-env NODE_ENV=test jest --runInBand --forceExit"
   },

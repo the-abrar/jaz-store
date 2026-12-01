@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "JAz Store API - NestJS backend",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "postinstall": "prisma generate",
     "build": "prisma generate && nest build",
@@ -20,6 +23,19 @@
     "lint": "eslint src/**/*.ts --fix",
     "format": "prettier --write src prisma",
     "test": "cross-env NODE_ENV=test jest --runInBand --forceExit"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "roots": ["<rootDir>/src"],
+    "testMatch": ["**/*.test.ts"],
+    "transformIgnorePatterns": ["/node_modules/(?!(@nestjs/testing))"],
+    "setupFiles": ["<rootDir>/scripts/jest.setup.ts"],
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1"
+    },
+    "collectCoverageFrom": ["src/**/*.ts", "!src/**/*.dto.ts", "!src/**/*.module.ts"],
+    "coverageDirectory": "<rootDir>/coverage"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

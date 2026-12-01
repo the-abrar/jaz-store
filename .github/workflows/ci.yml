@@ -44,6 +44,11 @@ jobs:
       - name: Prisma generate
         run: pnpm db:generate
 
+      - name: Prisma migrate deploy
+        env:
+          DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/jaz_store_test?schema=public'
+        run: pnpm db:migrate
+
       - name: Lint
         run: pnpm lint
 

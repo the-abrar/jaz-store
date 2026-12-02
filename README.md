@@ -2,16 +2,15 @@
 
 <img src="https://capsule-render.vercel.app/api?type=venom&color=0:050816,45:0B3D91,100:2F6BFF&height=240&section=header&text=JAz%20Store&fontSize=80&fontColor=ffffff&animation=twinkling&fontAlignY=40&desc=Multi-vendor%20e-commerce%20%C2%B7%20Next.js%20%C2%B7%20NestJS%20%C2%B7%20PostgreSQL&descAlignY=64&descSize=18" width="100%" alt="JAz Store" />
 
-<a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=22&pause=1100&color=2F6BFF&center=true&vCenter=true&width=760&height=40&lines=3+roles%3A+Buyer+%C2%B7+Seller+%C2%B7+Admin;AI+shopping+assistant+that+knows+who+you+are;JWT+%2B+refresh+rotation+with+reuse+detection;LKR+%C2%B7+USD+display+%C2%B7+COD+%C2%B7+demo+card;103+automated+tests+%C2%B7+TypeScript+end+to+end" alt="typing" /></a>
+<a href="https://jaz-store.vercel.app"><img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=22&pause=1100&color=2F6BFF&center=true&vCenter=true&width=760&height=40&lines=3+roles%3A+Buyer+%C2%B7+Seller+%C2%B7+Admin;AI+shopping+assistant+that+knows+who+you+are;JWT+%2B+refresh+rotation+with+reuse+detection;LKR+%C2%B7+USD+display+%C2%B7+COD+%C2%B7+demo+card;103+automated+tests+%C2%B7+TypeScript+end+to+end" alt="typing" /></a>
 
 <br/><br/>
 
-[![Live Demo](https://img.shields.io/badge/%E2%96%B6%20Live%20Demo-open-2F6BFF?style=for-the-badge&logo=vercel&logoColor=white)](YOUR_VERCEL_URL)
-[![API Health](https://img.shields.io/badge/API-%2Fhealth-0B3D91?style=for-the-badge&logo=railway&logoColor=white)](YOUR_RAILWAY_URL/health)
-[![Demo Video](https://img.shields.io/badge/Demo%20Video-watch-111?style=for-the-badge&logo=youtube&logoColor=red)](YOUR_VIDEO_URL)
+[![Live Demo](https://img.shields.io/badge/%E2%96%B6%20Live%20Demo-open-2F6BFF?style=for-the-badge&logo=vercel&logoColor=white)](https://jaz-store.vercel.app)
+[![API Health](https://img.shields.io/badge/API-%2Fhealth-0B3D91?style=for-the-badge&logo=railway&logoColor=white)](https://jaz-storeapi-production-6bed5dc2.up.railway.app/health)
 
-![CI](https://img.shields.io/github/actions/workflow/status/YOUR_GH_USER/jaz-store/ci.yml?branch=main&label=CI&style=flat-square)
-![License](https://img.shields.io/github/license/YOUR_GH_USER/jaz-store?style=flat-square)
+![CI](https://img.shields.io/github/actions/workflow/status/the-abrar/jaz-store/ci.yml?branch=main&label=CI&style=flat-square)
+![License](https://img.shields.io/github/license/the-abrar/jaz-store?style=flat-square)
 ![Tests](https://img.shields.io/badge/tests-103%20passing-22c55e?style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 
@@ -25,14 +24,29 @@
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:0B3D91,100:2F6BFF&height=2" width="100%" />
 
-## 🎬 Demo
+## 🎬 Try it live
 
 <div align="center">
 
-<!-- Record a 10-15s GIF (ScreenToGif) and save as docs/demo.gif -->
-<img src="docs/demo.gif" alt="JAz Store demo" width="92%" />
+### 👉 [**jaz-store.vercel.app**](https://jaz-store.vercel.app) 👈
+
+Sign in with any demo account below, no sign-up needed.
+
+> The API runs on a free-tier host, so the **first request can take a few seconds** to wake up.
 
 </div>
+
+### 🔑 Demo accounts (demo data only)
+
+| Role | Email | Password | What to try |
+|---|---|---|---|
+| 🛍 Buyer | buyer1@jaz.store | Buyer123! | Cart, checkout (COD or demo card), orders, AI assistant |
+| 🏪 Seller | seller1@jaz.store | Seller123! | Products, orders, earnings, store settings |
+| 🛡 Admin | admin@jaz.store | Admin123! | Overview, users, sellers, reports, audit log |
+| Buyer 2 / Seller 2 | buyer2@jaz.store / seller2@jaz.store | Buyer123! / Seller123! | |
+| Seller 3 (pending) | seller3@jaz.store | Seller123! | Waiting for admin approval |
+
+Demo cards: `4242 4242 4242 4242` succeeds, `4000 0000 0000 0002` declines. **No real money moves.**
 
 ## 🖼 Screenshots
 
@@ -40,27 +54,31 @@
 
 ### Storefront
 
-| Home | Products | Product detail |
-|:---:|:---:|:---:|
-| <img src="docs/screens/home.png" alt="Home" /> | <img src="docs/screens/products.png" alt="Products" /> | <img src="docs/screens/product.png" alt="Product" /> |
-
-### Buying
-
-| Cart | Checkout | My orders |
-|:---:|:---:|:---:|
-| <img src="docs/screens/cart.png" alt="Cart" /> | <img src="docs/screens/checkout.png" alt="Checkout" /> | <img src="docs/screens/orders.png" alt="Orders" /> |
-
-### Dashboards
-
-| Seller | Admin |
+| Home | Products |
 |:---:|:---:|
-| <img src="docs/screens/seller-dashboard.png" alt="Seller dashboard" /> | <img src="docs/screens/admin-dashboard.png" alt="Admin dashboard" /> |
+| <img src="docs/screens/01-home.png" alt="Home page" /> | <img src="docs/screens/02-products.png" alt="Product listing with filters" /> |
 
-### AI assistant and mobile
+### Product pages
 
-| Assistant | Login | Mobile home | Mobile assistant |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screens/assistant.png" alt="Assistant" /> | <img src="docs/screens/login.png" alt="Login" /> | <img src="docs/screens/mobile.png" alt="Mobile" /> | <img src="docs/screens/mobile-assistant.png" alt="Mobile assistant" /> |
+| Pixel Doll | Smart Desktop Clock | Canvas Shoes |
+|:---:|:---:|:---:|
+| <img src="docs/screens/03-ai-claude-code-pixel-doll.png" alt="Product page 1" /> | <img src="docs/screens/04-atuman-smart-desktop-clock.png" alt="Product page 2" /> | <img src="docs/screens/05-classic-lace-up-sports-gym-canvas-shoes.png" alt="Product page 3" /> |
+
+### Seller dashboard
+
+| Overview | Products | Orders |
+|:---:|:---:|:---:|
+| <img src="docs/screens/06-seller-overview.png" alt="Seller overview" /> | <img src="docs/screens/07-seller-products.png" alt="Seller products" /> | <img src="docs/screens/08-orders.png" alt="Seller orders" /> |
+
+| Earnings | Store settings |
+|:---:|:---:|
+| <img src="docs/screens/09-earnings.png" alt="Seller earnings" /> | <img src="docs/screens/10-store-setting.png" alt="Store settings" /> |
+
+### Admin panel
+
+| Overview | Users | Reports |
+|:---:|:---:|:---:|
+| <img src="docs/screens/11-admin-overview.png" alt="Admin overview" /> | <img src="docs/screens/12-users.png" alt="User management" /> | <img src="docs/screens/13-reports.png" alt="Reports" /> |
 
 </div>
 
@@ -76,7 +94,7 @@
 | **Auth** | JWT access (15m) + httpOnly refresh (7d), rotation, reuse detection, lockout |
 | **AI** | Gemini with function calling, role-aware, keyword fallback if the provider is offline |
 | **Money** | LKR primary, approximate USD, COD and demo card |
-| **Quality** | 28 web + 75 API unit tests, strict TypeScript, ESLint, Playwright E2E |
+| **Quality** | 28 web + 75 API unit tests, strict TypeScript, ESLint, GitHub Actions CI |
 
 ## 🧩 Features by role
 
@@ -132,7 +150,7 @@
 ```mermaid
 flowchart LR
     B["Browser"] -->|"HTTPS"| W["Next.js 15 (Vercel)"]
-    W -->|"/backend rewrite"| A["NestJS API (Railway)"]
+    W -->|"/backend rewrite"| A["NestJS API"]
     A --> P[("PostgreSQL")]
     A --> C["Cloudinary / local disk"]
     A --> G["Gemini API"]
@@ -213,7 +231,7 @@ Models: `User`, `RefreshToken`, `Category`, `Product`, `ProductVariant`, `Produc
 - **Web:** Next.js 15 (App Router), React 19, Tailwind CSS, TypeScript, Framer Motion, Recharts, Vitest + Testing Library, Playwright, Plus Jakarta Sans
 - **API:** NestJS, TypeScript, Prisma, PostgreSQL, class-validator / zod, JWT, bcryptjs, rate-limiter-flexible, multer + Cloudinary SDK, helmet, cookie-parser
 - **AI:** Google Gemini (function calling) with keyword fallback
-- **Infra:** Docker, docker-compose, GitHub Actions, Vercel (web), Railway (API + Postgres)
+- **Infra:** Docker, docker-compose, GitHub Actions, Vercel (web), hosted API + PostgreSQL
 
 ## 🚀 Run locally
 
@@ -229,19 +247,6 @@ Models: `User`, `RefreshToken`, `Category`, `Product`, `ProductVariant`, `Produc
 6. `pnpm db:seed` (idempotent)
 7. `pnpm dev` → API `:4000`, Web `:3000`
 
-## 🔑 Demo accounts (demo only)
-
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@jaz.store | Admin123! |
-| Seller 1 | seller1@jaz.store | Seller123! |
-| Seller 2 | seller2@jaz.store | Seller123! |
-| Seller 3 (pending) | seller3@jaz.store | Seller123! |
-| Buyer 1 | buyer1@jaz.store | Buyer123! |
-| Buyer 2 | buyer2@jaz.store | Buyer123! |
-
-Demo cards: `4242 4242 4242 4242` succeeds, `4000 0000 0000 0002` declines. No real money moves.
-
 ## 🧪 Tests
 
 ```bash
@@ -251,7 +256,7 @@ pnpm test:web
 pnpm test:e2e    # Playwright, needs pnpm dev running
 ```
 
-Current: **103 passing** (API 75 + Web 28).
+Current: **103 passing** (API 75 + Web 28). CI runs install, type check, lint and tests on every push.
 
 <details>
 <summary><b>⚙️ Environment variables</b></summary>
@@ -263,7 +268,7 @@ Current: **103 passing** (API 75 + Web 28).
 | Variable | Example | Notes |
 |---|---|---|
 | API_PORT | 4000 | API port |
-| API_URL | http://localhost:4000 | API base URL |
+| API_URL | http://localhost:4000 | API base URL (server side) |
 | NEXT_PUBLIC_API_URL | http://localhost:4000 | Browser-visible API URL |
 | NEXT_PUBLIC_APP_URL | http://localhost:3000 | Browser-visible app URL |
 | DATABASE_URL | postgresql://postgres:password@localhost:5432/jaz_store | Dev database |
@@ -277,21 +282,21 @@ Current: **103 passing** (API 75 + Web 28).
 | PORT / HOST | 4000 / 0.0.0.0 | Bind address |
 | NODE_ENV | development | development, test, production |
 | WEB_URL | http://localhost:3000 | |
-| CORS_ORIGIN | http://localhost:3000 | Allowed web origin |
+| CORS_ORIGIN / CORS_ORIGINS | http://localhost:3000 | Allowed web origin |
 | DATABASE_URL | postgresql://postgres:password@localhost:5432/jaz_store?schema=public | |
 | JWT_ACCESS_SECRET / JWT_REFRESH_SECRET | change-me (32+ chars) | Random |
 | JWT_ACCESS_EXPIRES_IN / JWT_REFRESH_EXPIRES_IN | 15m / 7d | |
 | BCRYPT_SALT_ROUNDS | 12 | 4 in test |
-| COOKIE_SAME_SITE / COOKIE_SECURE / COOKIE_DOMAIN | lax / false / empty | Production: none / true |
-| GEMINI_API_KEY | your_key | Optional. Without it the keyword fallback is used |
+| COOKIE_SAME_SITE / COOKIE_SECURE / COOKIE_DOMAIN | lax / false / empty | Production: secure true |
+| GEMINI_API_KEY (or ASSISTANT_API_KEY) | your_key | Optional. Without it the keyword fallback is used |
 | GEMINI_MODEL | gemini-2.5-flash | Optional |
 
 **`web/.env`**
 
 | Variable | Example | Notes |
 |---|---|---|
-| NEXT_PUBLIC_API_URL | http://localhost:4000 | Public |
-| NEXT_PUBLIC_APP_URL | http://localhost:3000 | Public |
+| API_URL | http://localhost:4000 | Server side, used by the `/backend` rewrite |
+| NEXT_PUBLIC_API_MODE | proxy | Browser calls `/backend/*` on the same origin |
 
 Secrets live only in `.env` files and are never committed.
 
@@ -351,11 +356,11 @@ Base URL: `http://localhost:4000`
 
 ## 🖼 Image storage
 
-`STORAGE_PROVIDER=local` writes to `uploads/products/` (dev). `cloudinary` is for Railway, where the disk is ephemeral. Both go through the same validation in `UploadService`.
+`STORAGE_PROVIDER=local` writes to `uploads/products/` (dev). `cloudinary` is for hosts with an ephemeral disk. Both go through the same validation in `UploadService`. Seed product images are served from `web/public/images`.
 
 ## ☁️ Deployment
 
-Web on **Vercel** (root `web`), API + PostgreSQL on **Railway**, images on **Cloudinary**. Full copy-paste steps, variable table, smoke-test checklist and troubleshooting are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+Web on **Vercel** (root `web`), API + PostgreSQL on a hosted provider, images on **Cloudinary**. Full copy-paste steps, variable table, smoke-test checklist and troubleshooting are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 Order: database → API → web → set `CORS_ORIGIN` to the Vercel URL → redeploy API.
 
@@ -371,7 +376,7 @@ Order: database → API → web → set `CORS_ORIGIN` to the Vercel URL → rede
 **Mohammed Abrar (JAz)** · Computer Engineering student, Sri Lanka · open to full-stack roles
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](YOUR_LINKEDIN)
-[![GitHub](https://img.shields.io/badge/GitHub-111?style=for-the-badge&logo=github&logoColor=white)](https://github.com/YOUR_GH_USER)
+[![GitHub](https://img.shields.io/badge/GitHub-111?style=for-the-badge&logo=github&logoColor=white)](https://github.com/the-abrar)
 [![Instagram](https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](YOUR_INSTAGRAM)
 
 MIT License · see `LICENSE`

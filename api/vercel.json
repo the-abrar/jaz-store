@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "buildCommand": "prisma generate && nest build",
-  "installCommand": "pnpm install",
+  "buildCommand": "pnpm exec prisma generate && pnpm exec nest build",
+  "installCommand": "pnpm install --frozen-lockfile",
   "routes": [
     { "src": "/(.*)", "dest": "/api/index.ts" }
   ]

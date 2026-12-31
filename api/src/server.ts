@@ -1,3 +1,4 @@
+import type { NextFunction, Request, Response } from 'express';
 import { join } from 'path';
 import { HttpException, ValidationPipe } from '@nestjs/common';
 import { NestFactory, Reflector } from '@nestjs/core';
@@ -61,15 +62,17 @@ export async function bootstrapServer(): Promise<NestExpressApplication> {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
-  app.use((err: any, _req: any, res: any, next: any) => {
-    if (err.type === 'entity.too.large') {
-      return res.status(413).json({
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    const e = err as { type?: string };
+    if (e?.type === 'entity.too.large') {
+      res.status(413).json({
         statusCode: 413,
         timestamp: new Date().toISOString(),
         path: _req.url,
         message: 'Request body too large',
         error: 'Payload Too Large',
       });
+      return;
     }
     next(err);
   });

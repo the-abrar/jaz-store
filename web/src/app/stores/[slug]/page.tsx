@@ -1,139 +1,155 @@
-'use client';
-
-import { StaggeredItem } from '@/components/animations/motion-variants';
 import { ProductCard } from '@/components/products/ProductCard';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api';
+import { baseMetadata, getSiteUrl, isStaging } from '@/lib/metadata';
+import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { notFound } from 'next/navigation';
 
-export default function StorePage({ params }: { params: { slug: string } }) {
-  const [store, setStore] = useState<any>(null);
-  const [products, setProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+interface StorePageProps {
+  params: { slug: string };
+}
 
-  useEffect(() => {
-    document.title = `${store?.storeName || 'Store'} | JAz Store`;
-    loadStore();
-  }, [params.slug]);
+interface StoreProfile {
+  id: string;
+  userId: string;
+  storeName: string;
+  slug: string;
+  description?: string | null;
+  logoUrl?: string | null;
+  status: string;
+}
 
-  const loadStore = async () => {
-    setError(null);
-    try {
-      const storeRes = await apiClient.get(`/seller-profile/slug/${params.slug}`);
-      setStore(storeRes);
-      const productsRes = await apiClient.get(`/products?sellerId=${storeRes.userId}&limit=50`);
-      setProducts(productsRes?.items || []);
-    } catch (e: any) {
-      setError(e.message || 'Failed to load store');
-    } finally {
-      setLoading(false);
-    }
-  };
+interface StoreProduct {
+  id: string;
+  name: string;
+  slug: string;
+  price: number | string;
+  stock: number;
+  isFeatured?: boolean;
+  averageRating?: number | null;
+  reviewCount?: number | null;
+  images?: Array<{ url: string }>;
+  category?: { name: string } | null;
+  seller?: { name: string; sellerProfile?: { storeName: string; slug: string } | null };
+}
 
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="rounded-card h-80 w-full" />
-          ))}
-        </div>
-      </div>
-    );
+export async function generateMetadata({ params }: StorePageProps): Promise<Metadata> {
+  let store: StoreProfile | null = null;
+  try {
+    store = await apiClient.get<StoreProfile>(`/seller-profile/slug/${params.slug}`);
+  } catch {
+    /* not found */
   }
 
-  if (error) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 sm:py-32 lg:px-8">
-        <h2 className="text-text text-2xl font-bold">Unable to load store</h2>
-        <p className="text-muted">{error}</p>
-        <Button onClick={loadStore} className="bg-accent hover:bg-accent-hover">
-          Retry
-        </Button>
-      </div>
-    );
+  if (!store || store.status !== 'APPROVED') {
+    return baseMetadata({
+      title: 'Store not found',
+      description: 'The requested store could not be found.',
+      noindex: true,
+    });
   }
 
-  if (!store) {
-    return (
-      <div className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 sm:py-32 lg:px-8">
-        <h2 className="text-text text-2xl font-bold">Store Not Found</h2>
-        <p className="text-muted">The store you're looking for doesn't exist.</p>
-        <Link
-          href="/"
-          className="bg-accent hover:bg-accent-hover rounded-md px-8 py-3 text-sm font-medium text-white transition-colors"
-        >
-          Back to Home
-        </Link>
-      </div>
-    );
+  const description =
+    store.description || `Shop products from ${store.storeName} on JAz Store Sri Lanka.`;
+  return baseMetadata({
+    title: store.storeName,
+    description,
+    openGraphImage: store.logoUrl || undefined,
+    canonical: `${getSiteUrl()}/stores/${store.slug}`,
+    noindex: isStaging(),
+  });
+}
+
+export default async function StorePage({ params }: StorePageProps) {
+  let store: StoreProfile | null = null;
+  try {
+    store = await apiClient.get<StoreProfile>(`/seller-profile/slug/${params.slug}`);
+  } catch {
+    notFound();
   }
+
+  if (!store || store.status !== 'APPROVED') {
+    notFound();
+  }
+
+  let products: StoreProduct[] = [];
+  try {
+    const res = await apiClient.get<{ items?: StoreProduct[] } | StoreProduct[]>(
+      `/products?seller=${encodeURIComponent(store.userId)}&limit=24`,
+    );
+    products = Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : [];
+  } catch {
+    products = [];
+  }
+
+  const rated = products.filter((p) => typeof p.averageRating === 'number' && (p.reviewCount ?? 0) > 0);
+  const averageRating =
+    rated.length > 0
+      ? rated.reduce((sum, p) => sum + Number(p.averageRating || 0), 0) / rated.length
+      : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
-      <div className="mb-8 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="relative">
-            {store.logoUrl ? (
-              <Image
-                src={store.logoUrl}
-                alt={store.storeName}
-                width={96}
-                height={96}
-                className="h-24 w-24 rounded-xl border border-white/10 object-cover"
-                loading="lazy"
-                sizes="96px"
-              />
-            ) : (
-              <div className="flex h-24 w-24 items-center justify-center rounded-xl bg-white/5">
-                <span className="text-muted text-lg">{store.storeName?.[0]}</span>
-              </div>
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
+      <div className="mb-10 flex flex-col gap-6 border-b border-white/10 pb-8 sm:flex-row sm:items-center">
+        {store.logoUrl ? (
+          <Image
+            src={store.logoUrl}
+            alt={store.storeName}
+            width={96}
+            height={96}
+            className="h-24 w-24 rounded-2xl border border-white/10 object-cover"
+          />
+        ) : (
+          <div className="flex h-24 w-24 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
+            <span className="text-muted text-2xl font-bold">{store.storeName?.[0] || 'S'}</span>
+          </div>
+        )}
+        <div className="space-y-2">
+          <p className="text-accent text-xs font-semibold uppercase tracking-wider">Store</p>
+          <h1 className="text-text text-3xl font-bold tracking-tight md:text-4xl">
+            {store.storeName}
+          </h1>
+          {store.description && <p className="text-muted max-w-2xl">{store.description}</p>}
+          <div className="text-muted flex flex-wrap items-center gap-3 text-sm">
+            <span>
+              {products.length} product{products.length !== 1 ? 's' : ''}
+            </span>
+            {averageRating !== null && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/5 px-2 py-0.5">
+                <span className="text-accent">★</span>
+                {averageRating.toFixed(1)} average rating
+              </span>
             )}
           </div>
-          <div>
-            <h1 className="text-text text-3xl font-bold">{store.storeName}</h1>
-            <p className="text-muted">{store.description || 'No description available.'}</p>
-          </div>
         </div>
-      </div>
-
-      <div className="mb-8 flex items-center justify-between">
-        <h2 className="text-text text-2xl font-bold">Products</h2>
-        <p className="text-muted">
-          {products.length} product{products.length !== 1 ? 's' : ''}
-        </p>
       </div>
 
       {products.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="text-muted">This store doesn't have any products yet.</p>
+        <div className="rounded-card border border-white/10 bg-white/5 py-20 text-center">
+          <p className="text-muted">This store doesn&apos;t have any products yet.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
-          {products.map((product, idx) => (
-            <StaggeredItem key={product.id} index={idx}>
-              <div>
-                <ProductCard
-                  product={{
-                    id: product.id,
-                    name: product.name,
-                    slug: product.slug,
-                    category: product.category ? { name: product.category.name } : null,
-                    price: product.price,
-                    stock: product.stock,
-                    images: product.images,
-                    isFeatured: product.isFeatured,
-                  }}
-                />
-              </div>
-            </StaggeredItem>
+        <div className="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
+          {products.map((product, index) => (
+            <ProductCard
+              key={product.id}
+              product={{
+                id: product.id,
+                name: product.name,
+                slug: product.slug,
+                category: product.category ?? null,
+                price: product.price,
+                stock: product.stock,
+                images: product.images,
+                isFeatured: product.isFeatured,
+                seller: product.seller,
+              }}
+              priority={index < 4}
+            />
           ))}
         </div>
       )}
     </div>
   );
 }
+

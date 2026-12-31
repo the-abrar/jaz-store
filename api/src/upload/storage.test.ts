@@ -4,7 +4,7 @@ import { CloudinaryStorageProvider } from './cloudinary-storage.provider';
 import { LocalStorageProvider } from './local-storage.provider';
 import { UploadService } from './upload.service';
 import cloudinaryMock from 'cloudinary';
-import { Express } from 'express';
+import type { Express } from 'express';
 
 jest.mock('fs', () => ({
   existsSync: jest.fn(() => false),

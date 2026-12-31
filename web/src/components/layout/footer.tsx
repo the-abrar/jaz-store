@@ -2,17 +2,18 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { Github } from 'lucide-react';
+
+const footerLinks = [
+  { name: 'Shop', href: '/products' },
+  { name: 'Sell on JAz', href: '/sell' },
+  { name: 'Support', href: '/support' },
+  { name: 'Returns & Refunds', href: '/refund-policy' },
+  { name: 'Privacy Policy', href: '/privacy' },
+  { name: 'Terms of Service', href: '/terms' },
+];
 
 export function Footer() {
-  const footerLinks = [
-    { name: 'Shop', href: '#' },
-    { name: 'Categories', href: '#' },
-    { name: 'Support', href: '#' },
-    { name: 'Returns', href: '#' },
-    { name: 'Privacy', href: '#' },
-    { name: 'Terms', href: '#' },
-  ];
-
   return (
     <footer className="bg-surface/50 mt-auto border-t border-white/5">
       <div className="mx-auto max-w-7xl px-4 py-12">
@@ -29,7 +30,7 @@ export function Footer() {
               <span className="text-gradient font-black tracking-tighter">JAz Store</span>
             </div>
             <p className="text-muted mt-1 text-sm">
-              Premium essentials for the modern buyer. Built with care.
+              Premium essentials for the modern buyer. Built with care in Sri Lanka.
             </p>
           </div>
           {footerLinks.map((link) => (
@@ -48,16 +49,15 @@ export function Footer() {
             &copy; {new Date().getFullYear()} JAz Store. All rights reserved.
           </p>
           <div className="flex gap-4">
-            {['Twitter', 'Instagram', 'Dribbble'].map((network) => (
-              <a
-                key={network}
-                href="#"
-                className="text-muted flex h-8 w-8 items-center justify-center rounded-full border border-white/10 transition-colors hover:text-white"
-                aria-label={network}
-              >
-                {network[0]}
-              </a>
-            ))}
+            <a
+              href="https://github.com/the-abrar"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted flex h-8 w-8 items-center justify-center rounded-full border border-white/10 transition-colors hover:text-white"
+              aria-label="GitHub"
+            >
+              <Github size={16} />
+            </a>
           </div>
         </div>
       </div>

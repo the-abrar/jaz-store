@@ -1,4 +1,4 @@
-import { Express } from 'express';
+import type { Express } from 'express';
 
 export interface StorageProvider {
   uploadFile(file: Express.Multer.File): Promise<{ url: string; filename: string }>;

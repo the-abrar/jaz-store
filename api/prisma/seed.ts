@@ -1,24 +1,36 @@
-import * as fs from 'fs';
-import * as path from 'path';
 import { PrismaClient, Role } from '@prisma/client';
-import productsSeed from './products.seed.json';
 import * as bcrypt from 'bcryptjs';
+import productsSeed from './products.seed.json';
 
 const prisma = new PrismaClient();
 
 const saltRounds = Number(process.env.BCRYPT_SALT_ROUNDS ?? 12);
 const hash = (password: string) => bcrypt.hash(password, saltRounds);
 
+type SeedMode = 'demo' | 'production';
+const SEED_MODE: SeedMode =
+  (process.env.SEED_MODE || 'demo').toLowerCase() === 'production' ? 'production' : 'demo';
+
 const ADMIN = {
-  email: 'admin@jaz.store',
-  password: 'Admin123!',
+  email: process.env.ADMIN_EMAIL || 'admin@jaz.store',
+  password: process.env.ADMIN_PASSWORD || 'Admin123!',
   name: 'Admin User',
   role: Role.ADMIN,
 };
 
 const SELLERS = [
-  { email: 'seller1@jaz.store', password: 'Seller123!', name: 'Seller One', role: Role.SELLER },
-  { email: 'seller2@jaz.store', password: 'Seller123!', name: 'Seller Two', role: Role.SELLER },
+  {
+    email: 'seller1@jaz.store',
+    password: 'Seller123!',
+    name: 'Ceylon Gadget Hub',
+    role: Role.SELLER,
+  },
+  {
+    email: 'seller2@jaz.store',
+    password: 'Seller123!',
+    name: 'Lanka Lifestyle Store',
+    role: Role.SELLER,
+  },
 ];
 
 const BUYERS = [
@@ -54,6 +66,7 @@ interface SeedProduct {
   promoNote?: string;
   isNewArrival?: boolean;
   images: string[];
+  bulkOffers?: SeedBulkOffer[];
 }
 
 const CATEGORY_DESCRIPTIONS: Record<string, string> = {
@@ -103,20 +116,61 @@ const SAMPLE_ORDERS = [
   },
 ];
 
-async function main() {
-  const existingUsers = await prisma.user.count();
-  if (existingUsers > 0) {
-    console.log('Users already present. Skipping user creation.');
-  } else {
-    const admin = await prisma.user.create({
+async function ensureAdmin() {
+  const existing = await prisma.user.findUnique({ where: { email: ADMIN.email } });
+  if (existing) {
+    console.log(`Admin already present (${ADMIN.email}).`);
+    return existing;
+  }
+  const admin = await prisma.user.create({
+    data: {
+      email: ADMIN.email,
+      password: await hash(ADMIN.password),
+      name: ADMIN.name,
+      role: ADMIN.role,
+    },
+  });
+  console.log(`Created admin user (${ADMIN.email}).`);
+  return admin;
+}
+
+async function ensureCategories() {
+  const seedProducts = productsSeed.products as SeedProduct[];
+  const categories = productsSeed.categories as string[];
+  const categoryMap = new Map<string, string>();
+
+  for (const catName of categories) {
+    const slug = catName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const existing = await prisma.category.findUnique({ where: { slug } });
+    if (existing) {
+      categoryMap.set(catName, existing.id);
+      continue;
+    }
+    const firstProduct = seedProducts.find((p) => p.category === catName);
+    const created = await prisma.category.create({
       data: {
-        email: ADMIN.email,
-        password: await hash(ADMIN.password),
-        name: ADMIN.name,
-        role: ADMIN.role,
+        name: catName,
+        slug,
+        description: CATEGORY_DESCRIPTIONS[catName] ?? '',
+        image: firstProduct?.images?.[0] ?? null,
       },
     });
-    const sellers = await Promise.all(
+    categoryMap.set(catName, created.id);
+  }
+  console.log(`Ensured ${categories.length} categories.`);
+  return categoryMap;
+}
+
+async function seedDemo() {
+  const existingUsers = await prisma.user.count();
+  if (existingUsers > 0) {
+    console.log('Users already present. Skipping demo user creation.');
+  } else {
+    await ensureAdmin();
+    await Promise.all(
       SELLERS.map(async (seller) =>
         prisma.user.create({
           data: {
@@ -140,14 +194,15 @@ async function main() {
         }),
       ),
     );
-    console.log(`Created 1 admin, ${SELLERS.length} sellers, ${BUYERS.length} buyers`);
+    console.log(`Created 1 admin, ${SELLERS.length} sellers, ${BUYERS.length} buyers.`);
   }
+
+  // Ensure admin exists even when users were already present.
+  await ensureAdmin();
 
   // Create APPROVED seller profiles for existing sellers (idempotent)
   for (const seller of SELLERS) {
-    const sellerUser = await prisma.user.findUnique({
-      where: { email: seller.email },
-    });
+    const sellerUser = await prisma.user.findUnique({ where: { email: seller.email } });
     if (sellerUser) {
       const existingProfile = await prisma.sellerProfile.findUnique({
         where: { userId: sellerUser.id },
@@ -161,48 +216,22 @@ async function main() {
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, '-')
               .replace(/^-|-$/g, ''),
-            description: `${seller.name}'s store`,
+            description: `${seller.name} - curated products for Sri Lankan shoppers.`,
             status: 'APPROVED',
           },
         });
-        console.log(`Created APPROVED seller profile for ${seller.email}`);
+        console.log(`Created APPROVED seller profile for ${seller.email}.`);
       }
     }
   }
 
-  const buyer1 = await prisma.user.findUnique({
-    where: { email: 'buyer1@jaz.store' },
-  });
+  const buyer1 = await prisma.user.findUnique({ where: { email: 'buyer1@jaz.store' } });
   if (!buyer1) {
     throw new Error('buyer1@jaz.store not found. Seed users first.');
   }
 
   const seedProducts = productsSeed.products as SeedProduct[];
-  const categories = productsSeed.categories as string[];
-
-  const categoryMap = new Map<string, string>();
-  for (const catName of categories) {
-    const slug = catName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
-    const existing = await prisma.category.findUnique({ where: { slug } });
-    if (existing) {
-      categoryMap.set(catName, existing.id);
-      continue;
-    }
-    const firstProduct = seedProducts.find((p) => p.category === catName);
-    const created = await prisma.category.create({
-      data: {
-        name: catName,
-        slug,
-        description: CATEGORY_DESCRIPTIONS[catName] ?? '',
-        image: firstProduct?.images?.[0] ?? null,
-      },
-    });
-    categoryMap.set(catName, created.id);
-  }
-  console.log(`Ensured ${categories.length} categories`);
+  const categoryMap = await ensureCategories();
 
   let productCount = 0;
   const sellers = await prisma.user.findMany({ where: { role: Role.SELLER } });
@@ -244,7 +273,7 @@ async function main() {
       data: {
         name: product.name,
         slug: product.slug,
-        description: product.title ?? product.description,
+        description: product.title ?? product.name,
         shortDescription: product.subcategory ?? null,
         price: product.price,
         comparePrice: product.compareAtPrice,
@@ -261,9 +290,8 @@ async function main() {
     });
     productCount++;
   }
-  console.log(`Ensured ${productCount} products with variants and bulk offers`);
+  console.log(`Ensured ${productCount} products with variants and bulk offers.`);
 
-  // Build product map from database (has real IDs)
   const productBySku = new Map<
     string,
     { id: string; name: string; slug: string; price: number; images: Array<{ url: string }> }
@@ -288,9 +316,7 @@ async function main() {
     });
   }
 
-  const existingOrders = await prisma.order.count({
-    where: { userId: buyer1.id },
-  });
+  const existingOrders = await prisma.order.count({ where: { userId: buyer1.id } });
   if (existingOrders > 0) {
     console.log('Sample orders already present. Skipping order creation.');
   } else {
@@ -301,7 +327,7 @@ async function main() {
       for (const item of sampleOrder.items) {
         const product = productBySku.get(item.sku);
         if (!product) {
-          console.warn(`Product ${item.sku} not found, skipping`);
+          console.warn(`Product ${item.sku} not found, skipping.`);
           continue;
         }
         const lineTotal = product.price * item.qty;
@@ -321,10 +347,9 @@ async function main() {
       const shipping = subtotal >= 10000 ? 0 : 350;
       const discount = 0;
       const total = subtotal + shipping - discount;
-
       const orderNumber = `JZ-${String(index + 1).padStart(4, '0')}`;
 
-      const order = await prisma.order.create({
+      await prisma.order.create({
         data: {
           orderNumber,
           userId: buyer1.id,
@@ -338,19 +363,13 @@ async function main() {
           total,
           currency: 'LKR',
           couponCode: null,
-          items: {
-            create: orderItems,
-          },
+          items: { create: orderItems },
           statusHistory: {
-            create: {
-              status: sampleOrder.status,
-              note: 'Sample order created by seed',
-            },
+            create: { status: sampleOrder.status, note: 'Sample order created by seed' },
           },
         },
-        include: { items: true, statusHistory: true },
       });
-      console.log(`Created sample order ${orderNumber} (${sampleOrder.status})`);
+      console.log(`Created sample order ${orderNumber} (${sampleOrder.status}).`);
     }
   }
 
@@ -369,15 +388,12 @@ async function main() {
         isActive: true,
       },
     });
-    console.log('Created launch coupon WELCOME10');
+    console.log('Created launch coupon WELCOME10.');
   } else {
-    console.log('Coupon WELCOME10 already present');
+    console.log('Coupon WELCOME10 already present.');
   }
 
-  // Phase 4: Add pending seller application for admin to review
-  const pendingSeller = await prisma.user.findUnique({
-    where: { email: 'seller3@jaz.store' },
-  });
+  const pendingSeller = await prisma.user.findUnique({ where: { email: 'seller3@jaz.store' } });
   if (!pendingSeller) {
     const newSeller = await prisma.user.create({
       data: {
@@ -397,12 +413,11 @@ async function main() {
         status: 'PENDING',
       },
     });
-    console.log('Created pending seller application');
+    console.log('Created pending seller application.');
   } else {
-    console.log('Pending seller already exists');
+    console.log('Pending seller already exists.');
   }
 
-  // Add more coupons in different states
   const couponData = [
     {
       code: 'SAVE20',
@@ -434,9 +449,7 @@ async function main() {
   ];
 
   for (const couponDataItem of couponData) {
-    const existing = await prisma.coupon.findUnique({
-      where: { code: couponDataItem.code },
-    });
+    const existing = await prisma.coupon.findUnique({ where: { code: couponDataItem.code } });
     if (!existing) {
       await prisma.coupon.create({
         data: {
@@ -448,39 +461,17 @@ async function main() {
               : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         },
       });
-      console.log(`Created coupon ${couponDataItem.code}`);
+      console.log(`Created coupon ${couponDataItem.code}.`);
     }
   }
 
-  // Add sample orders across both sellers in different statuses
-  const seller1 = await prisma.user.findUnique({
-    where: { email: 'seller1@jaz.store' },
-  });
-  const seller2 = await prisma.user.findUnique({
-    where: { email: 'seller2@jaz.store' },
-  });
+  const seller1 = await prisma.user.findUnique({ where: { email: 'seller1@jaz.store' } });
+  const seller2 = await prisma.user.findUnique({ where: { email: 'seller2@jaz.store' } });
 
   if (seller1 && seller2) {
-    const productBySku = new Map();
-    const allProducts = await prisma.product.findMany({
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        price: true,
-        sku: true,
-        sellerId: true,
-        images: { select: { url: true } },
-      },
-    });
-    for (const p of allProducts) {
-      productBySku.set(p.sku, p);
-    }
-
     const additionalOrders = [
       {
         userEmail: 'buyer1@jaz.store',
-        sellerEmail: 'seller1@jaz.store',
         status: 'SHIPPED',
         paymentStatus: 'PAID',
         paymentMethod: 'cod',
@@ -491,7 +482,6 @@ async function main() {
       },
       {
         userEmail: 'buyer1@jaz.store',
-        sellerEmail: 'seller2@jaz.store',
         status: 'DELIVERED',
         paymentStatus: 'PAID',
         paymentMethod: 'demo-card',
@@ -499,7 +489,6 @@ async function main() {
       },
       {
         userEmail: 'buyer2@jaz.store',
-        sellerEmail: 'seller1@jaz.store',
         status: 'PENDING',
         paymentStatus: 'UNPAID',
         paymentMethod: 'cod',
@@ -511,9 +500,7 @@ async function main() {
     ];
 
     for (const orderData of additionalOrders) {
-      const user = await prisma.user.findUnique({
-        where: { email: orderData.userEmail },
-      });
+      const user = await prisma.user.findUnique({ where: { email: orderData.userEmail } });
       if (!user) continue;
 
       const orderItems = [];
@@ -526,7 +513,7 @@ async function main() {
         orderItems.push({
           productId: product.id,
           name: product.name,
-          sku: product.sku,
+          sku: item.sku,
           variantName: null,
           variantValue: null,
           quantity: item.qty,
@@ -535,6 +522,7 @@ async function main() {
         });
       }
 
+      if (orderItems.length === 0) continue;
       const shipping = subtotal >= 10000 ? 0 : 350;
       const total = subtotal + shipping;
       const orderNumber = 'JZ-' + Math.random().toString(36).toUpperCase().slice(2, 8);
@@ -555,26 +543,20 @@ async function main() {
           couponCode: null,
           items: { create: orderItems },
           statusHistory: {
-            create: {
-              status: orderData.status,
-              note: 'Sample order created by seed',
-            },
+            create: { status: orderData.status, note: 'Sample order created by seed' },
           },
         },
       });
-      console.log(`Created additional order ${orderNumber}`);
+      console.log(`Created additional order ${orderNumber}.`);
     }
   }
 
-  // Add sample refund requests
   const deliveredOrders = await prisma.order.findMany({
     where: { status: 'DELIVERED', paymentStatus: 'PAID' },
     take: 2,
   });
   for (const order of deliveredOrders) {
-    const existingRefund = await prisma.refund.findFirst({
-      where: { orderId: order.id },
-    });
+    const existingRefund = await prisma.refund.findFirst({ where: { orderId: order.id } });
     if (!existingRefund) {
       await prisma.refund.create({
         data: {
@@ -585,11 +567,24 @@ async function main() {
           status: 'REQUESTED',
         },
       });
-      console.log(`Created refund request for order ${order.orderNumber}`);
+      console.log(`Created refund request for order ${order.orderNumber}.`);
     }
   }
+}
 
-  console.log('Seed complete');
+async function main() {
+  console.log(`Seed mode: ${SEED_MODE}`);
+
+  await ensureAdmin();
+  await ensureCategories();
+
+  if (SEED_MODE === 'production') {
+    console.log('Production seed complete (admin + categories only).');
+    return;
+  }
+
+  await seedDemo();
+  console.log('Demo seed complete.');
 }
 
 main()

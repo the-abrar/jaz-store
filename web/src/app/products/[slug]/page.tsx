@@ -1,6 +1,6 @@
 import { ProductPageClient } from '@/components/products/ProductPageClient';
 import { apiClient } from '@/lib/api';
-import { baseMetadata, isStaging } from '@/lib/metadata';
+import { baseMetadata, getSiteUrl, isStaging } from '@/lib/metadata';
 import { Metadata } from 'next';
 
 interface ProductPageProps {
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const title = product?.name ? `${product.name} | JAz Store` : 'Product | JAz Store';
   const description = product?.description || 'Premium essentials for the modern buyer.';
   const firstImage = product?.images?.[0]?.url;
-  const canonical = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/products/${params.slug}`;
+  const canonical = `${getSiteUrl()}/products/${params.slug}`;
 
   return baseMetadata({
     title,

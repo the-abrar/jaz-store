@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "buildCommand": "prisma generate && nest build",
+  "installCommand": "pnpm install",
+  "routes": [
+    { "src": "/(.*)", "dest": "/api/index.ts" }
+  ]
+}

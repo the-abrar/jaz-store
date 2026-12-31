@@ -343,8 +343,11 @@ export default function CheckoutPage() {
             <div className="glass rounded-card border p-6">
               <h3 className="text-text mb-4 font-semibold">Order Review</h3>
               <div className="space-y-4">
-                {cart?.items.map((item) => (
-                  <div key={item.id} className="flex gap-3">
+                {cart?.items.map((item, index) => (
+                  <div
+                    key={item.id || `${item.productId || 'item'}-${item.variantId ?? 'default'}-${index}`}
+                    className="flex gap-3"
+                  >
                     <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/5">
                       <Image
                         src={item.product.images?.[0]?.url ?? '/images/ACC-CAP-012/CAP1.png'}

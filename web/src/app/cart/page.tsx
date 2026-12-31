@@ -87,9 +87,12 @@ export default function CartPage() {
         <div className="grid gap-16 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
             <h2 className="text-text mb-2 text-lg font-semibold">Items</h2>
-            <div className="space-y-4">
-              {cart.items.map((item) => (
-                <div key={item.id} className="flex gap-4">
+              <div className="space-y-4">
+                {cart.items.map((item, index) => (
+                  <div
+                    key={item.id || `${item.productId || 'item'}-${item.variantId ?? 'default'}-${index}`}
+                    className="flex gap-4"
+                  >
                   <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/5">
                     <img
                       src={item.product.images?.[0]?.url ?? '/images/ACC-CAP-012/CAP1.png'}

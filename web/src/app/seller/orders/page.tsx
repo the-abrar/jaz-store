@@ -150,12 +150,15 @@ export default function SellerOrdersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-col gap-1">
-                        {myItems.map((item: any) => {
-                          const current = item.fulfillmentStatus || 'PENDING';
-                          const options = nextStatuses(current);
-                          const isUpdating = updating[item.id];
-                          return (
-                            <div key={item.id} className="flex items-center gap-1">
+                          {myItems.map((item: any, index: number) => {
+                            const current = item.fulfillmentStatus || 'PENDING';
+                            const options = nextStatuses(current);
+                            const isUpdating = updating[item.id];
+                            return (
+                              <div
+                                key={item.id || `${item.productId || 'item'}-${index}`}
+                                className="flex items-center gap-1"
+                              >
                               {options.length > 0 && !isUpdating ? (
                                 <div className="flex items-center gap-1">
                                   <span className="text-muted w-16 truncate text-[10px]">

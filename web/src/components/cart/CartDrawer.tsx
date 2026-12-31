@@ -71,8 +71,11 @@ export function CartDrawer({ onClose }: { onClose?: () => void } = {}) {
           ) : (
             <>
               <div className="space-y-4">
-                {cart.items.map((item) => (
-                  <div key={item.id} className="flex items-center gap-4">
+                {cart.items.map((item, index) => (
+                  <div
+                    key={item.id || `${item.productId || 'item'}-${item.variantId ?? 'default'}-${index}`}
+                    className="flex items-center gap-4"
+                  >
                     <div className="relative h-20 w-20 overflow-hidden rounded-lg border border-white/10 bg-white/5">
                       <Image
                         src={item.product.images?.[0]?.url ?? '/images/ACC-CAP-012/CAP1.png'}

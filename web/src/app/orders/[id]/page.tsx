@@ -147,8 +147,11 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
           <div className="rounded-card border border-white/10 bg-white/5 p-6">
             <h3 className="text-text mb-4 font-semibold">Order Items</h3>
             <div className="space-y-4">
-              {order.items.map((item: any) => (
-                <div key={item.id} className="flex gap-4">
+              {order.items.map((item: any, index: number) => (
+                <div
+                  key={item.id || `${item.productId || 'item'}-${index}`}
+                  className="flex gap-4"
+                >
                   <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden border border-white/10 bg-white/5">
                     <Image
                       src={item.image ?? '/images/ACC-CAP-012/CAP1.png'}

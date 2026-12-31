@@ -143,8 +143,8 @@ export default function WishlistPage() {
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-3 lg:grid-cols-4">
-          {items.map((item) => (
-            <div key={item.id}>
+          {items.map((item, index) => (
+            <div key={item.id || `${item.product?.id || 'wish'}-${index}`}>
               <ProductCard
                 product={{
                   id: item.product.id,

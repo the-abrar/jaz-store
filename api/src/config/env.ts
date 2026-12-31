@@ -34,6 +34,11 @@ export const config = {
   rateLimitGlobalPerMin: Number(
     getEnv('RATE_LIMIT_GLOBAL_PER_MIN', nodeEnv === 'production' ? '600' : '5000'),
   ),
+  resendApiKey: process.env.RESEND_API_KEY || '',
+  resendFromEmail: process.env.RESEND_FROM_EMAIL || 'JAz Store <onboarding@resend.dev>',
+  payhereMerchantId: process.env.PAYHERE_MERCHANT_ID || '',
+  payhereMerchantSecret: process.env.PAYHERE_MERCHANT_SECRET || '',
+  payhereSandbox: (process.env.PAYHERE_SANDBOX || 'true') === 'true',
 };
 
 export function validateEnv(): void {

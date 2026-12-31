@@ -1,5 +1,5 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
-import { RateLimit } from '../common/decorators';
+import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { Public, RateLimit } from '../common/decorators';
 import { User } from '../common/decorators/user.decorator';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 import { CheckoutService } from './checkout.service';
@@ -20,7 +20,18 @@ export class CheckoutController {
   @RateLimit(20, 60)
   async createOrder(@User() user: any, @Body() dto: CheckoutDto) {
     const order = await this.checkout.checkout(user.sub, dto, dto.cardNumber);
-    await this.checkout.notifyOrderPlaced(order.id, user.sub);
+    // PayHere confirmation is finalized by webhook after payment.
+    if (dto.paymentMethod !== PaymentMethod.PAYHERE) {
+      await this.checkout.notifyOrderPlaced(order.id, user.sub);
+    }
     return order;
+  }
+
+  @Public()
+  @Post('payhere/notify')
+  @HttpCode(200)
+  @RateLimit(120, 60)
+  async payHereNotify(@Body() body: Record<string, string>) {
+    return this.checkout.handlePayHereNotify(body ?? {});
   }
 }

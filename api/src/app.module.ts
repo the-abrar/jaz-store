@@ -15,6 +15,7 @@ import { PrismaModule } from './common/prisma/prisma.module';
 import { PrismaService } from './common/prisma/prisma.service';
 import { ConfigModule } from './config/env.module';
 import { CouponsModule } from './coupons/coupons.module';
+import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentModule } from './payment/payment.module';
@@ -32,6 +33,7 @@ import { WishlistModule } from './wishlist/wishlist.module';
   imports: [
     ConfigModule,
     PrismaModule,
+    MailModule,
     AuthModule,
     UsersModule,
     ProductsModule,

@@ -3,6 +3,7 @@ import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-valid
 export enum PaymentMethod {
   COD = 'cod',
   DEMO_CARD = 'demo-card',
+  PAYHERE = 'payhere',
 }
 
 export class CheckoutDto {

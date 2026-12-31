@@ -1,13 +1,16 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { JwtSignOptions } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
-import { PrismaService } from '../common/prisma/prisma.service';
-import { config } from '../config/env';
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
+import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import { Response } from 'express';
+import { PrismaService } from '../common/prisma/prisma.service';
+import { config } from '../config/env';
+import { MailService } from '../mail/mail.service';
+import { passwordResetEmail, welcomeEmail } from '../mail/templates';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000; // 15 minutes
@@ -23,6 +26,7 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwt: JwtService,
+    private mail: MailService,
   ) {}
 
   async hashPassword(password: string): Promise<string> {
@@ -77,6 +81,8 @@ export class AuthService {
         role: Role.BUYER,
       },
     });
+    const { subject, html, text } = welcomeEmail(user.name);
+    void this.mail.sendMail({ to: user.email, subject, html, text }).catch(() => undefined);
     return this.issueTokens(user, res, 201);
   }
 
@@ -162,6 +168,88 @@ export class AuthService {
       domain: config.cookieDomain,
     });
     return res.status(200).json({ message: 'Logged out' });
+  }
+
+  async requestPasswordReset(email: string) {
+    const normalized = email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email: normalized } });
+
+    // Always return the same response to avoid account enumeration.
+    if (!user) {
+      return { message: 'If an account exists for this email, a reset link has been sent.' };
+    }
+
+    const rawToken = randomUUID();
+    const tokenHash = await bcrypt.hash(rawToken, 10);
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+    await this.prisma.refreshToken.create({
+      data: {
+        token: `pwdreset:${tokenHash}`,
+        userId: user.id,
+        expiresAt,
+      },
+    });
+
+    const resetUrl = `${config.webUrl.replace(/\/$/, '')}/reset-password?token=${encodeURIComponent(rawToken)}&email=${encodeURIComponent(user.email)}`;
+    const { subject, html, text } = passwordResetEmail({ name: user.name, resetUrl });
+    void this.mail.sendMail({ to: user.email, subject, html, text }).catch(() => undefined);
+
+    return { message: 'If an account exists for this email, a reset link has been sent.' };
+  }
+
+  async resetPassword(email: string, token: string, newPassword: string) {
+    const normalized = email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({ where: { email: normalized } });
+    if (!user) {
+      throw new BadRequestException('Invalid or expired reset token');
+    }
+
+    const candidates = await this.prisma.refreshToken.findMany({
+      where: {
+        userId: user.id,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+        token: { startsWith: 'pwdreset:' },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    });
+
+    let matchedId: string | null = null;
+    for (const record of candidates) {
+      const hashValue = record.token.slice('pwdreset:'.length);
+      const ok = await bcrypt.compare(token, hashValue);
+      if (ok) {
+        matchedId = record.id;
+        break;
+      }
+    }
+
+    if (!matchedId) {
+      throw new BadRequestException('Invalid or expired reset token');
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          password: await this.hashPassword(newPassword),
+          failedLoginAttempts: 0,
+          lockoutUntil: null,
+        },
+      }),
+      this.prisma.refreshToken.update({
+        where: { id: matchedId },
+        data: { revokedAt: new Date() },
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId: user.id, token: { startsWith: 'pwdreset:' }, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    return { message: 'Password reset successful' };
   }
 
   private async issueTokens(user: any, res: Response, statusCode: number) {

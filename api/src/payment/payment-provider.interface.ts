@@ -4,6 +4,11 @@ export interface PaymentResult {
   error?: string;
   lastFour?: string;
   provider: string;
+  redirect?: {
+    url: string;
+    method: 'POST';
+    fields: Record<string, string>;
+  };
 }
 
 export interface PaymentProvider {

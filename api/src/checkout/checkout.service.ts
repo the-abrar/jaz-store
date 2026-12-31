@@ -2,28 +2,37 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { CodPaymentProvider, DemoCardPaymentProvider } from '../payment/providers';
+import { CodPaymentProvider, DemoCardPaymentProvider, PayHerePaymentProvider } from '../payment/providers';
 import { calculateShipping } from '../shipping/shipping';
 import { CheckoutDto, CouponValidateDto, PaymentMethod } from './dto/checkout.dto';
+import { MailService } from '../mail/mail.service';
+import { orderConfirmationEmail } from '../mail/templates';
+import { config } from '../config/env';
 
 const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 @Injectable()
 export class CheckoutService {
+  private readonly logger = new Logger(CheckoutService.name);
+
   constructor(
     private prisma: PrismaService,
     private codProvider: CodPaymentProvider,
     private demoCardProvider: DemoCardPaymentProvider,
+    private payhereProvider: PayHerePaymentProvider,
     private notifications: NotificationsService,
+    private mail: MailService,
   ) {}
 
   private getProvider(paymentMethod: PaymentMethod) {
     if (paymentMethod === PaymentMethod.COD) return this.codProvider;
     if (paymentMethod === PaymentMethod.DEMO_CARD) return this.demoCardProvider;
+    if (paymentMethod === PaymentMethod.PAYHERE) return this.payhereProvider;
     throw new BadRequestException('Unsupported payment method');
   }
 
@@ -135,11 +144,14 @@ export class CheckoutService {
 
     // Process payment
     const provider = this.getProvider(dto.paymentMethod);
-    const paymentResult = await provider.createPayment(total, 'LKR', {
-      orderId: `pending`,
-      customerEmail: user.email,
-      cardNumber,
-    });
+    const paymentResult =
+      dto.paymentMethod === PaymentMethod.PAYHERE
+        ? { success: true, provider: 'payhere', transactionId: undefined as string | undefined }
+        : await provider.createPayment(total, 'LKR', {
+            orderId: `pending`,
+            customerEmail: user.email,
+            cardNumber,
+          });
 
     if (!paymentResult.success) {
       throw new BadRequestException(paymentResult.error || 'Payment failed');
@@ -165,7 +177,7 @@ export class CheckoutService {
     // Create order in transaction
     const orderNumber = `JZ-${Date.now().toString(36).toUpperCase().slice(-6)}`;
 
-    return this.prisma.$transaction(async (tx) => {
+    const order = await this.prisma.$transaction(async (tx) => {
       // Decrement stock
       for (const item of orderItems) {
         await tx.product.update({
@@ -177,13 +189,26 @@ export class CheckoutService {
       // Clear cart
       await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
 
+      const initialStatus =
+        dto.paymentMethod === PaymentMethod.PAYHERE
+          ? 'PENDING'
+          : dto.paymentMethod === PaymentMethod.COD
+            ? 'PENDING'
+            : 'PROCESSING';
+      const initialPaymentStatus =
+        dto.paymentMethod === PaymentMethod.PAYHERE
+          ? 'UNPAID'
+          : dto.paymentMethod === PaymentMethod.COD
+            ? 'UNPAID'
+            : 'PAID';
+
       // Create order
-      const order = await tx.order.create({
+      const created = await tx.order.create({
         data: {
           orderNumber,
           userId,
-          status: dto.paymentMethod === PaymentMethod.COD ? 'PENDING' : 'PROCESSING',
-          paymentStatus: dto.paymentMethod === PaymentMethod.COD ? 'UNPAID' : 'PAID',
+          status: initialStatus,
+          paymentStatus: initialPaymentStatus,
           paymentMethod: dto.paymentMethod,
           paymentId: paymentResult.transactionId,
           subtotal,
@@ -198,8 +223,11 @@ export class CheckoutService {
           },
           statusHistory: {
             create: {
-              status: dto.paymentMethod === PaymentMethod.COD ? 'PENDING' : 'PROCESSING',
-              note: 'Order created',
+              status: initialStatus,
+              note:
+                dto.paymentMethod === PaymentMethod.PAYHERE
+                  ? 'Order created, awaiting PayHere payment'
+                  : 'Order created',
             },
           },
         },
@@ -209,13 +237,150 @@ export class CheckoutService {
         },
       });
 
-      return order;
+      return created;
     });
+
+    if (dto.paymentMethod === PaymentMethod.PAYHERE) {
+      const provider = this.getProvider(dto.paymentMethod);
+      const payhere = await provider.createPayment(total, 'LKR', {
+        orderId: order.id,
+        itemsDescription: orderItems.map((i) => i.name).slice(0, 3).join(', ') || 'JAz Store order',
+        buyer: {
+          firstName: address.firstName,
+          lastName: address.lastName,
+          email: user.email,
+          phone: address.phone ?? '',
+          address: [address.address1, address.address2].filter(Boolean).join(', '),
+          city: address.city,
+          country: address.country || 'Sri Lanka',
+        },
+      });
+
+      if (!payhere.success || !payhere.redirect) {
+        await this.prisma.order.update({
+          where: { id: order.id },
+          data: {
+            status: 'CANCELLED',
+            paymentStatus: 'FAILED',
+            statusHistory: {
+              create: { status: 'CANCELLED', note: 'PayHere initialization failed' },
+            },
+          },
+        });
+        throw new BadRequestException(payhere.error || 'Failed to initialize PayHere payment');
+      }
+
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: { paymentId: payhere.transactionId ?? order.paymentId },
+      });
+
+      return { ...order, payment: { provider: 'payhere', redirect: payhere.redirect } };
+    }
+
+    return order;
+  }
+
+  async handlePayHereNotify(payload: Record<string, string>) {
+    const required = [
+      'merchant_id',
+      'order_id',
+      'payhere_amount',
+      'payhere_currency',
+      'status_code',
+      'md5sig',
+    ];
+    for (const key of required) {
+      if (!payload[key]) {
+        this.logger.warn(`PayHere notify missing field: ${key}`);
+        return { received: true, ignored: true };
+      }
+    }
+
+    const valid = this.payhereProvider.verifyNotifySignature({
+      merchant_id: payload.merchant_id,
+      order_id: payload.order_id,
+      payhere_amount: payload.payhere_amount,
+      payhere_currency: payload.payhere_currency,
+      status_code: payload.status_code,
+      md5sig: payload.md5sig,
+    });
+    if (!valid) {
+      this.logger.warn(`PayHere notify signature mismatch for order ${payload.order_id}`);
+      return { received: true, ignored: true };
+    }
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: payload.order_id },
+      include: { items: true },
+    });
+    if (!order) {
+      this.logger.warn(`PayHere notify for unknown order ${payload.order_id}`);
+      return { received: true, ignored: true };
+    }
+
+    const statusCode = String(payload.status_code);
+    const paymentId = payload.payment_id ? String(payload.payment_id) : order.paymentId;
+
+    if (statusCode === '2') {
+      if (order.paymentStatus === 'PAID') {
+        return { received: true, alreadyProcessed: true };
+      }
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: {
+          status: 'PROCESSING',
+          paymentStatus: 'PAID',
+          paymentId,
+          statusHistory: { create: { status: 'PROCESSING', note: 'PayHere payment confirmed' } },
+        },
+      });
+      await this.notifyOrderPlaced(order.id, order.userId);
+      return { received: true, status: 'PAID' };
+    }
+
+    if (statusCode === '0') {
+      if (order.paymentStatus !== 'PAID') {
+        await this.prisma.order.update({
+          where: { id: order.id },
+          data: {
+            paymentStatus: 'UNPAID',
+            paymentId,
+            statusHistory: { create: { status: order.status, note: 'PayHere payment pending' } },
+          },
+        });
+      }
+      return { received: true, status: 'PENDING' };
+    }
+
+    // -1 canceled, -2 failed, -3 chargedback
+    if (order.paymentStatus !== 'PAID') {
+      await this.prisma.order.update({
+        where: { id: order.id },
+        data: {
+          status: 'CANCELLED',
+          paymentStatus: 'FAILED',
+          paymentId,
+          statusHistory: {
+            create: { status: 'CANCELLED', note: `PayHere payment failed/cancelled (${statusCode})` },
+          },
+        },
+      });
+      this.logger.warn(`PayHere payment not completed for order ${order.id} (status_code=${statusCode})`);
+    }
+
+    return { received: true, status: 'FAILED' };
   }
 
   // Helper is called after transaction commits
   async notifyOrderPlaced(orderId: string, userId: string) {
-    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        user: { select: { email: true, name: true } },
+        items: { select: { name: true, quantity: true, price: true } },
+      },
+    });
     if (!order) return;
     await this.notifications.create({
       userId,
@@ -224,6 +389,21 @@ export class CheckoutService {
       body: `Your order ${order.orderNumber} has been placed.`,
       link: `/orders/${orderId}`,
     });
+
+    if (order.user?.email) {
+      const { subject, html, text } = orderConfirmationEmail({
+        customerName: order.user.name,
+        orderNumber: order.orderNumber,
+        items: order.items.map((i) => ({
+          name: i.name,
+          quantity: i.quantity,
+          price: Number(i.price),
+        })),
+        total: Number(order.total),
+        orderUrl: `${config.webUrl.replace(/\/$/, '')}/orders/${order.id}`,
+      });
+      void this.mail.sendMail({ to: order.user.email, subject, html, text }).catch(() => undefined);
+    }
     // Notify seller(s) about new order
     const items = await this.prisma.orderItem.findMany({
       where: { orderId },

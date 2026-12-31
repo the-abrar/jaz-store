@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../common/guards/auth.guard';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
 import { Request, Response } from 'express';
 
 @Controller('auth')
@@ -35,6 +36,20 @@ export class AuthController {
   @Post('refresh')
   async refresh(@Req() req: Request, @Res() res: Response) {
     return this.auth.refresh(req.cookies?.['refresh_token'], res);
+  }
+
+  @Public()
+  @RateLimit(5, 60)
+  @Post('forgot-password')
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.auth.requestPasswordReset(dto.email);
+  }
+
+  @Public()
+  @RateLimit(10, 60)
+  @Post('reset-password')
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto.email, dto.token, dto.password);
   }
 
   @UseGuards(JwtAuthGuard)

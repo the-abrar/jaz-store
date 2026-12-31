@@ -2,12 +2,16 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../common/prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ApplySellerDto, SellerReviewDto, UpdateSellerProfileDto } from './dto/seller-profile.dto';
+import { MailService } from '../mail/mail.service';
+import { sellerApplicationStatusEmail } from '../mail/templates';
+import { config } from '../config/env';
 
 @Injectable()
 export class SellerProfileService {
   constructor(
     private prisma: PrismaService,
     private notifications: NotificationsService,
+    private mail: MailService,
   ) {}
 
   async apply(userId: string, dto: ApplySellerDto) {
@@ -112,13 +116,14 @@ export class SellerProfileService {
   async review(id: string, dto: SellerReviewDto, adminId: string) {
     const profile = await this.prisma.sellerProfile.findUnique({
       where: { id },
+      include: { user: { select: { email: true, name: true } } },
     });
     if (!profile) {
       throw new NotFoundException('Seller profile not found');
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.sellerProfile.update({
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const updatedProfile = await tx.sellerProfile.update({
         where: { id },
         data: {
           status: dto.status,
@@ -156,8 +161,21 @@ export class SellerProfileService {
         link: dto.status === 'APPROVED' ? '/seller/overview' : '/seller/settings',
       });
 
-      return updated;
+      return updatedProfile;
     });
+
+    if (profile.user?.email) {
+      const { subject, html, text } = sellerApplicationStatusEmail({
+        name: profile.user.name,
+        storeName: profile.storeName,
+        status: dto.status,
+        reason: dto.rejectionReason ?? null,
+        dashboardUrl: `${config.webUrl.replace(/\/$/, '')}${dto.status === 'APPROVED' ? '/seller/overview' : '/seller/settings'}`,
+      });
+      void this.mail.sendMail({ to: profile.user.email, subject, html, text }).catch(() => undefined);
+    }
+
+    return updated;
   }
 
   async checkCanSell(userId: string) {

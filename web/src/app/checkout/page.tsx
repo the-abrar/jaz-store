@@ -9,7 +9,8 @@ import { useCart } from '@/lib/cart-context';
 import { PriceDisplay } from '@/components/ui/price-display';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import {
   ChevronRight,
   CreditCard,
@@ -29,9 +30,28 @@ const steps = [
   { id: 'review', label: 'Review' },
 ];
 
-export default function CheckoutPage() {
+function submitPayHereForm(redirect: { url: string; fields: Record<string, string> }) {
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = redirect.url;
+  form.style.display = 'none';
+
+  Object.entries(redirect.fields || {}).forEach(([name, value]) => {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = name;
+    input.value = String(value ?? '');
+    form.appendChild(input);
+  });
+
+  document.body.appendChild(form);
+  form.submit();
+}
+
+function CheckoutContent() {
   const { user } = useAuth();
   const { cart, itemCount, clear, mergeGuestCart, subtotal, shipping, total } = useCart();
+  const searchParams = useSearchParams();
   const [stepIndex, setStepIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +59,7 @@ export default function CheckoutPage() {
   const [order, setOrder] = useState<any>(null);
   const [addresses, setAddresses] = useState<any[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string>('');
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'demo-card'>('cod');
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'demo-card' | 'payhere'>('cod');
   const [cardNumber, setCardNumber] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [couponDiscount, setCouponDiscount] = useState(0);
@@ -54,6 +74,14 @@ export default function CheckoutPage() {
       loadAddresses();
     }
   }, [user]);
+
+  useEffect(() => {
+    const payment = searchParams.get('payment');
+    if (payment === 'cancelled') {
+      setError('PayHere payment was cancelled. You can try again.');
+      setStepIndex(2);
+    }
+  }, [searchParams]);
 
   const loadAddresses = async () => {
     try {
@@ -96,6 +124,13 @@ export default function CheckoutPage() {
         paymentMethod,
         cardNumber: paymentMethod === 'demo-card' ? cardNumber : undefined,
       });
+
+      if (paymentMethod === 'payhere' && data?.payment?.redirect?.url) {
+        setOrder(data);
+        submitPayHereForm(data.payment.redirect);
+        return;
+      }
+
       setOrder(data);
       setSuccess(true);
       await clear();
@@ -304,6 +339,25 @@ export default function CheckoutPage() {
                       <input
                         type="radio"
                         name="payment"
+                        checked={paymentMethod === 'payhere'}
+                        onChange={() => setPaymentMethod('payhere')}
+                        className="accent-accent focus:ring-accent rounded text-white"
+                      />
+                      <div className="absolute inset-0 rounded-full border border-white/20"></div>
+                    </div>
+                    <div>
+                      <p className="text-text font-medium">PayHere</p>
+                      <p className="text-muted text-sm">Pay securely with PayHere (cards / wallets in Sri Lanka)</p>
+                    </div>
+                  </div>
+                  <span className="text-accent font-medium">LKR</span>
+                </label>
+                <label className="flex cursor-pointer items-center justify-between rounded-md border p-3 transition-colors hover:border-white/20">
+                  <div className="flex items-center gap-3">
+                    <div className="relative">
+                      <input
+                        type="radio"
+                        name="payment"
                         checked={paymentMethod === 'demo-card'}
                         onChange={() => setPaymentMethod('demo-card')}
                         className="accent-accent focus:ring-accent rounded text-white"
@@ -342,6 +396,18 @@ export default function CheckoutPage() {
           {stepIndex === 3 && (
             <div className="glass rounded-card border p-6">
               <h3 className="text-text mb-4 font-semibold">Order Review</h3>
+              <div className="mb-4 rounded-md border border-white/10 bg-white/5 p-3 text-sm">
+                <p className="text-muted">
+                  Payment method:{' '}
+                  <span className="text-text font-medium">
+                    {paymentMethod === 'payhere'
+                      ? 'PayHere'
+                      : paymentMethod === 'demo-card'
+                        ? 'Demo Card'
+                        : 'Cash on Delivery'}
+                  </span>
+                </p>
+              </div>
               <div className="space-y-4">
                 {cart?.items.map((item, index) => (
                   <div
@@ -503,5 +569,13 @@ export default function CheckoutPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<div className=\"mx-auto max-w-7xl px-4 py-24 text-center text-muted\">Loading checkout...</div>}>
+      <CheckoutContent />
+    </Suspense>
   );
 }
